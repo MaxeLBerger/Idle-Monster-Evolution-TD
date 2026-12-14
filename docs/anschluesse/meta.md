@@ -27,10 +27,17 @@ IDs mit Rang: `beschwoeren` 2, `aufgaben` 2, `erfolge` 3, `team_platz_4` 4, `geb
 | `Progression.can_evolve` / `evolve(p, id)` | `bool` |
 | `Progression.set_team(p, ids)` | `bool`, nur eigene, ohne Doppelte, höchstens `team_size` |
 
-## Gebäude
-`for id in Buildings.ALL:` und `Buildings.info(p, id)` liefert die ganze Karte:
-`{"id", "name", "text", "level", "max", "unlocked", "required_level", "cost": {"gold","essence"} (oder {}), "affordable", "effect", "next_effect"}`.
-Ausbauen: `Buildings.upgrade(p, id) -> bool`. IDs: `truhe`, `forschung`, `brutstaette`, `beschwoerkreis`.
+## Forschung (Baum)
+Drei Zweige (`Research.BRANCHES`), je von oben nach unten (`Research.branch(name)`), unten je ein Knoten ohne Ende.
+`Research.info(p, id)` liefert alles für die Anzeige, `Research.buy(p, id) -> bool` forscht eine Stufe,
+`Research.link_fill(p, id)` sagt, wie weit die Verbindung von oben gefüllt ist.
+Stufen stehen in `Profile.buildings` (id -> Stufe). Die vier früheren Gebäude (`truhe`, `forschung` = Kampfschule,
+`brutstaette`, `beschwoerkreis`) behalten Schlüssel, Preise und Wirkung: alte Stände brauchen keine Umwandlung.
+Schon Gekauftes bleibt offen, auch wenn die Voraussetzung fehlt.
+
+**Wer selbst einen `BattleSim` baut** (eigene Kampfarten), ruft danach `Research.prepare(p, sim)` auf
+(Starttau und Wartezeit der Fähigkeiten); den Schaden liefert weiter `Buildings.damage_factor(p)`.
+`Progression.apply_battle` rechnet die Zuschläge auf Gold, Essenz und Splitter selbst.
 
 ## Schatztruhe (Offline-Ertrag)
 `Progression.idle_reward(p, now)` (nur Vorschau) und `collect_idle(p, now)`:

@@ -20,6 +20,8 @@ var priority: Priority = Priority.FIRST
 var ability: String = ""
 ## Restliche Abklingzeit in s, 0 heißt bereit.
 var ability_left: float = 0.0
+## Volle Wartezeit dieser Fähigkeit, mit Forschung.
+var ability_total: float = 0.0
 var autocast: bool = true
 ## Angriffstempo-Bonus (0.4 = 40 %), gilt solange haste_left > 0.
 var haste: float = 0.0
@@ -37,4 +39,5 @@ func element() -> String:
 func ability_charge() -> float:
 	if ability.is_empty():
 		return 0.0
-	return 1.0 - clampf(ability_left / float(AbilityCatalog.ALL[ability]["cooldown"]), 0.0, 1.0)
+	var total := ability_total if ability_total > 0.0 else float(AbilityCatalog.ALL[ability]["cooldown"])
+	return 1.0 - clampf(ability_left / total, 0.0, 1.0)

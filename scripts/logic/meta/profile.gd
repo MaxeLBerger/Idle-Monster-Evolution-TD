@@ -25,7 +25,7 @@ var monsters: Dictionary = {
 	"troepfling": {"level": 1, "stage": 1, "shards": 0},
 }
 var team: Array = ["moosling", "glutfunk", "troepfling"]
-## id -> Stufe
+## Forschung: id -> Stufe (siehe Research).
 var buildings: Dictionary = {}
 ## Zähler über die ganze Spielzeit, id -> int (Aufgaben und Erfolge lesen sie).
 var stats: Dictionary = {}

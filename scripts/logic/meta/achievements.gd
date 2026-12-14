@@ -11,7 +11,7 @@ const ALL: Dictionary = {
 		"tiers": [4, 5, 6], "crystals": [40, 60, 100]},
 	"e_wandel": {"name": "Aufzucht", "text": "Verwandlungen schaffen: %d", "value": "evolutions",
 		"tiers": [1, 3, 6, 12], "crystals": [30, 50, 80, 150]},
-	"e_bau": {"name": "Baumeister", "text": "Gebäudestufen ausbauen: %d", "value": "building_levels",
+	"e_bau": {"name": "Baumeister", "text": "Stufen erforschen: %d", "value": "building_levels",
 		"tiers": [1, 5, 15, 30], "crystals": [20, 40, 80, 150]},
 	"e_rang": {"name": "Hüter der Quelle", "text": "Erreiche Rang %d", "value": "rank",
 		"tiers": [5, 10, 20, 30], "crystals": [30, 60, 100, 200]},
@@ -32,7 +32,7 @@ static func value(p: Profile, key: String) -> int:
 				n += int(p.monsters[id]["stage"]) - 1
 			return n
 		"building_levels":
-			return Buildings.total_levels(p)
+			return Research.total_levels(p)
 		"rank":
 			return AccountLevel.level(p)
 		"legendaries":

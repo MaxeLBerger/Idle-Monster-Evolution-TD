@@ -42,6 +42,7 @@ func battle() -> void:
 	news = []
 	var sim := BattleSim.new(MapData.new(), p.battle_team(), Buildings.damage_factor(p))
 	sim.modifier_seed = rng.randi()
+	Research.prepare(p, sim)
 	var leaks: Dictionary = {}
 	sim.enemy_leaked.connect(func(e: EnemyUnit) -> void: leaks[e.id] = int(leaks.get(e.id, 0)) + 1)
 	var r := Strategy.play(sim, style, WAVE_CAP)
@@ -139,7 +140,7 @@ func _evolve() -> void:
 			news.append("verwandelt: " + id)
 
 
-## Kauft das Günstigste: Level (niedrigstes im Team) oder Gebäude.
+## Kauft das Günstigste: Level (niedrigstes im Team) oder Forschung.
 func _buy() -> bool:
 	var price := 1 << 60
 	var monster := ""
@@ -150,13 +151,13 @@ func _buy() -> bool:
 			if c < price:
 				price = c
 				monster = id
-	for id: String in Buildings.ALL:
-		if Buildings.can_upgrade(p, id) and int(Buildings.cost(p, id)["gold"]) < price:
-			price = Buildings.cost(p, id)["gold"]
+	for id: String in Research.ALL:
+		if Research.can_buy(p, id) and int(Research.cost(p, id)["gold"]) < price:
+			price = Research.cost(p, id)["gold"]
 			building = id
 	if building != "":
 		_first("building", "erstes Gebäude")
-		return Buildings.upgrade(p, building)
+		return Research.buy(p, building)
 	if monster == "" or not Progression.level_up(p, monster):
 		return false
 	_first("level", "erstes Level")

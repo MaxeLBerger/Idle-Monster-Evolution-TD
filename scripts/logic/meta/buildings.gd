@@ -1,10 +1,10 @@
 class_name Buildings
 extends RefCounted
-## Gebäude im Lager: Kosten, Stufen und Wirkungen.
+## Die vier Grundknoten der Forschung (früher "Gebäude"): Kosten, Stufen und Wirkungen.
+## Den ganzen Baum beschreibt Research; dessen Zuschläge stecken in den Faktoren unten.
 
 const TRUHE_RATE := 0.08
 const TRUHE_SECONDS := 1800
-## scripts/main.gd rechnet den Kampfbonus mit demselben Wert.
 const FORSCHUNG_DAMAGE := 0.05
 const BRUT_DISCOUNT := 0.03
 const BRUT_SHARDS := 1
@@ -16,7 +16,7 @@ const ALL: Dictionary = {
 		"max": 10, "gold": 300, "growth": 1.7, "essence": 0, "unlock": "gebaeude_truhe",
 	},
 	"forschung": {
-		"name": "Forschung", "text": "Alle Monster schlagen härter zu.",
+		"name": "Kampfschule", "text": "Alle Monster schlagen härter zu.",
 		"max": 10, "gold": 400, "growth": 1.75, "essence": 20, "unlock": "gebaeude_forschung",
 	},
 	"brutstaette": {
@@ -98,7 +98,7 @@ static func info(p: Profile, id: String) -> Dictionary:
 
 
 static func idle_factor(p: Profile) -> float:
-	return 1.0 + TRUHE_RATE * level(p, "truhe")
+	return 1.0 + TRUHE_RATE * level(p, "truhe") + Research.idle_bonus(p)
 
 
 static func idle_cap_seconds(p: Profile) -> int:
@@ -106,11 +106,11 @@ static func idle_cap_seconds(p: Profile) -> int:
 
 
 static func damage_factor(p: Profile) -> float:
-	return 1.0 + FORSCHUNG_DAMAGE * level(p, "forschung")
+	return 1.0 + FORSCHUNG_DAMAGE * level(p, "forschung") + Research.damage_bonus(p)
 
 
 static func level_cost_factor(p: Profile) -> float:
-	return 1.0 - BRUT_DISCOUNT * level(p, "brutstaette")
+	return (1.0 - BRUT_DISCOUNT * level(p, "brutstaette")) * Research.level_cost_factor(p)
 
 
 static func shard_bonus(p: Profile) -> int:

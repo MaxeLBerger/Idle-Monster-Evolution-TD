@@ -93,8 +93,8 @@ static func pity_left(p: Profile) -> int:
 ## Marken für die Hauptwege im Lager: wo gibt es etwas zu tun?
 static func badges(p: Profile, now: int) -> Dictionary:
 	var build := 0
-	for card: Dictionary in buildings(p):
-		if bool(card["affordable"]):
+	for id: String in Research.ALL:
+		if Research.can_buy(p, id):
 			build += 1
 	var evolve := 0
 	var level := 0
@@ -281,15 +281,6 @@ static func evolve_needs(p: Profile, id: String) -> Array[Dictionary]:
 static func team_limit(p: Profile) -> int:
 	# Alte Stände dürfen ihre Aufstellung behalten.
 	return mini(maxi(AccountLevel.team_size(p), p.team.size()), Profile.TEAM_SIZE)
-
-
-## Gebäudekarten, Forschung zuerst.
-static func buildings(p: Profile) -> Array[Dictionary]:
-	var out: Array[Dictionary] = [Buildings.info(p, "forschung")]
-	for id: String in Buildings.ALL:
-		if id != "forschung":
-			out.append(Buildings.info(p, id))
-	return out
 
 
 ## Splitter in einer Truhenausbeute (Monster-ID -> Anzahl).

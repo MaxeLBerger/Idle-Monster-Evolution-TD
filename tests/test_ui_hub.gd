@@ -108,6 +108,35 @@ func test_forschung_und_einstellungen_oeffnen() -> void:
 	DirAccess.remove_absolute(TalSettings.path)
 
 
+func test_forschung_waehlen_und_forschen() -> void:
+	var p := Profile.new()
+	p.gold = 100_000
+	p.essence = 1000
+	p.account_xp = AccountLevel.total_xp_for(12)
+	var hub := _hub(p)
+	var saved: Array[int] = [0]
+	hub.profile_changed.connect(func() -> void: saved[0] += 1)
+	var screen: TalResearchScreen = hub.open_way("forschung")
+	eq(screen.nodes.size(), Research.ALL.size(), "alle Knoten")
+	for id: String in screen.nodes:
+		var node: TalResearchNode = screen.nodes[id]
+		ok(node.custom_minimum_size.y >= TalTheme.ZIEL, "Ziel groß genug: " + id)
+	screen.nodes["vorrat"].pressed.emit()
+	ok(screen.research_button.disabled, "gesperrter Knoten lässt sich lesen, nicht kaufen")
+	ok((screen.nodes["vorrat"] as TalResearchNode).theme_type_variation == &"GoldKnopf", "gewählt")
+	ok((screen.nodes["ruhe"] as TalResearchNode).is_marked_locked(), "Schloss")
+	screen.nodes["forschung"].pressed.emit()
+	for i in 3:
+		screen.research_button.pressed.emit()
+	eq(Research.level(p, "forschung"), 3, "geforscht")
+	eq((screen.links["vorrat"] as TalResearchLink).value, 1.0, "Verbindung gefüllt")
+	eq(saved[0], 3, "jede Stufe gemeldet")
+	screen.select("vorrat")
+	ok(not screen.research_button.disabled, "jetzt offen")
+	hub.close_screens()
+	hub.free()
+
+
 func test_heimkehr_zeigt_ergebnis() -> void:
 	var p := Profile.new()
 	var hub := _hub(p)

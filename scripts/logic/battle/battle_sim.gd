@@ -54,6 +54,8 @@ var map: MapData
 ## id -> {"stage": int, "level": int}
 var team: Dictionary
 var damage_bonus: float = 1.0
+## Anteil der Wartezeit von Fähigkeiten (Forschung), 1 = unverändert. Vor dem Aufstellen setzen.
+var cooldown_factor: float = 1.0
 var monsters: Dictionary = {}
 var enemies: Array[EnemyUnit] = []
 var lives: int = START_LIVES
@@ -109,7 +111,8 @@ func place(id: String, slot: int) -> MonsterUnit:
 	m.spent = int(m.stats["cost"])
 	m.ability = AbilityCatalog.for_monster(id, m.stage)
 	if not m.ability.is_empty():
-		m.ability_left = float(AbilityCatalog.ALL[m.ability]["cooldown"]) * 0.5
+		m.ability_total = float(AbilityCatalog.ALL[m.ability]["cooldown"]) * cooldown_factor
+		m.ability_left = m.ability_total * 0.5
 	tau -= m.spent
 	monsters[slot] = m
 	monster_placed.emit(m)
@@ -648,7 +651,7 @@ func _act_monsters(dt: float) -> void:
 func _cast(m: MonsterUnit, auto: bool) -> bool:
 	if not AbilityEffects.cast(self, m, auto):
 		return false
-	m.ability_left = float(AbilityCatalog.ALL[m.ability]["cooldown"])
+	m.ability_left = m.ability_total
 	return true
 
 

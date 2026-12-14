@@ -87,6 +87,7 @@ func start_battle() -> void:
 	var map := MapData.new(hub.selected_map)
 	sim = BattleSim.new(map, profile.battle_team(), Buildings.damage_factor(profile))
 	sim.modifier_seed = randi()
+	Research.prepare(profile, sim)
 	TutorialGuide.notify(profile, "battle_started")
 	battle = Node3D.new()
 	add_child(battle)
