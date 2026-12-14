@@ -1,102 +1,165 @@
 class_name Progression
 extends RefCounted
-## Level, Evolution, Truhe und Beschwörung. Reine Regeln über einem Profile.
+## Level, Verwandlung, Team, Truhe, Beschwörung und Heimkehr. Reine Regeln über einem Profile.
 
 const IDLE_CAP_SECONDS := 8 * 3600
 const SUMMON_COST := 50
 const PITY := 10
-const EVOLVE_LEVEL: Array[int] = [10, 25]
-const EVOLVE_ESSENCE: Array[int] = [20, 80]
+const MAX_LEVEL := 60
+const EVOLVE_LEVEL: Array[int] = [10, 30]
+const EVOLVE_ESSENCE: Array[int] = [30, 200]
+const EVOLVE_SHARDS: Array[int] = [10, 100]
 const RARITY_WEIGHT: Array[float] = [70.0, 20.0, 8.0, 2.0]
+const CRYSTALS_PER_NEW_WAVE := 10
+const ESSENCE_PER_BOSS := 3
+## So viele geschaffte Wellen bringen einen Splitter fürs Team.
+const WAVES_PER_SHARD := 4
+## Ab so vielen Leben Schaden gilt ein Gegner als Boss.
+const BOSS_LIVES := 10
 
 
-static func level_cost(level: int) -> int:
-	return int(round(40.0 * pow(1.18, level - 1)))
+## Mit Profil zählt der Rabatt der Brutstätte mit.
+static func level_cost(level: int, p: Profile = null) -> int:
+	var cost := 40.0 * pow(1.2, level - 1)
+	if p != null:
+		cost *= Buildings.level_cost_factor(p)
+	return int(round(cost))
+
+
+static func can_level_up(p: Profile, id: String) -> bool:
+	var m: Dictionary = p.monsters.get(id, {})
+	return not m.is_empty() and int(m["level"]) < MAX_LEVEL and p.gold >= level_cost(int(m["level"]), p)
 
 
 static func level_up(p: Profile, id: String) -> bool:
-	var m: Dictionary = p.monsters.get(id, {})
-	if m.is_empty() or p.gold < level_cost(int(m["level"])):
+	if not can_level_up(p, id):
 		return false
-	p.gold -= level_cost(int(m["level"]))
+	var m: Dictionary = p.monsters[id]
+	p.gold -= level_cost(int(m["level"]), p)
 	m["level"] = int(m["level"]) + 1
+	p.count("level_ups")
+	TutorialGuide.notify(p, "level_up")
 	return true
 
 
-static func can_evolve(p: Profile, id: String) -> bool:
+## Was die nächste Verwandlung verlangt: {"level": {"need", "have"}, "essence", "shards", "ok"}.
+## {} für unbekannte oder voll entwickelte Monster.
+static func evolve_requirements(p: Profile, id: String) -> Dictionary:
 	var m: Dictionary = p.monsters.get(id, {})
 	if m.is_empty() or int(m["stage"]) >= MonsterCatalog.MAX_STAGE:
-		return false
+		return {}
 	var i := int(m["stage"]) - 1
-	return int(m["level"]) >= EVOLVE_LEVEL[i] and p.essence >= EVOLVE_ESSENCE[i]
+	return {
+		"level": {"need": EVOLVE_LEVEL[i], "have": int(m["level"])},
+		"essence": {"need": EVOLVE_ESSENCE[i], "have": p.essence},
+		"shards": {"need": EVOLVE_SHARDS[i], "have": int(m["shards"])},
+		"ok": int(m["level"]) >= EVOLVE_LEVEL[i] and p.essence >= EVOLVE_ESSENCE[i] and int(m["shards"]) >= EVOLVE_SHARDS[i],
+	}
+
+
+static func can_evolve(p: Profile, id: String) -> bool:
+	return bool(evolve_requirements(p, id).get("ok", false))
 
 
 static func evolve(p: Profile, id: String) -> bool:
 	if not can_evolve(p, id):
 		return false
 	var m: Dictionary = p.monsters[id]
-	p.essence -= EVOLVE_ESSENCE[int(m["stage"]) - 1]
+	var i := int(m["stage"]) - 1
+	p.essence -= EVOLVE_ESSENCE[i]
+	m["shards"] = int(m["shards"]) - EVOLVE_SHARDS[i]
 	m["stage"] = int(m["stage"]) + 1
+	p.count("evolutions")
+	AccountLevel.add_xp(p, AccountLevel.XP_PER_EVOLVE)
 	return true
 
 
+## Setzt die Aufstellung. Alte Stände dürfen ihre Teamgröße behalten.
+static func set_team(p: Profile, ids: Array) -> bool:
+	var limit := maxi(AccountLevel.team_size(p), p.team.size())
+	if ids.is_empty() or ids.size() > mini(limit, Profile.TEAM_SIZE):
+		return false
+	var out: Array = []
+	for id: Variant in ids:
+		if not id is String or not p.monsters.has(id) or out.has(id):
+			return false
+		out.append(id)
+	p.team = out
+	return true
+
+
+## Wie n Splitter reihum auf das Team fallen würden: id -> Anzahl.
+static func plan_shards(p: Profile, n: int) -> Dictionary:
+	var out: Dictionary = {}
+	if p.team.is_empty():
+		return out
+	for i in n:
+		var id: String = p.team[(p.stat("shard_turn") + i) % p.team.size()]
+		out[id] = int(out.get(id, 0)) + 1
+	return out
+
+
+static func give_shards(p: Profile, n: int) -> Dictionary:
+	var plan := plan_shards(p, n)
+	for id: String in plan:
+		p.monsters[id]["shards"] = int(p.monsters[id]["shards"]) + int(plan[id])
+	if not plan.is_empty():
+		p.count("shard_turn", n)
+	return plan
+
+
 static func idle_reward(p: Profile, now: int) -> Dictionary:
-	if p.last_collect <= 0:
-		return {"seconds": 0, "gold": 0, "essence": 0}
-	var seconds := clampi(now - p.last_collect, 0, IDLE_CAP_SECONDS)
-	var hours := seconds / 3600.0
-	return {"seconds": seconds, "gold": int(hours * (120 + p.best_wave * 30)), "essence": int(hours * (2 + p.best_wave * 0.5))}
+	return IdleChest.preview(p, now)
 
 
 static func collect_idle(p: Profile, now: int) -> Dictionary:
-	var reward := idle_reward(p, now)
-	p.gold += int(reward["gold"])
-	p.essence += int(reward["essence"])
-	p.last_collect = now
-	return reward
+	return IdleChest.collect(p, now)
 
 
-## Liefert {"id", "new", "shards"} oder {} bei zu wenig Kristallen.
+## Liefert das Ergebnis von Summoning.summon oder {} bei zu wenig Kristallen.
 static func summon(p: Profile, rng: RandomNumberGenerator) -> Dictionary:
-	if p.crystals < SUMMON_COST:
-		return {}
-	p.crystals -= SUMMON_COST
-	p.summons_since_rare += 1
-	var min_rarity := 1 if p.summons_since_rare >= PITY else 0
-	var total := 0.0
-	for id: String in MonsterCatalog.ALL:
-		total += _weight(id, min_rarity)
-	var roll := rng.randf() * total
-	var picked := ""
-	for id: String in MonsterCatalog.ALL:
-		if _weight(id, min_rarity) <= 0.0:
-			continue
-		picked = id
-		roll -= _weight(id, min_rarity)
-		if roll <= 0.0:
-			break
-	if int(MonsterCatalog.ALL[picked]["rarity"]) > 0:
-		p.summons_since_rare = 0
-	if p.monsters.has(picked):
-		p.monsters[picked]["shards"] = int(p.monsters[picked]["shards"]) + 10
-		p.essence += 5
-		return {"id": picked, "new": false, "shards": 10}
-	p.monsters[picked] = {"level": 1, "stage": 1, "shards": 0}
-	if p.team.size() < Profile.TEAM_SIZE:
-		p.team.append(picked)
-	return {"id": picked, "new": true, "shards": 0}
+	return Summoning.summon(p, rng)
 
 
-static func _weight(id: String, min_rarity: int) -> float:
-	var rarity := int(MonsterCatalog.ALL[id]["rarity"])
-	return RARITY_WEIGHT[rarity] if rarity >= min_rarity else 0.0
-
-
-static func apply_battle(p: Profile, waves_cleared: int, gold: int) -> Dictionary:
-	var essence := waves_cleared
-	var crystals := maxi(waves_cleared - p.best_wave, 0) * 10
-	p.gold += gold
+## Heimkehr aus dem Kampf. `extra` darf "kills", "bosses" und "now" enthalten;
+## fehlen Zähler, werden sie aus den geschafften Wellen abgeleitet.
+static func apply_battle(p: Profile, waves_cleared: int, gold: int, extra: Dictionary = {}) -> Dictionary:
+	var at := GameClock.observe(p, int(extra.get("now", GameClock.now())))
+	Quests.refresh(p, at)
+	var waves := maxi(waves_cleared, 0)
+	var enemies := _wave_enemies(waves)
+	var kills := maxi(int(extra.get("kills", enemies["kills"])), 0)
+	var bosses := maxi(int(extra.get("bosses", enemies["bosses"])), 0)
+	var new_waves := maxi(waves - p.best_wave, 0)
+	var essence := waves + bosses * ESSENCE_PER_BOSS
+	var crystals := new_waves * CRYSTALS_PER_NEW_WAVE
+	p.gold += maxi(gold, 0)
 	p.essence += essence
 	p.crystals += crystals
-	p.best_wave = maxi(p.best_wave, waves_cleared)
-	return {"gold": gold, "essence": essence, "crystals": crystals}
+	p.best_wave = maxi(p.best_wave, waves)
+	@warning_ignore("integer_division")
+	var shards := give_shards(p, waves / WAVES_PER_SHARD)
+	if waves > 0:
+		p.count("battles")
+		p.count("waves", waves)
+		TutorialGuide.notify(p, "wave_cleared")
+		TutorialGuide.notify(p, "battle_ended")
+	p.count("kills", kills)
+	p.count("bosses", bosses)
+	var rank := AccountLevel.add_xp(p, waves * AccountLevel.XP_PER_WAVE + new_waves * AccountLevel.XP_PER_NEW_BEST)
+	return {
+		"gold": maxi(gold, 0), "essence": essence, "crystals": crystals + int(rank["crystals"]),
+		"shards": shards, "kills": kills, "bosses": bosses, "new_best": new_waves > 0,
+		"xp": rank["xp"], "level": rank["level"], "levels": rank["levels"], "unlocked": rank["unlocked"],
+	}
+
+
+static func _wave_enemies(waves: int) -> Dictionary:
+	var kills := 0
+	var bosses := 0
+	for wave in range(1, waves + 1):
+		for g: Array in WaveCatalog.groups(wave):
+			kills += int(g[1])
+			if int((EnemyCatalog.ALL.get(g[0], {}) as Dictionary).get("lives", 1)) >= BOSS_LIVES:
+				bosses += int(g[1])
+	return {"kills": kills, "bosses": bosses}
