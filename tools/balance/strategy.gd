@@ -6,28 +6,32 @@ extends RefCounted
 enum Style { NOTHING, CLUMSY, SENSIBLE, EAGER, CASUAL }
 
 const DT := 1.0 / 60.0
+## So oft schaut der gedachte Spieler hin, in Sekunden.
+const ACT_EVERY := 0.25
 ## Reihenfolge beim Aufstellen: erst Schaden, dann Unterstützung.
 const ORDER: Array[String] = ["glutfunk", "moosling", "zirpel", "kiesling", "troepfling", "pusteling"]
 
 
 ## Spielt bis zur Niederlage oder bis max_wave besiegt ist. Liefert Kennzahlen.
-static func play(sim: BattleSim, style: Style, max_wave: int = 10) -> Dictionary:
+static func play(sim: BattleSim, style: Style, max_wave: int = 10, dt: float = DT) -> Dictionary:
 	var lives_after: Array[int] = []
 	var steps := 0
 	var counted := 0
-	while not sim.lost and sim.waves_cleared < max_wave and steps < 60 * 60 * 120:
-		if steps % 15 == 0:
+	var every := maxi(roundi(ACT_EVERY / dt), 1)
+	var limit := int(7200.0 / dt)
+	while not sim.lost and sim.waves_cleared < max_wave and steps < limit:
+		if steps % every == 0:
 			act(sim, style, max_wave)
 		if not sim.wave_active:
 			sim.start_wave()
-		sim.tick(DT)
+		sim.tick(dt)
 		steps += 1
 		while counted < sim.waves_cleared:
 			lives_after.append(sim.lives)
 			counted += 1
 	return {
 		"cleared": sim.waves_cleared, "lost": sim.lost, "lives": sim.lives, "kills": sim.kills,
-		"gold": sim.gold_earned, "seconds": int(steps * DT), "lives_after": lives_after,
+		"gold": sim.gold_earned, "seconds": int(steps * dt), "lives_after": lives_after,
 	}
 
 

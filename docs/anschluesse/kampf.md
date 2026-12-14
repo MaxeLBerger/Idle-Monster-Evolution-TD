@@ -99,3 +99,15 @@ Nebelfürsten auf den Stärksten.
 | Welle 36 | 60 |
 
 Woche: Tag 2 Welle 39, Tag 3 Welle 55, Tag 4 bis 7 Stillstand bei 57 bis 58.
+
+## Kampf als Funktion (für Tests anderer Bereiche)
+
+```gdscript
+const KampfProbe := preload("res://tools/balance/kampf_probe.gd")
+var wellen: int = KampfProbe.waves(team, damage_factor, map_id, seed_value, step)
+```
+
+- `team`: `id -> {"stage": int, "level": int}`; `damage_factor` aus `Buildings.damage_factor(profile)`.
+- Nur `team` ist Pflicht. Vorgaben: Faktor 1.0, Standardkarte, Seed 0, Takt 1/20 s.
+- Deterministisch und je Eingabe zwischengespeichert. Spielweise: vernünftig (`Strategy.Style.SENSIBLE`), Deckel 80 Wellen.
+- Laufzeit auf dem Entwicklungs-PC: etwa 0,25 s je Kampf am Anfang, etwa 1 s bei Welle 55.
