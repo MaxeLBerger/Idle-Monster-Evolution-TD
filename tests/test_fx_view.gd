@@ -89,7 +89,7 @@ func test_zahl_und_verpuffen_warten_auf_den_einschlag() -> void:
 	var fx: FxView = made[1]
 	var e: EnemyUnit = made[3]
 	# Was die Simulation direkt nach monster_attacked meldet.
-	sim._damage(e, 40.0, made[2])
+	sim.damage_enemy(e, 40.0, made[2])
 	ok(not e.alive, "Ziel ist in der Simulation besiegt")
 	fx.advance(DT)
 	eq(fx.numbers.alive(), 0, "noch keine Zahl im Flug")

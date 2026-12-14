@@ -127,19 +127,24 @@ static func toggle_team(p: Profile, id: String) -> bool:
 
 
 ## Gegner einer Welle, je Art zusammengezählt, in der Reihenfolge ihres Auftretens.
-static func wave_preview(wave: int) -> Array[Dictionary]:
+## Mit sim zählen auch die Besonderheiten der Welle; Diener und Fetzen bleiben außen vor.
+static func wave_preview(wave: int, sim: BattleSim = null) -> Array[Dictionary]:
 	var counts: Dictionary = {}
-	for group: Array in WaveCatalog.groups(wave):
-		counts[String(group[0])] = int(counts.get(String(group[0]), 0)) + int(group[1])
+	if sim != null:
+		for entry: Dictionary in sim.preview_wave(wave):
+			counts[String(entry["id"])] = int(counts.get(String(entry["id"]), 0)) + int(entry["count"])
+	else:
+		for group: Array in WaveCatalog.groups(wave):
+			counts[String(group[0])] = int(counts.get(String(group[0]), 0)) + int(group[1])
 	var out: Array[Dictionary] = []
 	for id: String in counts:
 		out.append({"id": id, "count": int(counts[id])})
 	return out
 
 
-static func wave_total(wave: int) -> int:
+static func wave_total(wave: int, sim: BattleSim = null) -> int:
 	var total := 0
-	for entry: Dictionary in wave_preview(wave):
+	for entry: Dictionary in wave_preview(wave, sim):
 		total += int(entry["count"])
 	return total
 

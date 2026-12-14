@@ -90,14 +90,17 @@ func test_wellenvorschau_zaehlt_wie_die_simulation() -> void:
 		sim.start_wave()
 		var spawned: Array[int] = [0]
 		sim.enemy_spawned.connect(func(_e: EnemyUnit) -> void: spawned[0] += 1)
+		# Diener des Fürsten und Fetzen zählen nicht zur Vorschau.
+		sim.boss_summoned.connect(func(_b: EnemyUnit, minions: Array) -> void: spawned[0] -= minions.size())
+		sim.enemy_split.connect(func(_p: EnemyUnit, children: Array) -> void: spawned[0] -= children.size())
 		sim.lives = 100000
 		var steps := 0
-		while spawned[0] < TalInfo.wave_total(wave) and steps < 4000:
+		while spawned[0] < TalInfo.wave_total(wave, sim) and steps < 4000:
 			sim.tick(0.1)
 			steps += 1
 		for i in 100:
 			sim.tick(0.1)
-		eq(spawned[0], TalInfo.wave_total(wave), "Gegner in Welle %d" % wave)
+		eq(spawned[0], TalInfo.wave_total(wave, sim), "Gegner in Welle %d" % wave)
 
 
 func test_truhenrate_und_marken() -> void:

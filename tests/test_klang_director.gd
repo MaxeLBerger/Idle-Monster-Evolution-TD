@@ -91,7 +91,7 @@ func test_volles_gedraenge_bleibt_in_den_grenzen() -> void:
 	sim.wave = 18
 	sim.start_wave()
 	for i in 80:
-		sim._spawn("motte")
+		sim._spawn("motte", sim.wave)
 	var meiste := 0
 	for bild in 900:
 		# Vierfaches Tempo.

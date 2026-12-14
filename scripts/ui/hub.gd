@@ -6,6 +6,8 @@ signal battle_requested
 signal profile_changed
 
 var profile: Profile
+## Karte für den nächsten Kampf.
+var selected_map: String = MapData.DEFAULT_ID
 var rng := RandomNumberGenerator.new()
 ## Vor dem ersten Öffnen abschaltbar, etwa für Bildläufe ohne Titelbild.
 var show_title: bool = true

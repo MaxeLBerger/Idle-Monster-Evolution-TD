@@ -10,6 +10,7 @@ func run(main: Main) -> void:
 	get_tree().create_timer(120.0).timeout.connect(func() -> void: get_tree().quit(2))
 	await get_tree().process_frame
 	_check(main.hub.visible, "Lager ist beim Start offen")
+	_check(main.hub.title != null, "Titelbild erscheint")
 	main.start_battle()
 	await get_tree().process_frame
 	_check(main.sim != null and not main.hub.visible, "Kampf startet")
@@ -31,6 +32,13 @@ func run(main: Main) -> void:
 	await get_tree().process_frame
 	_check(main.hub.visible and main.profile.gold > gold_before, "Heimkehr bringt Gold ins Lager")
 	_check(Profile.load_from(main.save_path).best_wave == 1, "beste Welle ist gespeichert")
+	for map_id: String in MapData.ids():
+		main.hub.selected_map = map_id
+		main.start_battle()
+		await get_tree().process_frame
+		_check(main.sim != null and main.sim.map.id == map_id, "Karte %s baut sich auf" % map_id)
+		main.end_battle()
+		await get_tree().process_frame
 	print("SUMMARY suite=autotest passed=%d failed=%d" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 

@@ -1,5 +1,5 @@
 extends Node
-## `-- --shot <Ordner>`: speichert lager.png, kampf_start.png und kampf.png, dann Ende.
+## `-- --shot <Ordner>`: speichert Bilder von Titel, Lager, Fenstern und Kampf, dann Ende.
 
 var _dir: String = "user://shots"
 
@@ -10,7 +10,19 @@ func run(main: Main) -> void:
 	if i >= 0 and i + 1 < args.size():
 		_dir = args[i + 1]
 	DirAccess.make_dir_recursive_absolute(_dir)
+	await _save("titel")
+	if main.hub.title != null:
+		main.hub.title.play_button.pressed.emit()
 	await _save("lager")
+	for way: String in ["monster", "beschwoeren"]:
+		main.hub.open_way(way)
+		await _save(way)
+		main.hub.close_screens()
+		for n in 5:
+			await get_tree().process_frame
+	for id: String in MonsterCatalog.ALL:
+		if main.profile.monsters.size() < 5 and not main.profile.monsters.has(id):
+			main.profile.monsters[id] = {"level": 6, "stage": 2, "shards": 0}
 	main.profile.team = main.profile.monsters.keys()
 	main.start_battle()
 	await _save("kampf_start")
@@ -23,6 +35,30 @@ func run(main: Main) -> void:
 	for n in 420:
 		await get_tree().physics_frame
 	await _save("kampf")
+	# Spätes Spiel: volles Feld und Nebelfürst.
+	main.sim.tau = 100000
+	main.sim.lives = 1000
+	for free_slot in main.sim.map.slots.size():
+		for id: String in main.sim.team:
+			if main.sim.place(id, free_slot) != null:
+				break
+	for slot_id: int in main.sim.monsters:
+		main.sim.upgrade(slot_id)
+		main.sim.upgrade(slot_id)
+	main.tap(1)
+	await _save("kampf_auswahl")
+	main.tap(-1)
+	main.sim.enemies.clear()
+	main.sim.open_waves.clear()
+	main.sim._queue.clear()
+	main.sim.wave_active = false
+	main.sim.wave = 9
+	main.sim.start_wave()
+	for n in 900:
+		await get_tree().physics_frame
+	await _save("kampf_boss")
+	main.end_battle()
+	await _save("heimkehr")
 	get_tree().quit(0)
 
 

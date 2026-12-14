@@ -9,6 +9,11 @@ signal speed_changed(factor: float)
 signal upgrade_requested(slot: int)
 signal sell_requested(slot: int)
 signal leave_requested
+## Fähigkeit, Zielwahl und Quelle stärken: main.gd reicht sie an die Simulation.
+signal ability_requested(slot: int)
+signal priority_requested(slot: int)
+signal autocast_requested(slot: int, on: bool)
+signal mend_requested
 
 const SPEEDS: Array[int] = [1, 2, 4]
 const AUTO_DELAY := 4.0
@@ -92,6 +97,16 @@ func show_slot(slot: int) -> void:
 		_say("Wähle zuerst unten ein Monster.")
 	if not slot_panel.visible:
 		_preview.visible = not sim.wave_active
+
+
+## Ziel der Tau-Tropfen in Bildschirmkoordinaten.
+func tau_anchor() -> Vector2:
+	return _tau_icon.get_global_rect().get_center()
+
+
+func pulse_tau() -> void:
+	if _tau_icon.scale.x <= 1.01:
+		TalUi.pop(_tau_icon, 0.18)
 
 
 func selected_slot() -> int:
@@ -361,14 +376,14 @@ func _on_placed(monster: MonsterUnit) -> void:
 
 
 func _on_wave_started(wave: int) -> void:
-	_wave_total = TalInfo.wave_total(wave)
+	_wave_total = TalInfo.wave_total(wave, sim)
 	_wave_gone = 0
 	_auto_left = -1.0
 	_wave_bar.value = 0.0
 	_wave_left.text = "noch %d" % _wave_total
 	_preview.visible = false
 	_refresh()
-	var boss := TalInfo.wave_preview(wave).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
+	var boss := TalInfo.wave_preview(wave, sim).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
 	_announce("Welle %d" % wave, "Der Nebelfürst naht!" if boss else "Der Nebel zieht heran.")
 
 
@@ -384,7 +399,8 @@ func _enemy_gone(leaked: bool) -> void:
 	_wave_gone += 1
 	if _wave_total > 0:
 		_wave_bar.value = float(_wave_gone) / _wave_total
-		_wave_left.text = "noch %d" % maxi(_wave_total - _wave_gone, 0)
+		# Diener und Fetzen kommen zur Vorschau hinzu.
+		_wave_left.text = "noch %d" % maxi(_wave_total - _wave_gone, sim.enemies.size())
 	if leaked:
 		TalUi.pop(_heart, 0.6)
 		if is_inside_tree() and not TalSettings.calm():
@@ -397,7 +413,7 @@ func _show_preview() -> void:
 	_preview.visible = true
 	_preview_title.text = "Als Nächstes: Welle %d" % next
 	TalUi.clear(_preview_row)
-	for entry: Dictionary in TalInfo.wave_preview(next):
+	for entry: Dictionary in TalInfo.wave_preview(next, sim):
 		var def: Dictionary = EnemyCatalog.ALL[entry["id"]]
 		var item := TalUi.hbox(4)
 		var orb := TalUi.icon("skull_mist", 34)
@@ -433,7 +449,7 @@ func _cancel_pick() -> void:
 
 
 func _request_wave() -> void:
-	if not sim.wave_active and not sim.lost:
+	if sim.can_start_wave():
 		_auto_left = -1.0
 		wave_requested.emit()
 
@@ -458,8 +474,9 @@ func _process(delta: float) -> void:
 func _update_wave_button(delta: float) -> void:
 	var next := sim.wave + 1
 	if sim.wave_active:
-		wave_button.disabled = true
-		wave_button.text = "Welle läuft"
+		_auto_left = -1.0
+		wave_button.disabled = not sim.can_call_early()
+		wave_button.text = "Vorziehen +%d" % sim.early_bonus() if sim.can_call_early() else "Welle läuft"
 		return
 	wave_button.disabled = sim.lost
 	wave_button.text = "Welle %d starten" % next
