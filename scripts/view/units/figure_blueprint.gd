@@ -20,13 +20,14 @@ var pool := Color(0, 0, 0, 0)
 
 
 ## Legt ein Teil an. pos ist relativ zum Elternteil (leer: Figur selbst).
-## Optionen: rot (Grad), side (-1 links, 1 rechts), phase (Bogenmaß), kind ("" = wie Figur).
+## Optionen: rot (Grad), side (-1 links, 1 rechts), phase (Bogenmaß), kind ("" = wie Figur),
+## from_phase (sichtbar erst ab dieser Phase eines Bosses).
 func part(name: String, parent: String, pos: Vector3, role: String = "", opt: Dictionary = {}) -> FigureMesh:
 	var mesh := FigureMesh.new()
 	parts[name] = {
 		"parent": parent, "pos": pos, "rot": opt.get("rot", Vector3.ZERO), "role": role,
 		"kind": opt.get("kind", ""), "side": float(opt.get("side", 1.0)), "phase": float(opt.get("phase", 0.0)),
-		"mesh": mesh, "baked": null,
+		"from_phase": int(opt.get("from_phase", 0)), "mesh": mesh, "baked": null,
 	}
 	order.append(name)
 	return mesh

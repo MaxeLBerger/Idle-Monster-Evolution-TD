@@ -3,7 +3,8 @@ extends RefCounted
 ## Nebelwesen: halb durchscheinend, unten in Fetzen aufgelöst, glühende Augen.
 ## Jeder Bauplan ist für die Größe REFERENCE entworfen und wird auf den Katalogwert skaliert.
 
-const REFERENCE := {"nebling": 0.45, "huscher": 0.35, "klotz": 0.75, "motte": 0.28, "panzer": 0.55, "nebelfuerst": 1.25}
+const REFERENCE := {"nebling": 0.45, "huscher": 0.35, "klotz": 0.75, "motte": 0.28, "panzer": 0.55, "nebelfuerst": 1.25,
+		"irrlicht": 0.32, "schildwicht": 0.5, "pflegerin": 0.55, "blase": 0.65, "fetzen": 0.25}
 
 const EYE_COLD := Color("bffaff")
 const EYE_VIOLET := Color("f0c4ff")
@@ -21,6 +22,11 @@ static func build(id: String, color: Color) -> FigureBlueprint:
 		"motte": _motte(bp, color)
 		"panzer": _panzer(bp, color)
 		"nebelfuerst": _fuerst(bp, color)
+		"irrlicht": _irrlicht(bp, color)
+		"schildwicht": _schildwicht(bp, color)
+		"pflegerin": _pflegerin(bp, color)
+		"blase": _blase(bp, color)
+		"fetzen": _fetzen(bp, color)
 		_: _nebling(bp, color)
 	return bp.finish()
 
@@ -259,6 +265,7 @@ static func _fuerst(bp: FigureBlueprint, color: Color) -> void:
 		var a := TAU * i / 7.0
 		var at := Vector3(cos(a) * 1.3, sin(a * 3.0) * 0.34, sin(a) * 1.05)
 		shards.crystal(at + Vector3(0, -0.11, 0), at + Vector3(cos(a) * 0.05, 0.19, sin(a) * 0.05), 0.065, Color("a692f0"), {"glow": 0.3})
+	_fuerst_phases(bp, glow, pale, dark)
 	var ring := bp.part("orbit_low", "", Vector3(0, 0.22, 0), "orbit", {"phase": 2.0})
 	for arc in 3:
 		var points: Array = []
@@ -266,3 +273,194 @@ static func _fuerst(bp: FigureBlueprint, color: Color) -> void:
 			var a := TAU * (arc / 3.0 + i / 6.0 * 0.22)
 			points.append(Vector3(cos(a) * 1.12, sin(i / 6.0 * PI) * 0.1, sin(a) * 1.12))
 		ring.tube(points, [0.02, 0.09, 0.13, 0.14, 0.13, 0.09, 0.02], Color(pale.r, pale.g, pale.b, 0.6), {"sides": 8, "wave": 0.3})
+
+
+## Irrlicht: flackernde Flamme mit heißem Kern und langem Schweif, sichtbar auf dem Sprung.
+static func _irrlicht(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 0.95
+	bp.radius = 0.32
+	bp.hover = 0.3
+	bp.pool = Color(0.35, 0.95, 0.9, 0.3)
+	var shell := Color(color, 0.62)
+	var body := bp.part("body", "", Vector3(0, 0.24, 0), "", {"rot": Vector3(8, 0, 0)})
+	var radii := Vector3(0.22, 0.21, 0.21)
+	body.ball(Vector3.ZERO, radii, shell, {"top_point": 0.5, "glow": 0.12, "seg": 18, "rings": 12})
+	var core := bp.part("core", "body", Vector3(0, -0.02, 0), "flame", {"kind": "ember"})
+	core.ball(Vector3.ZERO, Vector3(0.14, 0.14, 0.13), color.lightened(0.55), {"top_point": 0.7, "glow": 0.4, "seg": 14, "rings": 10})
+	# Flammenzungen: eine große Locke und zwei kleine.
+	var tip := bp.part("tip", "body", Vector3(0, 0.17, -0.02), "flame", {"phase": 1.0})
+	tip.tube([Vector3.ZERO, Vector3(0.02, 0.17, -0.02), Vector3(0.11, 0.3, -0.05), Vector3(0.21, 0.31, -0.07)],
+			[0.13, 0.075, 0.035, 0.006], shell, {"end": color.lightened(0.6), "alpha_end": 0.35, "glow": 0.25})
+	for side: float in [-1.0, 1.0]:
+		var lick := bp.part("lick_" + ("l" if side < 0.0 else "r"), "body", Vector3(side * 0.13, 0.09, -0.04), "flame", {"phase": side * 2.0})
+		lick.tube([Vector3.ZERO, Vector3(side * 0.09, 0.09, -0.03), Vector3(side * 0.1, 0.2, -0.06)],
+				[0.07, 0.04, 0.005], shell, {"end": color.lightened(0.5), "alpha_end": 0.25, "glow": 0.2})
+	body.tube([Vector3(0, -0.04, -0.1), Vector3(0, -0.07, -0.34), Vector3(0.04, 0.0, -0.56), Vector3(-0.02, 0.1, -0.76)],
+			[0.15, 0.09, 0.05, 0.006], shell, {"end": color.lightened(0.5), "alpha_end": 0.05, "wave": 0.9, "glow": 0.2})
+	_eyes(bp, "body", Vector3.ZERO, radii, 0.064, EYE_AMBER, 28.0, 6.0, 18.0, 0.9)
+	var sparks := bp.part("orbit", "", Vector3(0, 0.3, 0), "orbit", {"kind": "ember"})
+	for i in 3:
+		var a := TAU * i / 3.0
+		sparks.ball(Vector3(cos(a) * 0.36, sin(a * 2.0) * 0.1, sin(a) * 0.36), Vector3.ONE * (0.035 - i * 0.006), color.lightened(0.5), {"glow": 0.5})
+
+
+## Schleierwächter: breite Schultern, spitze Kapuze, Nebelschild vor dem Bauch.
+static func _schildwicht(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.25
+	bp.radius = 0.52
+	bp.hover = 0.07
+	var dark := color.darkened(0.3)
+	var pale := color.lightened(0.45)
+	var gold := Color("d9b46a")
+	var body := bp.part("body", "", Vector3(0, 0.1, 0), "")
+	body.tube([Vector3(0, 0.12, -0.02), Vector3(0, 0.38, -0.02), Vector3(0, 0.64, -0.01)], [0.34, 0.27, 0.29], color, {"sides": 18})
+	_wisps(body, Vector3(0, 0.18, -0.03), Vector3(0.26, 0, 0.23), 0.22, 0.13, color, 7)
+	var armor := bp.part("armor", "body", Vector3(0, 0.66, 0), "", {"kind": "solid"})
+	for side: float in [-1.0, 1.0]:
+		armor.rock(Vector3(side * 0.34, 0.03, -0.02), Vector3(0.2, 0.14, 0.2), dark, 111 + int(side), {"jitter": 0.1, "rot": Vector3(0, 0, -side * 22.0)})
+		armor.crystal(Vector3(side * 0.36, 0.1, -0.02), Vector3(side * 0.56, 0.32, -0.08), 0.06, pale, {"glow": 0.15})
+	var radii := Vector3(0.23, 0.22, 0.21)
+	var head := bp.part("head", "", Vector3(0, 0.92, 0.04), "head")
+	head.ball(Vector3(0, 0.02, -0.03), Vector3(0.27, 0.27, 0.24), color, {"top_point": 0.75})
+	head.ball(Vector3(0, -0.02, 0.05), radii, dark.darkened(0.3))
+	_eyes(bp, "head", Vector3(0, -0.02, 0.05), radii, 0.058, EYE_COLD, 27.0, 4.0, 4.0, 0.7)
+	head.crystal(Vector3(0, 0.15, 0.2), Vector3(0, 0.3, 0.24), 0.035, EYE_COLD, {"glow": 0.8})
+	# Der Schild: Eisnebel mit Goldrand und leuchtendem Zeichen.
+	var ward := bp.part("ward", "body", Vector3(0, 0.34, 0.37), "sway", {"kind": "solid", "rot": Vector3(-6, 0, 0)})
+	ward.ball(Vector3.ZERO, Vector3(0.25, 0.3, 0.06), color.lerp(Color("c6dcff"), 0.4), {"bottom_point": 0.3, "gloss": 0.7, "seg": 18, "rings": 12})
+	ward.tube([Vector3(0, -0.38, 0.01), Vector3(-0.2, -0.17, 0.03), Vector3(-0.26, 0.08, 0.03), Vector3(-0.17, 0.26, 0.03),
+			Vector3(0, 0.31, 0.04), Vector3(0.17, 0.26, 0.03), Vector3(0.26, 0.08, 0.03), Vector3(0.2, -0.17, 0.03), Vector3(0, -0.38, 0.01)],
+			[0.028, 0.028, 0.028, 0.028, 0.028, 0.028, 0.028, 0.028, 0.028], gold, {"gloss": 0.7, "sides": 7})
+	FigureParts.star(ward, Vector3(0, -0.01, 0.075), 0.12, EYE_COLD)
+	for side: float in [-1.0, 1.0]:
+		body.tube([Vector3(side * 0.34, 0.5, 0.0), Vector3(side * 0.4, 0.3, 0.2), Vector3(side * 0.25, 0.27, 0.36)], [0.1, 0.08, 0.075], color)
+
+
+## Dunstweberin: hohe Gestalt mit breiter Haube, hält ein leuchtendes Knäuel, das heilt.
+static func _pflegerin(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.4
+	bp.radius = 0.46
+	bp.hover = 0.14
+	bp.pool = Color(0.55, 1.0, 0.72, 0.28)
+	var mend := Color("b6ffd2")
+	var dark := color.darkened(0.3)
+	var pale := color.lightened(0.4)
+	var body := bp.part("body", "", Vector3(0, 0.1, 0), "")
+	body.tube([Vector3(0, 0.1, -0.02), Vector3(0, 0.34, -0.02), Vector3(0, 0.6, 0.0), Vector3(0, 0.8, 0.01)], [0.35, 0.21, 0.14, 0.13], color, {"sides": 18})
+	_wisps(body, Vector3(0, 0.16, -0.03), Vector3(0.27, 0, 0.25), 0.24, 0.12, color, 7)
+	body.tube([Vector3(-0.16, 0.74, 0.08), Vector3(0, 0.68, 0.17), Vector3(0.16, 0.74, 0.08)], [0.04, 0.055, 0.04], pale)
+	var radii := Vector3(0.21, 0.2, 0.19)
+	var head := bp.part("head", "", Vector3(0, 1.04, 0.02), "head")
+	head.ball(Vector3.ZERO, radii, color.lightened(0.1))
+	_eyes(bp, "head", Vector3.ZERO, radii, 0.05, EYE_VIOLET, 27.0, -2.0, -10.0, 1.0)
+	# Breite Haube mit Dutt und zwei Nadeln.
+	head.ball(Vector3(0, 0.15, -0.05), Vector3(0.4, 0.055, 0.37), dark, {"rot": Vector3(-14, 0, 0), "seg": 22})
+	head.ball(Vector3(0, 0.23, -0.08), Vector3(0.17, 0.13, 0.16), color)
+	var needles := bp.part("needles", "head", Vector3(0, 0.32, -0.09), "", {"kind": "solid"})
+	for side: float in [-1.0, 1.0]:
+		needles.tube([Vector3(-side * 0.12, -0.08, 0), Vector3(side * 0.25, 0.2, 0)], [0.018, 0.012], Color("d9b46a"), {"gloss": 0.7, "sides": 6})
+		needles.ball(Vector3(side * 0.25, 0.2, 0), Vector3.ONE * 0.035, mend, {"glow": 0.7})
+	# Lange Arme, die das Knäuel halten.
+	for side: float in [-1.0, 1.0]:
+		body.tube([Vector3(side * 0.11, 0.68, 0.0), Vector3(side * 0.36, 0.53, 0.16), Vector3(side * 0.17, 0.52, 0.4)], [0.07, 0.042, 0.035], color.lightened(0.12))
+		body.ball(Vector3(side * 0.16, 0.52, 0.41), Vector3.ONE * 0.055, pale)
+	var yarn := bp.part("yarn", "body", Vector3(0, 0.57, 0.43), "float", {"kind": "solid"})
+	yarn.ball(Vector3.ZERO, Vector3.ONE * 0.11, mend, {"glow": 0.45})
+	for k in 3:
+		var tilt := Basis.from_euler(Vector3(k * 1.05 + 0.3, k * 0.7, k * 0.5))
+		var loop: Array = []
+		for i in 9:
+			var a := TAU * i / 8.0
+			loop.append(tilt * Vector3(cos(a) * 0.125, 0, sin(a) * 0.125))
+		yarn.tube(loop, [0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013], mend.lightened(0.4), {"glow": 0.6, "sides": 4, "steps": 2})
+	var threads := bp.part("orbit", "", Vector3(0, 0.34, 0), "orbit", {"kind": "solid"})
+	for arc in 3:
+		var points: Array = []
+		for i in 6:
+			var a := TAU * (arc / 3.0 + i / 5.0 * 0.24)
+			points.append(Vector3(cos(a) * 0.46, sin(i / 5.0 * PI) * 0.09 + arc * 0.07, sin(a) * 0.46))
+		threads.tube(points, [0.004, 0.018, 0.022, 0.022, 0.018, 0.004], mend, {"glow": 0.6, "sides": 4, "steps": 2})
+		threads.ball(points[5], Vector3.ONE * 0.03, mend, {"glow": 0.8})
+
+
+## Dunstblase: durchsichtiger Ball, in dem die drei Fetzen schon zappeln.
+static func _blase(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.45
+	bp.radius = 0.62
+	bp.hover = 0.16
+	var skin := Color(color.lightened(0.15), 0.42)
+	var body := bp.part("body", "", Vector3(0, 0.66, 0), "wobble")
+	var radii := Vector3(0.58, 0.55, 0.55)
+	body.ball(Vector3.ZERO, radii, skin, {"seg": 28, "rings": 18})
+	_wisps(body, Vector3(0, -0.46, -0.03), Vector3(0.24, 0, 0.2), 0.2, 0.11, color, 6)
+	# Glanzlichter wie auf einer Seifenblase.
+	var shine: Array = []
+	for i in 5:
+		var at := FigureParts.on_surface(Vector3.ZERO, radii, -66.0 + i * 8.0, 24.0 + i * 9.0 - i * i * 0.6, 1.015)
+		shine.append(at["pos"])
+	body.tube(shine, [0.006, 0.022, 0.028, 0.02, 0.006], Color(1, 1, 1, 0.75), {"sides": 6, "glow": 0.1})
+	_eyes(bp, "body", Vector3.ZERO, radii, 0.095, EYE_VIOLET, 20.0, 15.0, -8.0, 0.7)
+	body.ball(Vector3(0, 0.01, 0.55), Vector3(0.075, 0.055, 0.02), color.darkened(0.6))
+	var brood := bp.part("brood", "body", Vector3(0, -0.05, 0), "float", {"kind": "solid"})
+	var brood_eyes := bp.part("brood_eyes", "brood", Vector3.ZERO, "", {"kind": "ember"})
+	var shred := color.darkened(0.45)
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.9
+		var out := Vector3(sin(a), 0, cos(a))
+		var at := out * 0.27 + Vector3(0, -0.16 + 0.07 * i, 0)
+		brood.ball(at, Vector3.ONE * 0.13, shred, {"seg": 10, "rings": 7})
+		for s: float in [-1.0, 1.0]:
+			var side := out.cross(Vector3.UP) * s
+			brood.tube([at, at + side * 0.14 + Vector3(0, 0.1, 0)], [0.06, 0.006], shred, {"sides": 5})
+			brood_eyes.ball(at + out * 0.12 + side * 0.048 + Vector3(0, 0.02, 0), Vector3.ONE * 0.028, EYE_COLD, {"glow": 0.6})
+
+
+## Nebelfetzen: ein abgerissenes Stückchen Dunst, zackig und flatterig.
+static func _fetzen(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 0.62
+	bp.radius = 0.27
+	bp.hover = 0.22
+	var body := bp.part("body", "", Vector3(0, 0.19, 0), "")
+	var radii := Vector3(0.15, 0.14, 0.13)
+	body.ball(Vector3.ZERO, radii, color, {"seg": 14, "rings": 10})
+	for p: Array in [[-0.26, 0.21, -0.02], [-0.09, 0.3, -0.06], [0.2, 0.25, -0.04], [-0.3, -0.02, -0.03], [0.29, 0.04, -0.05]]:
+		var tip := Vector3(p[0], p[1], p[2])
+		body.leaf(tip * 0.25, tip, 0.075, color.darkened(0.08), {"end": color.lightened(0.3), "alpha_end": 0.3, "up": Vector3.BACK, "profile": [1.0, 0.7, 0.3, 0.03], "bend": Vector3(0, 0.03, 0)})
+	for x: float in [-0.07, 0.08]:
+		body.tube([Vector3(x, -0.07, -0.03), Vector3(x * 1.8, -0.18, -0.12), Vector3(x * 1.2, -0.22, -0.25)],
+				[0.07, 0.035, 0.005], color, {"alpha_end": 0.05, "wave": 1.0})
+	_eyes(bp, "body", Vector3.ZERO, radii, 0.05, EYE_COLD, 28.0, 5.0, -12.0, 1.2)
+
+## Was beim Nebelfürsten erst später erscheint: ab Phase 2 Frostschilde, ab Phase 3 Zornflammen.
+static func _fuerst_phases(bp: FigureBlueprint, glow: Color, pale: Color, dark: Color) -> void:
+	var ward := bp.part("orbit_ward", "", Vector3(0, 1.25, 0), "orbit", {"kind": "solid", "from_phase": 2, "phase": 1.0})
+	for i in 4:
+		var a := TAU * i / 4.0
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := out.cross(Vector3.UP)
+		var at := out * 1.55
+		ward.crystal(at + Vector3(0, -0.45, 0), at + out * 0.05 + Vector3(0, 0.55, 0), 0.19, pale, {"glow": 0.35})
+		for s: float in [-1.0, 1.0]:
+			ward.crystal(at + side * s * 0.17 + Vector3(0, -0.2, 0), at + side * s * 0.33 + Vector3(0, 0.26, 0), 0.09, glow.darkened(0.15), {"glow": 0.45})
+
+	var fire := Color("ff4f7a")
+	var hot := Color("ffc46b")
+	for side: float in [-1.0, 1.0]:
+		var n := "l" if side < 0.0 else "r"
+		var blaze := bp.part("fury_" + n, "body", Vector3(side * 0.6, 1.86, -0.08), "flame", {"kind": "ember", "from_phase": 3, "phase": side})
+		blaze.ball(Vector3(0, 0.2, 0), Vector3(0.17, 0.27, 0.15), fire, {"top_point": 0.9, "glow": 0.3, "seg": 12, "rings": 10})
+		blaze.ball(Vector3(side * 0.16, 0.08, 0), Vector3(0.1, 0.17, 0.09), fire.darkened(0.15), {"top_point": 0.9, "glow": 0.3, "seg": 8, "rings": 8})
+		blaze.ball(Vector3(0, 0.13, 0.11), Vector3(0.08, 0.14, 0.07), hot, {"top_point": 0.7, "glow": 0.5, "seg": 8, "rings": 8})
+	var mane := bp.part("fury_crown", "head", Vector3(0, 0.3, -0.18), "flame", {"kind": "ember", "from_phase": 3, "phase": 2.0})
+	for p: Array in [[0.0, 0.62, 0.19], [-0.24, 0.44, 0.13], [0.24, 0.44, 0.13]]:
+		var x: float = p[0]
+		var h: float = p[1]
+		var w: float = p[2]
+		mane.tube([Vector3(x, -0.05, 0), Vector3(x * 1.3, h * 0.55, -0.06), Vector3(x * 1.55, h, -0.2)], [w, w * 0.6, 0.01], fire, {"end": hot, "glow": 0.4})
+	var cracks := bp.part("fury_cracks", "body", Vector3(0, 1.3, 0), "", {"kind": "ember", "from_phase": 3})
+	for k: Array in [[[-0.06, 0.2, 0.46], [-0.17, -0.04, 0.45], [-0.1, -0.3, 0.4], [-0.2, -0.55, 0.45]],
+			[[0.08, 0.14, 0.46], [0.2, -0.1, 0.44], [0.14, -0.4, 0.42], [0.27, -0.66, 0.47]]]:
+		var points: Array = []
+		for q: Array in k:
+			points.append(Vector3(q[0], q[1], q[2]))
+		cracks.tube(points, [0.012, 0.028, 0.022, 0.006], fire, {"end": dark.lerp(hot, 0.7), "glow": 0.5, "sides": 5})

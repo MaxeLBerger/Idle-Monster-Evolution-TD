@@ -4,6 +4,8 @@ render_mode unshaded, blend_mix, cull_disabled, depth_test_disabled, depth_draw_
 
 instance uniform float fill = 1.0;
 instance uniform float ghost = 1.0;
+// Restschild als heller Streifen über dem Leben, 0 heißt kein Schild.
+instance uniform float shield = 0.0;
 
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
@@ -26,6 +28,9 @@ void fragment() {
 		if (x < fill) {
 			color = mix(vec3(0.86, 0.2, 0.22), vec3(0.5, 0.82, 0.25), smoothstep(0.2, 0.75, fill));
 			color *= 1.15 - 0.35 * UV.y;
+		}
+		if (x < shield && UV.y < 0.48) {
+			color = mix(vec3(0.82, 0.96, 1.0), vec3(0.3, 0.66, 1.0), smoothstep(0.2, 0.48, UV.y));
 		}
 	}
 	ALBEDO = pow(color, vec3(2.2));
