@@ -22,6 +22,7 @@ var buttons: Dictionary = {}
 var resources: TalResources
 var quest_button: Button
 var map_button: Button
+var top_bar: HBoxContainer
 var backdrop: TalBackdrop
 var _badges: Dictionary = {}
 var _tags: Dictionary = {}
@@ -53,6 +54,7 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 	safe.add_child(column)
 
 	var top := TalUi.hbox(12)
+	top_bar = top
 	column.add_child(top)
 	_rank_plate = TalUi.panel("Plakette")
 	var rank_column := TalUi.vbox(0)
@@ -178,7 +180,7 @@ func refresh(p: Profile, animate: bool = true) -> void:
 
 
 func _refresh_badges() -> void:
-	var b := TalInfo.badges(_profile, TalMeta.now())
+	var b := TalInfo.badges(_profile, GameClock.now())
 	var evolve := int(b["evolve"])
 	var level := int(b["level"])
 	set_badge("monster", "Verwandlung!" if evolve > 0 else (str(level) if level > 0 else ""))
@@ -186,7 +188,7 @@ func _refresh_badges() -> void:
 	var gold := int(b["chest_gold"])
 	set_badge("truhe", "Voll!" if bool(b["chest_full"]) else ("+" + TalFormat.number(gold) if gold >= 10 else ""))
 	set_badge("forschung", "")
-	var waiting := TalInfo.quest_badge(_profile, TalMeta.now())
+	var waiting := TalInfo.quest_badge(_profile, GameClock.now())
 	set_badge("aufgaben", str(waiting) if waiting > 0 else "")
 
 
@@ -267,3 +269,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key >= KEY_1 and key <= KEY_5:
 		get_viewport().set_input_as_handled()
 		way_chosen.emit(WAYS[key - KEY_1])
+
+
+func toast_panel() -> Control:
+	return _toast
+

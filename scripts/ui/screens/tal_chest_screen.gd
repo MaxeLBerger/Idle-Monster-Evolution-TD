@@ -99,14 +99,14 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	var reward := Progression.idle_reward(profile, TalMeta.now())
+	var reward := Progression.idle_reward(profile, GameClock.now())
 	var seconds := int(reward["seconds"])
 	_gold.text = TalFormat.number(int(reward["gold"]))
 	_essence.text = TalFormat.number(int(reward["essence"]))
-	var cap := TalMeta.chest_cap(profile)
+	var cap := Buildings.idle_cap_seconds(profile)
 	_fill.value = float(seconds) / cap
 	_show_lines(reward)
-	var shards := TalMeta.shard_count(reward)
+	var shards := TalInfo.shard_count(reward)
 	if bool(reward.get("clock_warning", false)):
 		_time_label.text = "Die Uhr deines Geräts geht zurück. Die Truhe wartet, bis die Zeit aufgeholt hat."
 	elif seconds >= cap:
@@ -121,7 +121,7 @@ func refresh() -> void:
 		for id: String in parts:
 			names.append("%s %d" % [MonsterCatalog.stage_name(id, int(profile.monsters[id]["stage"])), int(parts[id])])
 		_time_label.text += "\nSplitter: " + ", ".join(names)
-	var rates := TalMeta.chest_rates(profile)
+	var rates := IdleChest.rate(profile)
 	_rate.text = "Je Stunde %s Gold und %s Essenz. Höhere Rekordwellen füllen schneller." % [TalFormat.number(int(rates["gold"])), TalFormat.number(int(rates["essence"]))]
 	collect_button.disabled = int(reward["gold"]) <= 0 and int(reward["essence"]) <= 0
 	collect_button.text = "Noch leer" if collect_button.disabled else "Truhe leeren"
@@ -142,17 +142,17 @@ func _show_lines(reward: Dictionary) -> void:
 
 
 func collect() -> Dictionary:
-	var pending := Progression.idle_reward(profile, TalMeta.now())
+	var pending := Progression.idle_reward(profile, GameClock.now())
 	if int(pending["gold"]) <= 0 and int(pending["essence"]) <= 0:
 		return {}
-	var reward := Progression.collect_idle(profile, TalMeta.now())
+	var reward := Progression.collect_idle(profile, GameClock.now())
 	changed.emit()
 	resources.refresh(profile, true)
 	refresh()
 	_chest.texture = TalUi.icon_texture("chest_big_open")
 	_floating.text = "+%s Gold   +%s Essenz" % [TalFormat.number(int(reward["gold"])), TalFormat.number(int(reward["essence"]))]
-	if TalMeta.shard_count(reward) > 0:
-		_floating.text += "   +%d Splitter" % TalMeta.shard_count(reward)
+	if TalInfo.shard_count(reward) > 0:
+		_floating.text += "   +%d Splitter" % TalInfo.shard_count(reward)
 	_burst.strength = 1.2
 	_opened = 2.5
 	TalUi.pop(_chest, 0.22)

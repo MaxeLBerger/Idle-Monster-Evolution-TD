@@ -1,6 +1,6 @@
 # Anschlüsse der Session "oberflaeche"
 
-Alles liegt in `scripts/ui/`, `assets/ui/` und `tests/test_ui_*.gd`. Die Verträge von `Hud` und `Hub` (Signale und Methoden) gelten wie im Bauplan, `scripts/main.gd` braucht für Runde 2 keine Änderung.
+Alles liegt in `scripts/ui/`, `assets/ui/` und `tests/test_ui_*.gd`. Die Verträge von `Hud` und `Hub` (Signale und Methoden) gelten wie im Bauplan, In `scripts/main.gd` fehlt nur die eine Zeile unter Punkt 2.
 
 ## Wünsche an die Integration (fremde Dateien)
 
@@ -11,7 +11,13 @@ Alles liegt in `scripts/ui/`, `assets/ui/` und `tests/test_ui_*.gd`. Die Verträ
 "e_bau": {"name": "Baumeister", "text": "Gebäudestufen ausbauen: %d", ...
 ```
 
-**2. Aufstellen mit der Tastatur (wahlweise).** Karten, Welle, Tempo, Pause, Stärken, Zurückrufen, Fähigkeit, Zielwahl und "Quelle stärken" gehen mit Tasten, das Wählen des Bauplatzes nicht, weil der Vertrag dafür kein Signal hat. Wunsch: `signal slot_picked(slot: int)` in `Hud`, in `main.gd` mit `tap` verbunden. Noch nicht gebaut.
+**2. Aufstellen mit der Tastatur**, `scripts/main.gd`, in `_connect_hud()` (etwa nach `hud.leave_requested.connect(end_battle)`):
+
+```gdscript
+hud.slot_picked.connect(tap)
+```
+
+Mit gewähltem Monster peilen die Pfeiltasten einen freien Bauplatz an, Enter oder Leertaste stellt auf. Ohne Wahl springen die Pfeile von Monster zu Monster.
 
 ## Was die Oberfläche von den Regeln benutzt
 
@@ -25,22 +31,24 @@ Lautstärken, "ruhige Bewegung" und die Grafikstufe stehen in `user://einstellun
 
 `TalBackdrop` setzt `ValleyView.calm_motion`, `ValleyView.low_detail` und `UnitFigure.calm_motion` vor dem Aufbau des Lagers, wie `main.gd` es vor einem Kampf tut.
 
-`scripts/ui/tal_meta.gd` fragt die Meta-Regeln noch zur Laufzeit ab (aus Runde 1, als sie fehlten). Neuer Code nutzt die Klassennamen direkt; die Brücke kann bei Gelegenheit verschwinden.
-
 ## Plattform
 
 - Kerbenränder: `TalSafeArea` rechnet sie selbst aus der sicheren Fläche, `Platform.safe_margins()` wird nicht zusätzlich gebraucht.
 - Zurück-Taste: Fenster schließen über `ui_cancel`. Im Lager zeigt `Hub` beim ersten Druck "Noch einmal für Zurück".
 - Tippziele: mindestens 88 Oberflächen-Einheiten, Hauptknöpfe deutlich größer. Die empfohlenen 100 passen in der Kampfanzeige nicht neben Karten und Platzfenster.
 
+## Führung
+
+Auf Kampffeld und Lager liegt die Sprechblase flach im freien Streifen oben (`TalGuide.strip`), nur der Rahmen zeigt aufs Ziel; in Fenstern rückt sie neben das Ziel. Der Bildlauf (`ui_shots.gd`, Bilder 33-43) meldet einen Fehler, wenn die Blase Weg, Bauplatz, Monster, Schild oder eine Leiste verdeckt.
+
 ## Tasten
 
-Lager: 1-5 Hauptwege, A Aufgaben, K Karten. Kampf: 1-5 Monster, Leertaste Welle, F Tempo, P Pause, U Stärken, R Zurückrufen, Q Fähigkeit, E Selbstauslöser, T Zielwahl, H Quelle stärken, Esc abbrechen.
+Lager: 1-5 Hauptwege, A Aufgaben, K Karten. Kampf: 1-5 Monster, Leertaste Welle, F Tempo, P Pause, U Stärken, R Zurückrufen, Q Fähigkeit, E Selbstauslöser, T Zielwahl, H Quelle stärken, Pfeile Bauplatz oder Monster, Esc abbrechen.
 
 ## Prüfen
 
 ```powershell
-# Bilder aller Bildschirme (39 Stück) in einen Ordner
+# Bilder aller Bildschirme (43 Stück) in einen Ordner
 godot --path . --script res://scripts/ui/dev/ui_shots.gd -- --out <Ordner>
 ```
 

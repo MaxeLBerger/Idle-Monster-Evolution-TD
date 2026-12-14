@@ -1,12 +1,9 @@
 class_name TalResearchScreen
 extends TalScreen
-## Forschung: dauerhafte Verstärkungen. Mit Gebäude-Regeln je Gebäude eine Karte,
-## sonst der Stand der Kampfforschung, die main.gd schon anwendet.
+## Forschung: dauerhafte Verstärkungen, je Gebäude eine Karte.
 
 signal changed
 
-## Schadensbonus je Stufe, wie main.gd ihn rechnet.
-const DAMAGE_PER_LEVEL := 5
 const ICONS: Dictionary = {"forschung": "sword", "truhe": "chest", "brutstaette": "heart", "beschwoerkreis": "summon"}
 
 var profile: Profile
@@ -30,7 +27,7 @@ func _init(p_profile: Profile) -> void:
 
 
 func upgrade(id: String) -> bool:
-	if not TalMeta.upgrade_building(profile, id):
+	if not Buildings.upgrade(profile, id):
 		return false
 	changed.emit()
 	resources.refresh(profile, true)
@@ -41,10 +38,7 @@ func upgrade(id: String) -> bool:
 func _rebuild() -> void:
 	TalUi.clear(_cards)
 	upgrade_buttons.clear()
-	var buildings := TalMeta.buildings(profile)
-	if buildings.is_empty():
-		_cards.add_child(_overview_card())
-		return
+	var buildings := TalInfo.buildings(profile)
 	for info: Dictionary in buildings:
 		_cards.add_child(_building_card(info))
 
@@ -60,20 +54,6 @@ func _frame(title: String, symbol: String, width: float) -> VBoxContainer:
 	heading.add_theme_font_override("font", TalTheme.font(0.9))
 	column.add_child(heading)
 	return column
-
-
-func _overview_card() -> Control:
-	var level := int(profile.buildings.get("forschung", 0))
-	var column := _frame("Kampfkunde", "book", 640)
-	column.add_child(TalUi.centered("Stufe %d" % level, "Tinte", TalTheme.SCHRIFT_TITEL))
-	column.add_child(TalUi.stars(mini(level, 5), 5, 40))
-	column.add_child(TalUi.centered("Alle Monster: +%d %% Schaden" % (level * DAMAGE_PER_LEVEL), "Tinte", TalTheme.SCHRIFT_KNOPF))
-	column.add_child(TalUi.centered("Jede Stufe bringt weitere +%d %% im Kampf." % DAMAGE_PER_LEVEL, "TinteLeise"))
-	column.add_child(TalUi.stretch())
-	var note := TalUi.paragraph("Die Gelehrten sortieren noch ihre Schriften. Bald kannst du hier mit Gold und Essenz forschen.", 560, "TinteLeise", TalTheme.SCHRIFT_TEXT)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(note)
-	return column.get_parent()
 
 
 func _building_card(info: Dictionary) -> Control:

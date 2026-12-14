@@ -14,9 +14,12 @@ signal ability_requested(slot: int)
 signal priority_requested(slot: int)
 signal autocast_requested(slot: int, on: bool)
 signal mend_requested
+## Tastatur: dieser Bauplatz ist gemeint, wie ein Tipp aufs Feld (main.gd verbindet es mit tap).
+signal slot_picked(slot: int)
 
 const SPEEDS: Array[int] = [1, 2, 4]
 const AUTO_DELAY := 4.0
+const ARROWS: Dictionary = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
 
 var sim: BattleSim
 var cards: Dictionary = {}
@@ -30,6 +33,8 @@ var guide: TalGuide
 var speed: int = 1
 var picked: String = ""
 var paused: bool = false
+## Mit den Pfeiltasten angepeilter freier Bauplatz, -1 ohne Peilung.
+var cursor_slot: int = -1
 
 var _selected_slot: int = -1
 var _root: Control
@@ -44,6 +49,10 @@ var _wave_left: Label
 var _wave_mods: Label
 var _guide_tick: float = 0.0
 var _card_row: HBoxContainer
+var _status_column: VBoxContainer
+var _controls: HBoxContainer
+var _messages: VBoxContainer
+var _cursor_ring: Control
 var _preview: PanelContainer
 var _preview_title: Label
 var _preview_row: VBoxContainer
@@ -215,9 +224,14 @@ func _build() -> void:
 	TalUi.full(_pause_holder)
 	_root.add_child(_pause_holder)
 
+	_cursor_ring = Control.new()
+	_cursor_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TalUi.full(_cursor_ring)
+	_cursor_ring.draw.connect(_draw_cursor)
+	_root.add_child(_cursor_ring)
+
 	guide = TalGuide.new()
 	guide.skip_button.focus_mode = Control.FOCUS_NONE
-	guide.avoid = slot_panel
 	guide.skipped.connect(func() -> void:
 		TutorialGuide.skip(TalSession.profile)
 		refresh_guide())
@@ -226,6 +240,7 @@ func _build() -> void:
 
 func _build_status(area: Control) -> void:
 	var column := TalUi.vbox(8)
+	_status_column = column
 	area.add_child(column)
 	var top := TalUi.hbox(10)
 	column.add_child(top)
@@ -296,6 +311,7 @@ func _build_status(area: Control) -> void:
 
 func _build_controls(area: Control) -> void:
 	var row := TalUi.hbox(10)
+	_controls = row
 	row.anchor_left = 1.0
 	row.anchor_right = 1.0
 	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -353,6 +369,7 @@ func _build_bottom(area: Control) -> void:
 
 func _build_messages(area: Control) -> void:
 	var top := TalUi.vbox(6)
+	_messages = top
 	top.anchor_left = 0.5
 	top.anchor_right = 0.5
 	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -551,6 +568,7 @@ func _say(text: String) -> void:
 
 
 func _cancel_pick() -> void:
+	cursor_slot = -1
 	if picked.is_empty():
 		return
 	picked = ""
@@ -575,9 +593,16 @@ func _process(delta: float) -> void:
 		text = "Tippe auf einen freien Bauplatz für %s." % MonsterCatalog.stage_name(picked, int(sim.team[picked]["stage"]))
 	elif text.is_empty() and sim.wave == 0 and sim.monsters.is_empty() and not guide.visible:
 		text = "Wähle unten ein Monster und stelle es auf einen Bauplatz."
+	var docked := guide.visible and guide.dock.has_area()
+	_messages.offset_top = 96.0
+	if docked:
+		var below := guide.bubble.get_global_rect().end.y - (_messages.get_parent() as Control).global_position.y
+		_messages.offset_top = maxf(96.0, below + 8.0)
+		text = _hint_override
 	_hint.visible = not text.is_empty() and _banner.modulate.a <= 0.01
 	_hint_label.text = text
 	_cancel.visible = not picked.is_empty()
+	_cursor_ring.queue_redraw()
 	_update_wave_button(delta)
 	if _selected_slot >= 0 and slot_panel.visible:
 		slot_panel.tick(sim, _selected_slot)
@@ -597,6 +622,16 @@ func _update_ready_marks() -> void:
 			ready[m.id] = true
 	for id: String in cards:
 		(cards[id] as TalMonsterCard).set_ready(ready.has(id))
+
+
+## Himmel zwischen Quellen-Anzeige und Tempo-Knöpfen. In der Pause bleibt die Blase am Ziel.
+func _guide_strip() -> Rect2:
+	if paused or not is_inside_tree():
+		return Rect2()
+	var origin := guide.global_position
+	var left := _status_column.get_global_rect().end.x - origin.x
+	var controls := _controls.get_global_rect()
+	return TalGuide.strip(guide.size, left, controls.position.x - origin.x, controls.position.y - origin.y)
 
 
 ## Der fällige Schritt der Führung im Kampf.
@@ -620,6 +655,7 @@ func refresh_guide() -> void:
 			target = (pause as TalPauseScreen).leave_button
 		else:
 			step = {}
+	guide.dock = _guide_strip()
 	guide.show_step(step, target)
 
 
@@ -646,6 +682,9 @@ func _update_wave_button(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if sim == null:
 		return
+	if event is InputEventMouseMotion:
+		cursor_slot = -1
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		_cancel_pick()
 		show_slot(-1)
@@ -671,9 +710,17 @@ func _hotkey(key: int) -> bool:
 		if key - KEY_1 < ids.size():
 			pick(ids[key - KEY_1])
 		return true
+	if ARROWS.has(key):
+		_move_cursor(ARROWS[key])
+		return true
 	match key:
 		KEY_SPACE, KEY_ENTER:
-			_request_wave()
+			if cursor_slot >= 0 and not picked.is_empty():
+				var slot := cursor_slot
+				cursor_slot = -1
+				slot_picked.emit(slot)
+			else:
+				_request_wave()
 		KEY_F:
 			set_speed(SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()])
 		KEY_P:
@@ -701,3 +748,57 @@ func _hotkey(key: int) -> bool:
 		_:
 			return false
 	return true
+
+
+## Nächster Bauplatz in Pfeilrichtung unter den erlaubten; ohne Ausgangspunkt der mittigste.
+## Kartenpunkte: x nach rechts, y nach unten, wie auf dem Bildschirm.
+static func next_slot(points: PackedVector2Array, candidates: Array[int], from: int, direction: Vector2) -> int:
+	if candidates.is_empty():
+		return -1
+	var best := from
+	var score := INF
+	for i: int in candidates:
+		var value := points[i].length()
+		if from >= 0:
+			var step := points[i] - points[from]
+			var along := step.dot(direction)
+			if along <= 0.1:
+				continue
+			value = along + absf(step.dot(direction.orthogonal())) * 2.0
+		if value < score:
+			score = value
+			best = i
+	return best
+
+
+## Mit gewähltem Monster wandert die Peilung über freie Plätze, sonst die Auswahl über die Monster.
+func _move_cursor(direction: Vector2) -> void:
+	var placing := not picked.is_empty()
+	var candidates: Array[int] = []
+	for i in sim.map.slots.size():
+		if sim.monsters.has(i) != placing:
+			candidates.append(i)
+	var from := cursor_slot if placing else _selected_slot
+	var next := next_slot(sim.map.slots, candidates, from, direction)
+	if next < 0:
+		return
+	if placing:
+		cursor_slot = next
+	elif next != _selected_slot:
+		slot_picked.emit(next)
+
+
+func _draw_cursor() -> void:
+	if cursor_slot < 0 or picked.is_empty() or paused:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var at := sim.map.slots[cursor_slot]
+	var center := camera.unproject_position(Vector3(at.x, 0.1, at.y))
+	var edge := camera.unproject_position(Vector3(at.x + MapData.SLOT_RADIUS * 1.25, 0.1, at.y))
+	var radius := absf(edge.x - center.x)
+	_cursor_ring.draw_set_transform(center, 0.0, Vector2(1.0, 0.68))
+	_cursor_ring.draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 48, Color(0.1, 0.05, 0.02, 0.7), 10.0, true)
+	_cursor_ring.draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 48, Color("fffdf0"), 5.0, true)
+

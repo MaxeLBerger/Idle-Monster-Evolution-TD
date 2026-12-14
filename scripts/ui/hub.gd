@@ -310,6 +310,19 @@ func _announce_rank() -> void:
 	tween.tween_callback(_notice.hide)
 
 
+## Unter der oberen Leiste (und unter Meldungen, solange welche stehen).
+func _guide_strip() -> Rect2:
+	if not is_inside_tree():
+		return Rect2()
+	var origin := guide.global_position
+	var bar := lager.top_bar.get_global_rect()
+	var below := bar.end.y
+	for panel: Control in [lager.toast_panel(), _notice]:
+		if panel.is_visible_in_tree():
+			below = maxf(below, panel.get_global_rect().end.y)
+	return TalGuide.strip(guide.size, bar.position.x - origin.x, bar.end.x - origin.x, below - origin.y + 10.0)
+
+
 ## Der fällige Schritt der Führung, passend zum offenen Fenster.
 func refresh_guide() -> void:
 	if guide == null or profile == null:
@@ -337,6 +350,7 @@ func refresh_guide() -> void:
 		target = (screen as TalSummonScreen).summon_button
 	else:
 		step = {}
+	guide.dock = _guide_strip() if screen == null else Rect2()
 	var fresh := guide.step_id != String(step.get("id", ""))
 	guide.show_step(step, target)
 	if fresh and guide.next_button.visible:

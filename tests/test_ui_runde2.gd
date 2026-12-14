@@ -141,7 +141,7 @@ func test_aufgaben_ab_rang_und_abholen() -> void:
 	var p := _profile()
 	p.stats = {"kills": 500}
 	var hub := _hub(p)
-	ok(TalInfo.quest_badge(p, TalMeta.now()) > 0, "es wartet etwas")
+	ok(TalInfo.quest_badge(p, GameClock.now()) > 0, "es wartet etwas")
 	var saved: Array[int] = [0]
 	hub.profile_changed.connect(func() -> void: saved[0] += 1)
 	var screen := hub.open_quests()
@@ -208,21 +208,79 @@ func test_grafikstufe_wird_geteilt() -> void:
 	_fresh_settings()
 
 
-func test_blase_weicht_dem_platzfenster_aus() -> void:
+func test_blase_liegt_im_freien_streifen() -> void:
 	var area := Vector2(1600, 900)
-	var aim := Rect2(1300, 780, 270, 110)
-	# Maße wie im Spiel: das Platzfenster endet oberhalb des Wellenknopfs.
-	var panel := Rect2(1160, 150, 420, 480)
-	var at := TalGuide.bubble_position(area, Vector2(460, 180), aim, panel)
-	ok(not Rect2(at, Vector2(460, 180)).intersects(panel), "frei vom Fenster")
-	ok(not Rect2(at, Vector2(460, 180)).intersects(aim), "Ziel bleibt sichtbar")
+	var size_of := Vector2(590, 120)
+	# Maße wie im Spiel: Quellen-Anzeige bis 450, Tempo-Knöpfe ab 1085.
+	var dock := TalGuide.strip(area, 450, 1085, 18)
+	var aim := Rect2(20, 690, 500, 190)
+	var at := TalGuide.bubble_position(area, size_of, aim, dock)
+	ok(at.x >= 450 and at.x + size_of.x <= 1085, "zwischen Anzeige und Knöpfen")
+	eq(at.y, 18.0, "ganz oben, egal wo das Ziel liegt")
+	eq(TalGuide.bubble_position(area, size_of, Rect2(), dock), at, "ohne Ziel an derselben Stelle")
+	ok(at.y + size_of.y <= (1.0 - CameraRig.SAFE_TOP) * 0.5 * area.y, "über dem Spielfeld")
 
+
+func test_streifen_verdeckt_keinen_weg_und_keinen_bauplatz() -> void:
+	var area := Vector2(1600, 900)
+	var bubble := Rect2(466, 18, 605, 130)
+	for map_id: String in MapData.ids():
+		var map := MapData.new(map_id)
+		var framing := CameraRig.fit(map.bounds, area.x / area.y)
+		var view := CameraRig.view_transform(framing["focus"], framing["distance"], CameraRig.PITCH)
+		var points: Array = Array(map.slots)
+		for i in int(map.length() * 2.0):
+			points.append(map.position_at(i * 0.5))
+		for point: Vector2 in points:
+			var ndc := CameraRig.to_screen(view, Vector3(point.x, 1.4, point.y), area.x / area.y)
+			var screen := Vector2((ndc.x + 1.0) * 0.5 * area.x, (1.0 - ndc.y) * 0.5 * area.y)
+			ok(not bubble.has_point(screen), "%s verdeckt %s" % [map_id, point])
+
+
+func test_pfeiltasten_erreichen_jeden_bauplatz() -> void:
+	for map_id: String in MapData.ids():
+		var map := MapData.new(map_id)
+		var all: Array[int] = []
+		for i in map.slots.size():
+			all.append(i)
+		var reached: Array[int] = [Hud.next_slot(map.slots, all, -1, Vector2.RIGHT)]
+		var index := 0
+		while index < reached.size():
+			for direction: Vector2 in Hud.ARROWS.values():
+				var next := Hud.next_slot(map.slots, all, reached[index], direction)
+				if not reached.has(next):
+					reached.append(next)
+			index += 1
+		eq(reached.size(), map.slots.size(), map_id)
+
+
+func test_aufstellen_nur_mit_der_tastatur() -> void:
+	var setup := _hud(_profile())
+	var hud: Hud = setup[0]
+	var sim: BattleSim = setup[1]
+	hud.slot_picked.connect(func(slot: int) -> void:
+		# Wie main.gd: ein Tipp auf den Platz.
+		if not hud.picked.is_empty():
+			sim.place(hud.picked, slot)
+		hud.show_slot(slot))
+	hud.pick("troepfling")
+	hud._hotkey(KEY_RIGHT)
+	var slot := hud.cursor_slot
+	ok(slot >= 0 and not sim.monsters.has(slot), "freier Platz angepeilt")
+	hud._hotkey(KEY_ENTER)
+	ok(sim.monsters.has(slot), "steht")
+	eq(hud.cursor_slot, -1, "Peilung beendet")
+	ok(not sim.wave_active, "Enter hat keine Welle gestartet")
+	hud.show_slot(-1)
+	hud._hotkey(KEY_LEFT)
+	ok(sim.monsters.has(hud.selected_slot()), "ohne Wahl springen die Pfeile von Monster zu Monster")
+	hud.free()
+	TalSession.profile = null
 
 func test_verwandlungspreis_kommt_aus_den_regeln() -> void:
 	var p := _profile()
 	p.monsters["glutfunk"]["stage"] = 2
 	var wanted := Progression.evolve_requirements(p, "moosling")
-	var needs := TalMeta.evolve_needs(p, "moosling")
+	var needs := TalInfo.evolve_needs(p, "moosling")
 	eq(needs.size(), 3, "Level, Essenz, Splitter")
 	eq(needs[1]["need"], int(wanted["essence"]["need"]), "Essenzpreis")
-

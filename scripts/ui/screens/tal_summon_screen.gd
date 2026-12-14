@@ -116,7 +116,7 @@ func refresh(animate: bool = true) -> void:
 	resources.refresh(profile, animate)
 	var left := TalInfo.pity_left(profile)
 	pity_label.text = "Der nächste Ruf bringt sicher Selten oder besser!" if left <= 1 else "Selten oder besser spätestens in %d Rufen" % left
-	var legendary := TalMeta.legendary_in(profile)
+	var legendary := int(Summoning.pity(profile).get("legendary_in", 0))
 	if legendary > 0:
 		pity_label.text += "\nLegendär spätestens in %d Rufen" % legendary
 	TalUi.clear(_pips)
@@ -133,11 +133,11 @@ func refresh(animate: bool = true) -> void:
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_pips.add_child(pip)
 	var missing := Progression.SUMMON_COST - profile.crystals
-	var open := TalMeta.unlocked(profile, "beschwoeren")
+	var open := AccountLevel.is_unlocked(profile, "beschwoeren")
 	summon_button.disabled = missing > 0 or _busy or not open
 	_hint.text = "Noch %d Kristalle. Neue Rekordwellen bringen Kristalle." % missing if missing > 0 else ""
 	if not open:
-		_hint.text = "Die Quelle antwortet ab Rang %d." % TalMeta.required_rank("beschwoeren")
+		_hint.text = "Die Quelle antwortet ab Rang %d." % AccountLevel.required_level("beschwoeren")
 	var ten_open := open and AccountLevel.is_unlocked(profile, "zehnfach")
 	ten_button.text = "Zehn Rufe  ·  %d" % Summoning.TEN_COST if ten_open else "Zehnfach ab Rang %d" % AccountLevel.required_level("zehnfach")
 	ten_button.icon = null if ten_open else TalUi.icon_texture("lock")

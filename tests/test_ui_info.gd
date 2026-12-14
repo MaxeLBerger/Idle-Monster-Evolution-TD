@@ -35,7 +35,7 @@ func test_angezeigte_chancen_entsprechen_dem_beschwoeren() -> void:
 	for i in draws:
 		p.crystals = Progression.SUMMON_COST
 		p.summons_since_rare = 0
-		# Zweite Garantie der Meta-Regeln, falls vorhanden.
+		# Zweite Garantie der Meta-Regeln.
 		p.set("summons_since_legendary", 0)
 		counts[TalInfo.rarity(Progression.summon(p, rng)["id"])] += 1
 	for rarity in 4:
@@ -80,7 +80,7 @@ func test_team_bleibt_zwischen_eins_und_grenze() -> void:
 	for id: String in p.monsters:
 		if not p.team.has(id):
 			TalInfo.toggle_team(p, id)
-	ok(p.team.size() <= TalMeta.team_limit(p), "Grenze eingehalten")
+	ok(p.team.size() <= TalInfo.team_limit(p), "Grenze eingehalten")
 
 
 func test_wellenvorschau_zaehlt_wie_die_simulation() -> void:
@@ -106,22 +106,22 @@ func test_wellenvorschau_zaehlt_wie_die_simulation() -> void:
 func test_truhenrate_und_marken() -> void:
 	var p := Profile.new()
 	p.best_wave = 7
-	var rates := TalMeta.chest_rates(p)
+	var rates := IdleChest.rate(p)
 	p.last_collect = 1000
 	var hour := Progression.idle_reward(p, 1000 + 3600)
 	eq(int(rates["gold"]), int(hour["gold"]), "Gold je Stunde")
 	eq(int(rates["essence"]), int(hour["essence"]), "Essenz je Stunde")
 	p.gold = 0
 	p.crystals = 130
-	# Rang hoch genug, damit das Beschwören offen ist (ohne Rang-Regeln wirkungslos).
+	# Rang hoch genug, damit das Beschwören offen ist.
 	p.set("account_xp", 100000)
 	var badges := TalInfo.badges(p, 1000 + 3600)
 	eq(int(badges["summons"]), 2, "zwei Rufe möglich")
 	eq(int(badges["level"]), 0, "ohne Gold kein Levelaufstieg")
 	ok(not bool(badges["chest_full"]), "nach einer Stunde nicht voll")
-	ok(bool(TalInfo.badges(p, 1000 + TalMeta.chest_cap(p))["chest_full"]), "nach der Höchstzeit voll")
+	ok(bool(TalInfo.badges(p, 1000 + Buildings.idle_cap_seconds(p))["chest_full"]), "nach der Höchstzeit voll")
 	p.set("account_xp", 0)
-	if not TalMeta.unlocked(p, "beschwoeren"):
+	if not AccountLevel.is_unlocked(p, "beschwoeren"):
 		eq(int(TalInfo.badges(p, 1000)["summons"]), 0, "gesperrtes Beschwören ohne Marke")
 
 

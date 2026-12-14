@@ -10,7 +10,7 @@ const DEFAULTS: Dictionary = {
 ## Name im Audio-Mischer je Regler; fehlt der Bus, bleibt der Wert nur gespeichert.
 const BUSES: Dictionary = {"gesamt": "Master", "musik": "Musik", "effekte": "Effekte"}
 
-## Diese Werte gehören den Meta-Regeln (GameSettings), sobald es sie gibt: eine Wahrheit für alle.
+## Diese Werte gehören den Meta-Regeln (GameSettings): eine Wahrheit für alle.
 const SHARED: Dictionary = {"gesamt": "volume_master", "musik": "volume_music", "effekte": "volume_sfx", "ruhig": "calm_motion", "qualitaet": "quality"}
 
 static var path: String = "user://einstellungen.cfg"
@@ -30,11 +30,10 @@ static func set_value(key: String, value: Variant) -> void:
 		file.set_value("einstellungen", k, _values[k])
 	if file.save(path) != OK:
 		push_warning("Einstellungen konnten nicht gespeichert werden: " + path)
-	var rules := TalMeta.script_of("game_settings")
-	if rules != null and SHARED.has(key):
-		var shared: RefCounted = rules.call("load_from", shared_path())
+	if SHARED.has(key):
+		var shared := GameSettings.load_from(shared_path())
 		shared.set(SHARED[key], value)
-		if not shared.call("save", shared_path()):
+		if not shared.save(shared_path()):
 			push_warning("Einstellungen konnten nicht gespeichert werden: " + shared_path())
 
 
@@ -87,8 +86,7 @@ static func _load() -> void:
 			var value: Variant = file.get_value("einstellungen", key, DEFAULTS[key])
 			if typeof(value) == typeof(DEFAULTS[key]) or (value is int and DEFAULTS[key] is float):
 				_values[key] = value
-	var rules := TalMeta.script_of("game_settings")
-	if rules != null and FileAccess.file_exists(shared_path()):
-		var shared: RefCounted = rules.call("load_from", shared_path())
+	if FileAccess.file_exists(shared_path()):
+		var shared := GameSettings.load_from(shared_path())
 		for key: String in SHARED:
 			_values[key] = shared.get(SHARED[key])
