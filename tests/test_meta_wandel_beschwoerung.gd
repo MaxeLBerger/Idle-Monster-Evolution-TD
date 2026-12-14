@@ -35,7 +35,11 @@ func test_jede_verwandlung_auf_stufe_2_kostet_mehr_essenz() -> void:
 		ok(Progression.evolve(p, id), id)
 		eq(before - p.essence, shown, id + " wie angezeigt")
 		paid.append(shown)
-	eq(paid, [30, 40, 50], "gestaffelt")
+	eq(paid, [30, 60, 120], "gestaffelt")
+	p.monsters["kiesling"] = {"level": 10, "stage": 1, "shards": 10}
+	eq(Progression.evolve_essence(p, 1), 200, "vierte")
+	p.monsters["zirpel"] = {"level": 10, "stage": 2, "shards": 10}
+	eq(Progression.evolve_essence(p, 1), 200, "danach gleich")
 	eq(Progression.evolve_essence(p, 2), Progression.EVOLVE_ESSENCE[1], "Stufe 3 bleibt gleich")
 
 
