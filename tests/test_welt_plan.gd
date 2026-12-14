@@ -2,7 +2,7 @@ extends TestCase
 ## Der Talplan: für jede Karte bleiben Weg und Bauplätze frei und eben.
 
 
-## Die Quellwiese und zwei Karten mit ganz anderem Wegverlauf.
+## Alle Karten des Spiels und zwei Proben mit ganz anderem Wegverlauf.
 static func karten() -> Array[MapData]:
 	var wiese := MapData.new()
 	var pfad := MapData.new()
@@ -15,7 +15,11 @@ static func karten() -> Array[MapData]:
 	steig.id = "steig"
 	steig.waypoints = PackedVector2Array([Vector2(-14, 6), Vector2(-6, 6), Vector2(-2, -3), Vector2(6, -3), Vector2(10, 2), Vector2(6, 9)])
 	steig.slots = PackedVector2Array([Vector2(-9, 2), Vector2(-2, 3), Vector2(2, 0), Vector2(8, -4), Vector2(12, 6), Vector2(-10, 8.6)])
-	return [wiese, pfad, steig]
+	var out: Array[MapData] = [wiese, pfad, steig]
+	for id: String in MapData.ids():
+		if id != wiese.id:
+			out.append(MapData.new(id))
+	return out
 
 
 func test_gegner_bleiben_auf_dem_sichtbaren_weg() -> void:
@@ -61,10 +65,10 @@ func test_quelle_am_ende_tor_am_anfang() -> void:
 		var layout := ValleyLayout.new(map)
 		var start := map.waypoints[0]
 		var end := map.waypoints[map.waypoints.size() - 1]
-		ok(layout.spring.distance_to(end) < ValleyLayout.SPRING_RADIUS, "%s: Wegende liegt im Quellbecken" % map.id)
+		ok(layout.spring.distance_to(end) < layout.spring_radius, "%s: Wegende liegt im Quellbecken" % map.id)
 		ok(layout.gate.distance_to(start) < 1.0, "%s: Tor steht am Wegbeginn" % map.id)
 		for slot in map.slots:
-			ok(layout.spring.distance_to(slot) > ValleyLayout.SPRING_RADIUS + MapData.SLOT_RADIUS, "%s: Quelle auf Bauplatz" % map.id)
+			ok(layout.spring.distance_to(slot) > layout.spring_radius + MapData.SLOT_RADIUS, "%s: Quelle auf Bauplatz" % map.id)
 
 
 func test_quellwiese_hat_zulauf_und_abfluss() -> void:
@@ -72,6 +76,35 @@ func test_quellwiese_hat_zulauf_und_abfluss() -> void:
 	ok(layout.stream_in.size() > 2, "Bach vom Wasserfall zur Quelle")
 	ok(layout.stream_out.size() > 2, "Abfluss aus dem Tal")
 	ok(layout.cliff_height() > 3.0, "Felswand hinter dem Wasserfall")
+
+
+func test_jede_karte_hat_ihre_eigene_stimmung() -> void:
+	eq(ValleyTheme.of("quellwiese").kind, ValleyTheme.Kind.MEADOW)
+	eq(ValleyTheme.of("wasserfallklamm").kind, ValleyTheme.Kind.GORGE)
+	eq(ValleyTheme.of("mondhain").kind, ValleyTheme.Kind.MOONGROVE)
+	eq(ValleyTheme.of("unbekannt").kind, ValleyTheme.Kind.MEADOW, "neue Karten beginnen mit der Wiese")
+
+
+func test_klamm_hat_hohe_waende_und_mehrere_faelle() -> void:
+	var wiese := ValleyLayout.new(MapData.new())
+	var klamm := ValleyLayout.new(MapData.new("wasserfallklamm"))
+	eq(klamm.side_falls.size(), 2, "zwei Nebenfälle neben dem großen")
+	ok(wiese.side_falls.is_empty(), "die Wiese hat nur einen Fall")
+	for edge: float in [klamm.field.position.x - 4.0, klamm.field.end.x + 4.0]:
+		var sum := 0.0
+		for i in 9:
+			sum += klamm.height(edge, klamm.field.position.y + i)
+		# Im Osten schneidet der Bach eine Rinne in die Wand.
+		ok(sum / 9.0 > 3.0, "Felswand bei x = %.0f: im Mittel %.1f m" % [edge, sum / 9.0])
+
+
+func test_quelle_mitten_im_feld_wird_kleiner() -> void:
+	eq(ValleyLayout.new(MapData.new()).spring_radius, ValleyLayout.SPRING_RADIUS, "am Wegende draußen volle Größe")
+	var hain := ValleyLayout.new(MapData.new("mondhain"))
+	ok(hain.map.bounds.has_point(hain.spring), "die Quelle liegt im Feld")
+	ok(hain.spring_radius < ValleyLayout.SPRING_RADIUS, "und lässt den Bauplätzen Luft")
+	# Halbe Steinbreite des Beckens und Steinkranz des Bauplatzes.
+	ok(hain.slot_distance(hain.spring) >= hain.spring_radius + 0.25 + MapData.SLOT_RADIUS + 0.2, "Becken und Steinkreise berühren sich nicht")
 
 
 func test_hohes_steht_nicht_vor_dem_feld() -> void:

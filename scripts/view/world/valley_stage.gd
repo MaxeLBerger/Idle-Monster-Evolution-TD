@@ -8,6 +8,7 @@ const CHUNK_VERTICES := 400
 
 var root: Node3D
 var layout: ValleyLayout
+var theme: ValleyTheme
 var low: bool
 var calm: bool
 var rng := RandomNumberGenerator.new()
@@ -16,11 +17,14 @@ var prop_mat: ShaderMaterial
 var grass_mat: ShaderMaterial
 
 var _batches: Dictionary = {}
+## Lichtpfützen am Boden: [Ort, Radius, Farbe].
+var _pools: Array = []
 
 
 func _init(p_root: Node3D, p_layout: ValleyLayout, p_low: bool, p_calm: bool) -> void:
 	root = p_root
 	layout = p_layout
+	theme = layout.theme
 	low = p_low
 	calm = p_calm
 	rng.seed = 2026 + (hash(layout.map.id) & 0xffff)
@@ -98,6 +102,35 @@ func flush() -> void:
 	_batches.clear()
 
 
+## Merkt einen farbigen Lichtschein am Boden vor (billiger als echte Lampen).
+func glow_pool(p: Vector2, radius: float, color: Color) -> void:
+	_pools.append([p, radius, color])
+
+
+## Alle Lichtpfützen als kleine Textur über ValleyGround.AREA, oder null ohne Lichter.
+func pool_map() -> ImageTexture:
+	if _pools.is_empty():
+		return null
+	var area := ValleyGround.AREA
+	var scale := 3.0
+	var image := Image.create_empty(int(area.size.x * scale), int(area.size.y * scale), false, Image.FORMAT_RGB8)
+	for pool: Array in _pools:
+		var p: Vector2 = pool[0]
+		var radius: float = pool[1]
+		var color: Color = pool[2]
+		var lo := Vector2i((p - Vector2(radius, radius) - area.position) * scale)
+		var hi := Vector2i((p + Vector2(radius, radius) - area.position) * scale)
+		for j in range(maxi(lo.y, 0), mini(hi.y + 1, image.get_height())):
+			for i in range(maxi(lo.x, 0), mini(hi.x + 1, image.get_width())):
+				var at := area.position + Vector2(i + 0.5, j + 0.5) / scale
+				var fade := clampf(1.0 - at.distance_to(p) / radius, 0.0, 1.0)
+				if fade > 0.0:
+					var add := color * (fade * fade)
+					var old := image.get_pixel(i, j)
+					image.set_pixel(i, j, Color(minf(old.r + add.r, 1.0), minf(old.g + add.g, 1.0), minf(old.b + add.b, 1.0)))
+	return ImageTexture.create_from_image(image)
+
+
 ## Schwebende Lichtpunkte. Jede Stelle bekommt Phase, Tempo, Weite und Helligkeit.
 func motes(points: PackedVector3Array, size: float, tint: Color, energy: float, rise: float = 0.0, wander: float = 0.8) -> MultiMeshInstance3D:
 	var quad := QuadMesh.new()
@@ -134,14 +167,14 @@ func butterflies(points: PackedVector3Array) -> void:
 	multi.use_custom_data = true
 	multi.mesh = kit.mesh()
 	multi.instance_count = points.size()
-	var colors := [Color("ff9f43"), Color("ffd84d"), Color("6fc4ff"), Color("ff8fb8")]
+	var colors := theme.butterflies
 	for i in points.size():
 		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY, points[i]))
 		multi.set_instance_color(i, (colors[i % colors.size()] as Color).srgb_to_linear())
 		multi.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), 0.0))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi
-	node.material_override = material("butterfly", {"wander": 0.35 if calm else 1.0})
+	node.material_override = material("butterfly", {"wander": 0.35 if calm else 1.0, "glow": theme.butterfly_glow})
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.extra_cull_margin = 4.0
 	root.add_child(node)

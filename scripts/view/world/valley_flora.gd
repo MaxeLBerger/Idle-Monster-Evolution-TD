@@ -62,7 +62,7 @@ static func _crags(stage: ValleyStage) -> void:
 			continue
 		if layout.hides_field(p, scale * 2.2, scale * 0.6):
 			scale *= 0.6
-		stage.plant(meshes[rng.randi() % 3], p, scale, rng.randf() * TAU, stage.vary(0.06), null, true, -0.2)
+		stage.plant(meshes[rng.randi() % 3], p, scale, rng.randf() * TAU, stage.theme.rock_tint * stage.vary(0.06), null, true, -0.2)
 
 
 ## Felsblöcke brechen die glatten Wände auf.
@@ -79,23 +79,24 @@ static func _scree(stage: ValleyStage) -> void:
 			continue
 		var pick := rng.randi() % 3
 		var scale := rng.randf_range(0.6, 1.25) * (0.7 if pick == 2 else 1.0)
-		stage.plant(meshes[pick], p, scale, rng.randf() * TAU, stage.vary(0.07), null, true, -0.45)
+		stage.plant(meshes[pick], p, scale, rng.randf() * TAU, stage.theme.rock_tint * stage.vary(0.07), null, true, -0.45)
 
 
 static func _trees(stage: ValleyStage) -> void:
 	var layout := stage.layout
 	var rng := stage.rng
 	var broad := []
+	var theme := stage.theme
 	for i in 3:
-		broad.append(ValleyProps.broadleaf(100 + i, ValleyProps.LEAVES[i], stage.low))
-	var blossom := ValleyProps.broadleaf(104, ValleyProps.BLOSSOM, stage.low)
-	var pines := [ValleyProps.pine(110, true), ValleyProps.pine(111, false)]
+		broad.append(ValleyProps.broadleaf(100 + i, theme.leaves[i], stage.low))
+	var blossom := ValleyProps.broadleaf(104, theme.blossom, stage.low)
+	var pines := [ValleyProps.pine(110, theme.pine_dark, theme.pine_under), ValleyProps.pine(111, theme.pine_light, theme.pine_under)]
 	# Zwei Blütenbäume hüten die Quelle.
 	for o: Vector2 in [Vector2(2.9, -2.9), Vector2(-3.3, 4.6), Vector2(4.2, 2.6)]:
 		var p := layout.spring + o
 		if layout.water_distance(p) > 1.4 and layout.path_distance(p) > 2.4 and not layout.hides_field(p, 3.0, 0.9):
 			stage.plant(blossom, p, rng.randf_range(0.82, 1.0), rng.randf() * TAU, stage.vary(0.04))
-	for p in _spots(stage, Rect2(-36, -27, 72, 47), 2.45 if stage.low else 2.15):
+	for p in _spots(stage, Rect2(-36, -27, 72, 47), theme.tree_step + (0.3 if stage.low else 0.0)):
 		var outside := layout.outside_distance(p)
 		if outside < 0.9 or layout.water_distance(p) < 2.0 or layout.path_distance(p) < 3.0 \
 				or p.distance_to(layout.gate) < 4.2 or p.distance_to(layout.spring) < 4.8:
@@ -112,7 +113,7 @@ static func _trees(stage: ValleyStage) -> void:
 				continue
 		elif wood < -0.14:
 			continue
-		var conifer := hills or layout.noise(p.x + 90.0, p.y, 0.1) > 0.02
+		var conifer := hills or layout.noise(p.x + 90.0, p.y, 0.1) > 0.02 - theme.conifer_bias
 		var scale := rng.randf_range(0.62, 1.25) * (0.72 if outside < 2.5 or open else 1.0)
 		if layout.hides_field(p, (3.8 if conifer else 3.3) * scale, 1.0 * scale):
 			continue
@@ -124,8 +125,8 @@ static func _bushes(stage: ValleyStage) -> void:
 	var layout := stage.layout
 	var rng := stage.rng
 	var meshes := [
-		ValleyProps.bush(120, ValleyProps.LEAVES[0], false), ValleyProps.bush(121, ValleyProps.LEAVES[1], false),
-		ValleyProps.bush(122, ValleyProps.LEAVES[2], true), ValleyProps.bush(123, ValleyProps.LEAVES[0], true),
+		ValleyProps.bush(120, stage.theme.leaves[0], false), ValleyProps.bush(121, stage.theme.leaves[1], false),
+		ValleyProps.bush(122, stage.theme.leaves[2], true), ValleyProps.bush(123, stage.theme.leaves[0], true),
 	]
 	for p in _spots(stage, Rect2(-30, -22, 60, 40), 2.05 if stage.low else 1.75):
 		if layout.outside_distance(p) < 0.1 or layout.water_distance(p) < 1.2 or layout.path_distance(p) < 1.75 \
@@ -158,19 +159,20 @@ static func _rocks(stage: ValleyStage) -> void:
 		var scale := rng.randf_range(0.45, 1.15)
 		if layout.hides_field(p, 0.9 * scale, 0.7 * scale):
 			continue
-		stage.plant(meshes[rng.randi() % 3], p, scale, rng.randf() * TAU, stage.vary(0.07), null, true, -0.08 - steep * 0.2)
+		stage.plant(meshes[rng.randi() % 3], p, scale, rng.randf() * TAU, stage.theme.rock_tint * stage.vary(0.07), null, true, -0.08 - steep * 0.2)
 
 
 static func _grass(stage: ValleyStage) -> void:
 	var layout := stage.layout
 	var rng := stage.rng
+	var shades := stage.theme.grass
 	var short := [
-		ValleyProps.grass_tuft(140, Color("5f9a4c"), Color("a6cb5a"), 0.2),
-		ValleyProps.grass_tuft(141, Color("6aa34c"), Color("bdd463"), 0.17),
+		ValleyProps.grass_tuft(140, shades[0], shades[1], 0.2),
+		ValleyProps.grass_tuft(141, shades[2], shades[3], 0.17),
 	]
 	var long := [
-		ValleyProps.grass_tuft(142, Color("558f48"), Color("9ec456"), 0.36),
-		ValleyProps.grass_tuft(143, Color("67994a"), Color("c9cc6a"), 0.44),
+		ValleyProps.grass_tuft(142, shades[4], shades[5], 0.36),
+		ValleyProps.grass_tuft(143, shades[6], shades[7], 0.44),
 	]
 	var bounds := layout.map.bounds
 	# Im Feld kurz und licht, in Flecken.
@@ -212,10 +214,10 @@ static func _grass(stage: ValleyStage) -> void:
 static func _flowers(stage: ValleyStage) -> void:
 	var layout := stage.layout
 	var rng := stage.rng
-	var kinds := [
-		ValleyProps.flower(150, Color("fdf6e3")), ValleyProps.flower(151, Color("ffd966")),
-		ValleyProps.flower(152, Color("f3a9bd")), ValleyProps.flower(153, Color("c9b6f0")),
-	]
+	var petals := stage.theme.flowers
+	var kinds := []
+	for i in 4:
+		kinds.append(ValleyProps.flower(150 + i, petals[i]))
 	for c in _spots(stage, Rect2(-22, -15, 44, 29), 2.7 if stage.low else 2.2):
 		if layout.noise(c.x + 30.0, c.y, 0.24) < 0.1:
 			continue

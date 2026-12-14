@@ -53,6 +53,33 @@ func test_sparsame_fassung_hat_weniger_dreiecke() -> void:
 	ok(counts[0] < 320000, "volle Fassung im Rahmen: %d Dreiecke" % counts[0])
 
 
+func test_jede_stimmung_bleibt_im_rahmen() -> void:
+	var before := ValleyView.low_detail
+	for id: String in MapData.ids():
+		var counts: Array[int] = []
+		for low: bool in [false, true]:
+			ValleyView.low_detail = low
+			var view := ValleyView.new()
+			view.build(MapData.new(id))
+			counts.append(_triangles(view))
+			view.free()
+		ok(counts[0] < 420000 and counts[1] < counts[0], "%s: voll %d, sparsam %d" % [id, counts[0], counts[1]])
+	ValleyView.low_detail = before
+
+
+func test_nur_der_mondhain_leuchtet_am_boden() -> void:
+	for id: String in MapData.ids():
+		var view := ValleyView.new()
+		view.build(MapData.new(id))
+		var lit := false
+		for node in view.get_children():
+			if node is MeshInstance3D and (node as MeshInstance3D).material_override is ShaderMaterial:
+				var mat := (node as MeshInstance3D).material_override as ShaderMaterial
+				lit = lit or mat.get_shader_parameter("pool_map") != null
+		eq(lit, id == "mondhain", id + ": Lichtschein")
+		view.free()
+
+
 func test_modelle_tragen_farbe_und_wind() -> void:
 	var mesh := ValleyProps.broadleaf(1, ValleyProps.LEAVES[0])
 	var arrays := mesh.surface_get_arrays(0)

@@ -1,29 +1,36 @@
 # Anschlüsse der Welt-Session
 
-Alles läuft schon ohne Änderung an fremden Dateien. Die folgenden Punkte sind Angebote.
+Die Angebote aus Runde 1 (Quelle an die Leben koppeln, `low_detail` und `calm_motion` aus den Einstellungen)
+sind in `scripts/main.gd` angeschlossen. Offen ist nichts, was fremde Dateien braucht.
 
-## Quelle an die Leben koppeln (`scripts/main.gd`)
+## Stimmungen je Karte
 
-In `start_battle()`, nach `valley.build(map)`:
+`ValleyTheme.of(map.id)` (`scripts/view/world/valley_theme.gd`) bestimmt Himmel, Licht, Farben und Bewuchs.
 
-```gdscript
-sim.enemy_leaked.connect(func(_e: EnemyUnit) -> void:
-	valley.flash_spring()
-	valley.set_spring_strength(float(sim.lives) / BattleSim.START_LIVES))
+| Karte | Stimmung |
+|---|---|
+| `quellwiese` | früher Abend, Wiese (Voreinstellung, auch für unbekannte Karten) |
+| `wasserfallklamm` | Felswände, drei Wasserfälle, Hängebrücke, helle Gischtluft |
+| `mondhain` | Nacht mit Mond und Sternen, leuchtende Weiden, Pilze, Kristalle |
+
+Eine neue Karte braucht nichts davon: sie bekommt die Wiese. Für eine eigene Stimmung einen Eintrag in `ValleyTheme.of` ergänzen.
+
+Liegt die Quelle mitten im Feld (Mondhain), rückt sie näher ans Wegende und wird kleiner
+(`ValleyLayout.spring_radius`), damit die Bauplätze frei bleiben.
+
+## Karten ansehen
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/view/world/dev/talschau.ps1 -Out G:\temp\talschau
 ```
 
-Die Quelle leuchtet beim Durchbruch kurz auf und wird mit jedem verlorenen Leben blasser.
-
-## Einstellungen (Plattform, Oberfläche)
-
-Beides vor `valley.build(map)` setzen, es wirkt ab dem nächsten Kampf.
-
-- `ValleyView.low_detail` (Vorgabe: auf Mobilgeräten `true`): weniger Halme, Bäume und Funken, einfachere Baumkronen, eine Schattenstufe, kein SSAO.
-- `ValleyView.calm_motion` (Vorgabe `false`): "Ruhige Bewegung" für Wind, Schwebendes und das Aufblitzen der Quelle.
+Startet das echte Spiel auf jeder Karte und speichert Bilder; `-Maps mondhain` grenzt ein, `-Views` wählt aus
+`frei,kampf,quelle,tor,mitte,weit,mass,sparsam`. Spielstand und Einstellungen des Spielers bleiben unberührt.
 
 ## Für die anderen Darstellungen
 
 - Das Spielfeld ist eben (Höhe 0). Das Gras darin ist höchstens rund 0,25 m hoch.
-- `ValleyView` bringt Umgebung, Glow und zwei Richtungslichter mit. Effekte und Figuren brauchen keine eigene `WorldEnvironment`.
-- Glow greift ab Helligkeit 0,95: Leuchtendes (`emission` oder unshaded über 1.0) strahlt von selbst.
+- `ValleyView` bringt Umgebung, Glow und die Richtungslichter mit. Effekte und Figuren brauchen keine eigene `WorldEnvironment`.
+- Glow greift ab Helligkeit 0,95, im Mondhain schon ab 0,82: Leuchtendes (`emission` oder unshaded über 1.0) strahlt von selbst.
+  Effekte wirken nachts deshalb kräftiger.
 - `CameraRig` verbraucht keine Eingaben; Schwenk per Ziehen (ab 12 px), Zoom per Rad, Pinch oder Trackpad.

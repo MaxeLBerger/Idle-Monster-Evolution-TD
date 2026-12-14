@@ -32,7 +32,7 @@ static func _path_stones(stage: ValleyStage) -> void:
 					continue
 				var q := p + dir.orthogonal() * side * (MapData.PATH_WIDTH * 0.5 + rng.randf_range(0.06, 0.16)) + dir * rng.randf_range(-0.1, 0.1)
 				# Keine Kante quer über den Weg selbst oder ins Quellbecken.
-				if layout.path_distance(q) < MapData.PATH_WIDTH * 0.5 or q.distance_to(layout.spring) < ValleyLayout.SPRING_RADIUS + 0.65 \
+				if layout.path_distance(q) < MapData.PATH_WIDTH * 0.5 or q.distance_to(layout.spring) < layout.spring_radius + 0.65 \
 						or layout.water_distance(q) < 0.9:
 					continue
 				var size := rng.randf_range(0.26, 0.42)
@@ -155,19 +155,24 @@ static func _lanterns(stage: ValleyStage) -> void:
 	var layout := stage.layout
 	var mesh := ValleyProps.lantern(51)
 	var points := layout.map.waypoints
-	var placed := 0
 	for i in range(1, points.size() - 1):
 		var out := ((points[i] - points[i - 1]).normalized() - (points[i + 1] - points[i]).normalized()).normalized()
 		var p := points[i] + out * 1.75
 		if layout.slot_distance(p) < 1.7 or layout.water_distance(p) < 1.2 or layout.path_distance(p) < 1.3:
 			continue
-		stage.plant(mesh, p, 0.9, 0.0)
-		placed += 1
+		_lamp(stage, mesh, p, 0.9)
 	# Zwei Laternen begrüßen an der Quelle.
 	for side: float in [-1.0, 1.0]:
 		var p := layout.spring - layout.spring_dir * 3.4 + layout.spring_dir.orthogonal() * side * 1.75
 		if layout.water_distance(p) > 0.9 and layout.path_distance(p) > 1.2 and layout.slot_distance(p) > 1.5:
-			stage.plant(mesh, p, 1.0, 0.0)
+			_lamp(stage, mesh, p, 1.0)
+
+
+## Eine Laterne; nachts liegt ihr warmer Schein auf dem Boden.
+static func _lamp(stage: ValleyStage, mesh: ArrayMesh, p: Vector2, scale: float) -> void:
+	stage.plant(mesh, p, scale, 0.0)
+	if stage.theme.kind == ValleyTheme.Kind.MOONGROVE:
+		stage.glow_pool(p, 3.0, Color("ffb45a") * 0.42)
 
 
 ## Ein kleiner Bogensteg über den Abfluss.

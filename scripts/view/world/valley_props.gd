@@ -51,11 +51,9 @@ static func broadleaf(seed_value: int, leaves: Array, simple: bool = false) -> A
 	return kit.mesh()
 
 
-static func pine(seed_value: int, dark: bool) -> ArrayMesh:
+static func pine(seed_value: int, green: Color, under: Color) -> ArrayMesh:
 	var rng := _rng(seed_value)
 	var kit := MeshKit.new()
-	var green := Color("56895a") if dark else Color("6c9d56")
-	var under := Color("2f5148")
 	kit.tube(PackedVector3Array([Vector3(0, -0.2, 0), Vector3(0, 1.0, 0)]), PackedFloat32Array([0.2, 0.12]), 6, BARK_DARK, false)
 	kit.sway = 0.4
 	kit.sway_from = 0.9
@@ -63,7 +61,8 @@ static func pine(seed_value: int, dark: bool) -> ArrayMesh:
 	var y := 0.62
 	var radius := 1.08
 	for i in 5:
-		var color := green.lerp(Color("9cbd62"), i * 0.14)
+		# Nach oben heller und etwas wärmer.
+		var color := green.lerp(MeshKit.shade(green, 1.35).lerp(Color("9cbd62"), 0.5), i * 0.14)
 		kit.tier(Vector3(0, y, 0), radius, 0.94 - i * 0.04, 7, color, under, rng)
 		y += 0.52 - i * 0.02
 		radius *= 0.80

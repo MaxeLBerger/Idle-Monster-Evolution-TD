@@ -11,36 +11,37 @@ static func build(stage: ValleyStage) -> void:
 
 
 static func _environment(stage: ValleyStage) -> void:
+	var theme := stage.theme
 	var sky := Sky.new()
-	sky.sky_material = stage.material("sky")
+	sky.sky_material = stage.material("sky", theme.sky)
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("9c97e0")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = theme.ambient
+	env.ambient_light_energy = theme.ambient_energy
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = theme.exposure
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.75
+	env.glow_intensity = theme.glow_intensity
 	env.glow_strength = 0.95
 	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 0.95
+	env.glow_hdr_threshold = theme.glow_threshold
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("e9c9c4")
+	env.fog_light_color = theme.fog_color
 	env.fog_light_energy = 0.95
-	env.fog_depth_begin = 42.0
-	env.fog_depth_end = 100.0
-	env.fog_density = 0.75
+	env.fog_depth_begin = theme.fog_begin
+	env.fog_depth_end = theme.fog_end
+	env.fog_density = theme.fog_density
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.1
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = theme.saturation
+	env.adjustment_contrast = theme.contrast
 	if not stage.low and RenderingServer.get_current_rendering_method() == "forward_plus":
 		env.ssao_enabled = true
 		env.ssao_radius = 0.9
@@ -54,9 +55,10 @@ static func _environment(stage: ValleyStage) -> void:
 static func _lights(stage: ValleyStage) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sonne"
-	sun.rotation_degrees = Vector3(-33, -52, 0)
-	sun.light_color = Color("ffd596")
-	sun.light_energy = 1.6
+	var theme := stage.theme
+	sun.rotation_degrees = theme.sun_rotation
+	sun.light_color = theme.sun_color
+	sun.light_energy = theme.sun_energy
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.3
 	sun.directional_shadow_max_distance = 62.0 if stage.low else 85.0
@@ -68,11 +70,20 @@ static func _lights(stage: ValleyStage) -> void:
 	var fill := DirectionalLight3D.new()
 	fill.name = "Himmelslicht"
 	fill.rotation_degrees = Vector3(-28, 125, 0)
-	fill.light_color = Color("8fa6ff")
-	fill.light_energy = 0.28
+	fill.light_color = theme.fill_color
+	fill.light_energy = theme.fill_energy
 	fill.light_specular = 0.0
 	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	stage.root.add_child(fill)
+	if theme.front_energy > 0.0:
+		var front := DirectionalLight3D.new()
+		front.name = "Vorderlicht"
+		front.rotation_degrees = Vector3(-22, 14, 0)
+		front.light_color = theme.front_color
+		front.light_energy = theme.front_energy
+		front.light_specular = 0.0
+		front.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		stage.root.add_child(front)
 
 
 static func _distance(stage: ValleyStage) -> void:
@@ -89,16 +100,20 @@ static func _distance(stage: ValleyStage) -> void:
 			var sway := 0.4 if forest else 1.0
 			var peak := Vector3(x + rng.randf_range(-4, 4), float(chain[1]) + rng.randf_range(-4.5, 3.5) * sway,
 					float(chain[0]) + rng.randf_range(-5, 5) * sway)
+			# Im Mondhain bleibt in der Mitte eine Senke, in der der Mond steht.
+			if stage.theme.kind == ValleyTheme.Kind.MOONGROVE:
+				peak.y -= 9.0 * (1.0 - smoothstep(7.0, 20.0, absf(peak.x)))
 			var radius := float(chain[2]) * rng.randf_range(0.75, 1.25)
 			_peak(kit, peak, radius, float(chain[4]), chain[5], rng)
 			if forest:
 				_firs(kit, peak, radius, rng)
 			x += float(chain[3]) * rng.randf_range(0.6, 1.15)
-	var mat := stage.material("far", {"fade_from": -34.0, "fade_to": -17.0})
+	var mat := stage.material("far", {"fade_from": -34.0, "fade_to": -17.0, "haze": stage.theme.far_haze, "tint": stage.theme.far_tint})
 	stage.add(kit.mesh(), mat, Transform3D.IDENTITY, false)
 	var sea := PlaneMesh.new()
 	sea.size = Vector2(300, 78)
-	stage.add(sea, stage.material("cloudsea"), Transform3D(Basis.IDENTITY, Vector3(0, -33.0, -50.0)), false)
+	var clouds := stage.material("cloudsea", {"deep": stage.theme.cloud_deep, "crest": stage.theme.cloud_crest})
+	stage.add(sea, clouds, Transform3D(Basis.IDENTITY, Vector3(0, -33.0, -50.0)), false)
 
 
 ## Zackige Tannensilhouetten auf dem Höhenzug.
@@ -155,7 +170,9 @@ static func _fireflies(stage: ValleyStage) -> void:
 	var layout := stage.layout
 	var rng := stage.rng
 	var points := PackedVector3Array()
-	var wanted := 22 if stage.low else 48
+	var wanted := stage.theme.firefly_count
+	if stage.low:
+		wanted /= 2
 	var tries := 0
 	while points.size() < wanted and tries < 2000:
 		tries += 1
@@ -166,4 +183,4 @@ static func _fireflies(stage: ValleyStage) -> void:
 		if h < -0.6:
 			continue
 		points.append(Vector3(p.x, h + rng.randf_range(0.4, 1.9), p.y))
-	stage.motes(points, 0.26, Color("ffe083"), 2.8, 0.0, 0.85)
+	stage.motes(points, 0.26, stage.theme.firefly, 2.8, 0.0, 0.85)
