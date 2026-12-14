@@ -39,6 +39,13 @@ func _run() -> void:
 	if not hub.find_children("*", "TalTitle", true, false).is_empty():
 		push_error("Das Titelbild steht nach dem Wechsel noch im Baum.")
 
+	var event := hub.open_event()
+	await _shot("44_ereignis")
+	event.claim(0)
+	await _shot("45_ereignis_abgeholt", 20)
+	event.close()
+	await _frames(3)
+
 	hub.open_way("monster")
 	await _shot("03_monster")
 	var monsters: TalMonsterScreen = hub.current_screen()
@@ -301,6 +308,10 @@ func _write_profile() -> void:
 	p.monsters["glutfunk"] = {"level": 6, "stage": 1, "shards": 0}
 	p.monsters["kiesling"] = {"level": 27, "stage": 2, "shards": 60}
 	p.team = ["moosling", "glutfunk", "troepfling", "kiesling"]
+	# Stufe 1 des Wochenereignisses erreicht, Stufe 2 halb.
+	var targets: Array = EventCatalog.ALL[Events.current(p, GameClock.now())["id"]]["targets"]
+	var reached := int((targets[0] + targets[1]) / 2)
+	Events.record_battle(p, reached, reached, GameClock.now())
 	p.save(SAVE)
 
 

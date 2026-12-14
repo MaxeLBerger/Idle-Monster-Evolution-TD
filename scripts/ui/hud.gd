@@ -474,9 +474,12 @@ func _on_wave_started(wave: int) -> void:
 	_auto_left = -1.0
 	_wave_bar.value = float(_wave_gone) / maxi(_wave_total, 1)
 	_wave_left.text = "noch %d" % (_wave_total - _wave_gone)
-	var mods := sim.modifiers_for(wave)
-	_wave_mods.text = TalInfo.modifier_names(mods)
-	_wave_mods.visible = not mods.is_empty()
+	var names := TalInfo.modifier_names(sim.modifiers_for(wave))
+	if sim.rule.has("name"):
+		var event := tr(String(sim.rule["name"]))
+		names = event if names.is_empty() else "%s · %s" % [event, names]
+	_wave_mods.text = names
+	_wave_mods.visible = not names.is_empty()
 	_preview.visible = false
 	_refresh()
 	var boss := TalInfo.wave_preview(wave, sim).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
@@ -540,6 +543,11 @@ func _show_preview() -> void:
 		var line := TalUi.label("%s: %s" % [mod["name"], mod["desc"]], "Label", TalTheme.SCHRIFT_KLEIN)
 		line.add_theme_color_override("font_color", Color("cdb6ff"))
 		_preview_row.add_child(line)
+	if sim.rule.has("name"):
+		var text := tr("%s: %s") % [tr(String(sim.rule["name"])), tr(String(sim.rule["text"]))]
+		var event := TalUi.paragraph(text, 400, "Label", TalTheme.SCHRIFT_KLEIN)
+		event.add_theme_color_override("font_color", TalTheme.LEUCHTEN)
+		_preview_row.add_child(event)
 	if elements:
 		var legend := TalUi.hbox(4)
 		legend.add_child(TalUi.icon("arrow_up", 18))

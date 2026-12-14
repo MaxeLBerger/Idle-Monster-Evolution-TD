@@ -70,6 +70,8 @@ var modifier_seed: int = 0
 var open_waves: Array[int] = []
 ## Wie oft die Quelle schon mit Tau gestärkt wurde.
 var mends: int = 0
+## Kampfregel des Wochenereignisses, siehe set_rule. {} heißt keine.
+var rule: Dictionary = {}
 
 ## Einträge: [Zeitpunkt, Gegner-ID, Welle]
 var _queue: Array = []
@@ -82,6 +84,23 @@ func _init(p_map: MapData, p_team: Dictionary, p_damage_bonus: float = 1.0) -> v
 	map = p_map
 	team = p_team
 	damage_bonus = p_damage_bonus
+
+
+## Zusätzliche Regel für diesen Kampf, nur vor dem ersten Aufstellen. Schlüssel wie im
+## ModifierCatalog: "hp", "speed", "count", "tau" (Faktoren), "armor" (Zuschlag); dazu "cooldown"
+## (Faktor auf die Ladezeit der Fähigkeiten), "start_tau" (Zuschlag) und "name" für die Anzeige.
+func set_rule(p_rule: Dictionary) -> bool:
+	if wave > 0 or not monsters.is_empty():
+		return false
+	rule = p_rule.duplicate()
+	tau = START_TAU + int(rule.get("start_tau", 0))
+	resources_changed.emit()
+	return true
+
+
+## Ladezeit einer Fähigkeit mit der Kampfregel.
+func ability_cooldown(ability: String) -> float:
+	return float(AbilityCatalog.ALL[ability]["cooldown"]) * float(rule.get("cooldown", 1.0))
 
 
 # --- Aufstellen ---------------------------------------------------------------
@@ -109,7 +128,8 @@ func place(id: String, slot: int) -> MonsterUnit:
 	m.spent = int(m.stats["cost"])
 	m.ability = AbilityCatalog.for_monster(id, m.stage)
 	if not m.ability.is_empty():
-		m.ability_left = float(AbilityCatalog.ALL[m.ability]["cooldown"]) * 0.5
+		m.cooldown_scale = float(rule.get("cooldown", 1.0))
+		m.ability_left = ability_cooldown(m.ability) * 0.5
 	tau -= m.spent
 	monsters[slot] = m
 	monster_placed.emit(m)
@@ -252,10 +272,10 @@ func preview_wave(wave_nr: int) -> Array:
 	var out: Array = []
 	for g: Array in _groups(wave_nr):
 		var def: Dictionary = EnemyCatalog.ALL[g[0]]
-		var hp := float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * ModifierCatalog.factor(mods, "hp")
+		var hp := float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * _factor(mods, "hp")
 		out.append({
 			"id": g[0], "count": int(g[1]), "hp": hp,
-			"shield": float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + hp * ModifierCatalog.total(mods, "shield"),
+			"shield": float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + hp * _total(mods, "shield"),
 			"weak": def.get("weak", []), "resist": def.get("resist", []), "traits": def.get("traits", []),
 		})
 	return out
@@ -415,8 +435,17 @@ func restore_life_once_per_wave(amount: int) -> void:
 
 # --- Intern -------------------------------------------------------------------
 
+## Besonderheiten der Welle und Kampfregel zusammen.
+func _factor(mods: Array, key: String) -> float:
+	return ModifierCatalog.factor(mods, key) * float(rule.get(key, 1.0))
+
+
+func _total(mods: Array, key: String) -> float:
+	return ModifierCatalog.total(mods, key) + float(rule.get(key, 0.0))
+
+
 func _groups(wave_nr: int) -> Array:
-	var extra := ModifierCatalog.factor(modifiers_for(wave_nr), "count")
+	var extra := _factor(modifiers_for(wave_nr), "count")
 	var out := WaveCatalog.groups(wave_nr)
 	for g: Array in out:
 		if g[0] != "nebelfuerst":
@@ -431,18 +460,18 @@ func _spawn(id: String, wave_nr: int, distance: float = 0.0) -> EnemyUnit:
 	var e := EnemyUnit.new()
 	e.id = id
 	e.wave = wave_nr
-	e.max_hp = float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * ModifierCatalog.factor(mods, "hp")
+	e.max_hp = float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * _factor(mods, "hp")
 	e.hp = e.max_hp
-	e.speed = float(def["speed"]) * ModifierCatalog.factor(mods, "speed")
-	e.armor = float(def["armor"]) + ModifierCatalog.total(mods, "armor")
-	e.tau = int(round(int(def["tau"]) * ModifierCatalog.factor(mods, "tau")))
+	e.speed = float(def["speed"]) * _factor(mods, "speed")
+	e.armor = float(def["armor"]) + _total(mods, "armor")
+	e.tau = int(round(int(def["tau"]) * _factor(mods, "tau")))
 	e.weak = def.get("weak", [])
 	e.resist = def.get("resist", [])
 	e.tenacity = float(def.get("tenacity", 0.0))
-	e.max_shield = float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + e.max_hp * ModifierCatalog.total(mods, "shield")
+	e.max_shield = float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + e.max_hp * _total(mods, "shield")
 	e.shield = e.max_shield
 	e.shield_regen = float(def.get("shield_regen", 0.0))
-	e.regen = ModifierCatalog.total(mods, "regen")
+	e.regen = _total(mods, "regen")
 	if def.has("dash"):
 		e.dash_wait = float(def["dash"]["every"]) * 0.5
 	if def.has("heal"):
@@ -648,7 +677,7 @@ func _act_monsters(dt: float) -> void:
 func _cast(m: MonsterUnit, auto: bool) -> bool:
 	if not AbilityEffects.cast(self, m, auto):
 		return false
-	m.ability_left = float(AbilityCatalog.ALL[m.ability]["cooldown"])
+	m.ability_left = ability_cooldown(m.ability)
 	return true
 
 

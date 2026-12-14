@@ -117,6 +117,19 @@ func open_maps() -> TalMapScreen:
 	return screen
 
 
+func open_event() -> TalEventScreen:
+	if title != null or _leaving or _screens.get_child_count() > 0:
+		return null
+	if Events.current(profile, GameClock.now()).is_empty():
+		return null
+	var screen := TalEventScreen.new(profile)
+	screen.changed.connect(_changed)
+	_push(screen)
+	# Wochenwechsel und Gutschrift sichern.
+	_changed()
+	return screen
+
+
 ## Karte für den nächsten Kampf; gesperrte werden abgelehnt.
 func select_map(id: String) -> bool:
 	if not MapData.is_unlocked(id, profile.best_wave):
@@ -193,6 +206,7 @@ func _build() -> void:
 	lager.settings_pressed.connect(func() -> void: open_settings())
 	lager.quests_pressed.connect(func() -> void: open_quests())
 	lager.map_pressed.connect(func() -> void: open_maps())
+	lager.event_pressed.connect(func() -> void: open_event())
 	_root.add_child(lager)
 	_screens = Control.new()
 	_screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
