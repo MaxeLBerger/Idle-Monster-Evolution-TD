@@ -9,6 +9,7 @@ enum Layer { ALL, BACK, FRONT }
 const QUELL_FARBE := Color("4fb8c9")
 const QUELL_LICHT := Color("9ff0e4")
 const SPARK_COUNT := 54
+const ELLIPSE_STEPS := 48
 
 var mode: int = Mode.IDLE:
 	set(v):
@@ -47,12 +48,14 @@ var strength: float = 1.0:
 
 var _time: float = 0.0
 var _seeds: PackedFloat32Array = PackedFloat32Array()
+var _ellipse_pts: PackedVector2Array = PackedVector2Array()
 static var _glow_tex: GradientTexture2D
 
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ellipse_pts.resize(ELLIPSE_STEPS + 1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7331
 	_seeds.resize(SPARK_COUNT * 4)
@@ -364,13 +367,10 @@ func _draw_sparks(mid: Vector2, max_r: float, col: Color, inward: bool, alpha_sc
 func _draw_ellipse_arc(mid: Vector2, radii: Vector2, col: Color, width: float) -> void:
 	if col.a <= 0.004 or radii.x < 2.0 or radii.y < 1.0:
 		return
-	var pts := PackedVector2Array()
-	const STEPS := 48
-	pts.resize(STEPS + 1)
-	for i in STEPS + 1:
-		var a := TAU * i / float(STEPS)
-		pts[i] = mid + Vector2(cos(a) * radii.x, sin(a) * radii.y)
-	draw_polyline(pts, col, width, true)
+	for i in ELLIPSE_STEPS + 1:
+		var a := TAU * i / float(ELLIPSE_STEPS)
+		_ellipse_pts[i] = mid + Vector2(cos(a) * radii.x, sin(a) * radii.y)
+	draw_polyline(_ellipse_pts, col, width, true)
 
 
 func _diamond(p: Vector2, r: float, c: Color) -> void:

@@ -48,7 +48,6 @@ var _ritual_tween: Tween
 var _ritual_then: Callable
 var _ritual_tier_shown: int = -2
 var _ritual_rarity: int = 0
-var _ritual_count: int = 1
 var _busy: bool = false
 var _time: float = 0.0
 
@@ -369,7 +368,6 @@ func _build_ritual_overlay(rarity: int, count: int, then: Callable) -> void:
 	_clear_ritual_overlay()
 	_ritual_then = then
 	_ritual_rarity = clampi(rarity, 0, TalInfo.RARITY_COLORS.size() - 1)
-	_ritual_count = count
 	_ritual_tier_shown = -2
 
 	ritual_overlay = Control.new()
