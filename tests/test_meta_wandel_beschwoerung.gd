@@ -23,6 +23,22 @@ func test_verwandlung_braucht_alles() -> void:
 	eq(Progression.evolve_requirements(p, "moosling"), {}, "voll entwickelt")
 
 
+func test_jede_verwandlung_auf_stufe_2_kostet_mehr_essenz() -> void:
+	var p := Profile.new()
+	p.essence = 1000
+	var paid: Array = []
+	for id: String in p.monsters.keys():
+		p.monsters[id]["level"] = 10
+		p.monsters[id]["shards"] = 10
+		var shown: int = Progression.evolve_requirements(p, id)["essence"]["need"]
+		var before := p.essence
+		ok(Progression.evolve(p, id), id)
+		eq(before - p.essence, shown, id + " wie angezeigt")
+		paid.append(shown)
+	eq(paid, [30, 40, 50], "gestaffelt")
+	eq(Progression.evolve_essence(p, 2), Progression.EVOLVE_ESSENCE[1], "Stufe 3 bleibt gleich")
+
+
 func test_level_hat_deckel() -> void:
 	var p := Profile.new()
 	p.gold = 2_000_000_000
@@ -74,12 +90,13 @@ func test_zehnfach() -> void:
 	var p := Profile.new()
 	p.crystals = 1000
 	eq(Summoning.summon_ten(p, _rng(5)), [], "gesperrt")
-	p.account_xp = AccountLevel.total_xp_for(4)
+	var rank := AccountLevel.required_level("zehnfach")
+	p.account_xp = AccountLevel.total_xp_for(rank)
 	var results := Summoning.summon_ten(p, _rng(5))
 	eq(results.size(), 10, "zehn")
 	eq(p.stat("summons"), 10, "gezählt")
 	ok(results.any(func(r: Dictionary) -> bool: return r["rarity"] > 0), "mindestens eins selten")
-	var level_crystals := (AccountLevel.level(p) - 4) * AccountLevel.CRYSTALS_PER_LEVEL
+	var level_crystals := (AccountLevel.level(p) - rank) * AccountLevel.CRYSTALS_PER_LEVEL
 	eq(p.crystals, 1000 - Summoning.TEN_COST + level_crystals, "Preis")
 	ok(p.team.size() <= AccountLevel.team_size(p), "Teamgrenze")
 

@@ -20,7 +20,7 @@ func test_ablauf_der_ersten_minuten() -> void:
 	eq(_step(p, "kampf"), "abwehren", "zusehen")
 	TutorialGuide.notify(p, "wave_cleared")
 	eq(_step(p, "kampf"), "heimkehr", "heim")
-	Progression.apply_battle(p, 1, 28, {"now": NOW})
+	Progression.apply_battle(p, 4, 160, {"now": NOW})
 	eq(_step(p), "staerken", "Level")
 	ok(Progression.level_up(p, "moosling"), "Level hoch")
 	eq(_step(p), "beschwoeren", "rufen")
@@ -44,7 +44,7 @@ func test_reihenfolge_egal_und_nichts_blockiert() -> void:
 	var p := Profile.new()
 	p.gold = 0
 	p.crystals = 0
-	Progression.apply_battle(p, 2, 0, {"now": NOW})
+	Progression.apply_battle(p, 4, 0, {"now": NOW})
 	for event: String in ["weiter", "battle_started", "monster_placed", "wave_started"]:
 		TutorialGuide.notify(p, event)
 	p.gold = 0

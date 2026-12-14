@@ -27,9 +27,17 @@ func test_freischaltungen_und_teamplaetze() -> void:
 	eq(AccountLevel.team_size(p), 3, "Startteam")
 	ok(not AccountLevel.is_unlocked(p, "zehnfach"), "gesperrt")
 	eq(AccountLevel.next_unlock(p)["level"], 2, "nächste Freischaltung")
-	p.account_xp = AccountLevel.total_xp_for(6)
+	p.account_xp = AccountLevel.total_xp_for(AccountLevel.required_level("team_platz_5"))
 	eq(AccountLevel.team_size(p), 5, "volles Team")
 	eq(AccountLevel.next_unlock(p), {}, "alles offen")
+
+
+func test_freischaltungen_stehen_in_reihenfolge() -> void:
+	var last := 1
+	for id: String in AccountLevel.UNLOCKS:
+		ok(AccountLevel.required_level(id) >= last, id)
+		last = AccountLevel.required_level(id)
+	ok(AccountLevel.required_level("beschwoeren") == 2, "Beschwören gleich nach dem ersten Kampf")
 
 
 func test_heimkehr_zaehlt_und_verteilt() -> void:

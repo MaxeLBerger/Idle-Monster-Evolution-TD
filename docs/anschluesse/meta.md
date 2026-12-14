@@ -16,14 +16,14 @@ Die Oberfläche ruft Funktionen auf und speichert danach (`Hub.profile_changed`)
 | `AccountLevel.next_unlock(p)` | `{"id", "name", "level"}` oder `{}` |
 | `AccountLevel.team_size(p)` | 3 bis 5 |
 
-IDs: `beschwoeren`, `aufgaben` (Rang 2), `erfolge`, `gebaeude_truhe`, `team_platz_4` (3), `gebaeude_forschung`, `zehnfach` (4), `gebaeude_brutstaette` (5), `gebaeude_beschwoerkreis`, `team_platz_5` (6).
+IDs mit Rang: `beschwoeren` 2, `aufgaben` 3, `erfolge` 4, `team_platz_4` 4, `gebaeude_truhe` 5, `gebaeude_forschung` 6, `zehnfach` 7, `gebaeude_brutstaette` 8, `gebaeude_beschwoerkreis` 9, `team_platz_5` 10. Ränge nie fest eintragen, immer `required_level(id)` nehmen.
 
 ## Monster und Team
 | Aufruf | Ergebnis |
 |---|---|
 | `Progression.level_cost(level, p)` | Preis **mit** Rabatt der Brutstätte (`p` mitgeben) |
 | `Progression.can_level_up(p, id)` / `level_up(p, id)` | `bool`, Höchstlevel `Progression.MAX_LEVEL` |
-| `Progression.evolve_requirements(p, id)` | `{"level": {"need","have"}, "essence": {...}, "shards": {...}, "ok"}`, `{}` wenn voll entwickelt. **Splitter sind neu** und gehören auf die Karte. |
+| `Progression.evolve_requirements(p, id)` | `{"level": {"need","have"}, "essence": {...}, "shards": {...}, "ok"}`, `{}` wenn voll entwickelt. **Splitter sind neu** und gehören auf die Karte. Die Essenz für Stufe 2 steigt je schon verwandeltem Monster um 10, deshalb die Kosten immer von hier nehmen, nie aus `EVOLVE_ESSENCE`. |
 | `Progression.can_evolve` / `evolve(p, id)` | `bool` |
 | `Progression.set_team(p, ids)` | `bool`, nur eigene, ohne Doppelte, höchstens `team_size` |
 

@@ -14,15 +14,15 @@ const BASE_TEAM := 3
 ## id -> ab welchem Rang; Reihenfolge = Reihenfolge des Freischaltens.
 const UNLOCKS: Dictionary = {
 	"beschwoeren": {"level": 2, "name": "Beschwören"},
-	"aufgaben": {"level": 2, "name": "Aufgaben"},
-	"erfolge": {"level": 3, "name": "Erfolge"},
-	"gebaeude_truhe": {"level": 3, "name": "Schatztruhe ausbauen"},
-	"team_platz_4": {"level": 3, "name": "Vierter Teamplatz"},
-	"gebaeude_forschung": {"level": 4, "name": "Forschung"},
-	"zehnfach": {"level": 4, "name": "Zehnfach beschwören"},
-	"gebaeude_brutstaette": {"level": 5, "name": "Brutstätte"},
-	"gebaeude_beschwoerkreis": {"level": 6, "name": "Beschwörkreis"},
-	"team_platz_5": {"level": 6, "name": "Fünfter Teamplatz"},
+	"aufgaben": {"level": 3, "name": "Aufgaben"},
+	"erfolge": {"level": 4, "name": "Erfolge"},
+	"team_platz_4": {"level": 4, "name": "Vierter Teamplatz"},
+	"gebaeude_truhe": {"level": 5, "name": "Schatztruhe ausbauen"},
+	"gebaeude_forschung": {"level": 6, "name": "Forschung"},
+	"zehnfach": {"level": 7, "name": "Zehnfach beschwören"},
+	"gebaeude_brutstaette": {"level": 8, "name": "Brutstätte"},
+	"gebaeude_beschwoerkreis": {"level": 9, "name": "Beschwörkreis"},
+	"team_platz_5": {"level": 10, "name": "Fünfter Teamplatz"},
 }
 
 
