@@ -8,6 +8,27 @@ Im Kampf und in Fenstern wirkt sie wie Esc (`ui_cancel`). Ganz außen (Lager ohn
 
 Dafür liest `Platform` die Felder `main.hub.lager.visible` und `main.sim`: beim Umbenennen bitte mitziehen.
 
+## Messwerte (Stand nach der Zusammenführung, 14.12.2026)
+
+`tools/bench.ps1` auf RTX 4070 Ti SUPER, 1600x900, Ansturm mit 85 Gegnern und vollem Team:
+
+| Stufe | Bildzeit p95 | Spielschritt p95 | Draw Calls (Median / Spitze) | Grenze 1500 |
+| --- | --- | --- | --- | --- |
+| PC (forward_plus) | 5,3 ms | 0,9 ms | 1243 / 1448 | eingehalten |
+| Handy-Stufe (`-Mobil`) | 5,6 ms | 0,8 ms | 1214 / 2126 | gerissen |
+
+Ein Mittelklasse-Handy ist um ein Vielfaches langsamer; das ersetzt keine Messung am Gerät (`docs/android.md`).
+
+## Für die Session "figuren": Draw-Call-Spitze in der Handy-Stufe
+
+Rund 3 s nach Messbeginn sterben viele Gegner zugleich. Für etwa 0,3 s sind dann in `scripts/view/units/` 951 statt 461 `MeshInstance3D` sichtbar, die Draw Calls steigen von rund 1200 auf 2126. Ursache: `FigurePoof.setup` (`figure_poof.gd`) legt je Gegner 8 bis 18 einzelne Meshes an (dazu die noch schrumpfende Figur), und der Mobil-Renderer fasst gleiche Meshes nicht zusammen.
+
+Vorschlag: je Verpuffen zwei `MultiMeshInstance3D` (Funken, Wölkchen) oder ein gemeinsamer Vorrat mit fester Obergrenze. Fertig ist es, wenn `tools/bench.ps1 -Mobil` grün ist.
+
+## Zur Einordnung (kein Auftrag)
+
+Von den rund 1200 Draw Calls im Ansturm entfallen etwa 500 bis 700 auf die Figuren, 500 auf das Tal, 300 auf die Kampfanzeige und unter 100 auf die Effekte. Je Spielschritt braucht die Simulation im Mittel 0,26 ms; die Signal-Behandler von Figuren, Kampfanzeige, Effekten und Klang liegen zusammen unter 0,2 ms.
+
 ## Integration (`CLAUDE.md`, Abschnitt "Befehle", und `README.md`)
 
 ```powershell
