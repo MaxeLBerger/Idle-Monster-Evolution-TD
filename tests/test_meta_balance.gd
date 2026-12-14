@@ -2,9 +2,10 @@ extends TestCase
 @warning_ignore_start("integer_division")
 ## Spielt eine Woche mit den echten Meta-Regeln durch: erste Stunde am Stück, danach drei
 ## Besuche am Tag mit je zwei Kämpfen. Nur der Kampf ist ein Modell, abgeleitet aus
-## Messungen am BattleSim (Stand 10ffd82): Wellen = a + b * ln(Teamstärke), mit
+## Messungen am ersten BattleSim (Stand 10ffd82): Wellen = a + b * ln(Teamstärke), mit
 ## 3 Monstern 8 Wellen am Start, mit 5 voll entwickelten rund 37.
-## Bei Änderungen am Kampf neu messen. Bericht: `test.ps1` zeigt ihn nur bei Fehlern;
+## Der Kampf ist inzwischen weiter; dieser Test prüft nur noch die Wirtschaft der Meta-Regeln.
+## Wie weit man wirklich kommt, misst tools/balance/laufbahn.gd (Session "kampf"). Bericht: `test.ps1` zeigt ihn nur bei Fehlern;
 ## `run_tests.gd -- --filter=balance` immer.
 
 const START := 20_800 * 86400 + 9 * 3600

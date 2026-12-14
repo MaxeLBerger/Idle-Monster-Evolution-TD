@@ -8,6 +8,8 @@ const PITY := 10
 const MAX_LEVEL := 60
 const EVOLVE_LEVEL: Array[int] = [10, 30]
 const EVOLVE_ESSENCE: Array[int] = [30, 200]
+## Stufe 2 kostet je schon verwandeltem Monster so viel mehr Essenz.
+const EVOLVE_ESSENCE_STEP := 10
 const EVOLVE_SHARDS: Array[int] = [10, 100]
 const RARITY_WEIGHT: Array[float] = [70.0, 20.0, 8.0, 2.0]
 const CRYSTALS_PER_NEW_WAVE := 10
@@ -42,6 +44,16 @@ static func level_up(p: Profile, id: String) -> bool:
 	return true
 
 
+## Essenzpreis der Verwandlung aus Stufe `stage`. Nicht EVOLVE_ESSENCE direkt anzeigen.
+static func evolve_essence(p: Profile, stage: int) -> int:
+	var cost := EVOLVE_ESSENCE[stage - 1]
+	if stage == 1:
+		for id: String in p.monsters:
+			if int(p.monsters[id]["stage"]) > 1:
+				cost += EVOLVE_ESSENCE_STEP
+	return cost
+
+
 ## Was die nächste Verwandlung verlangt: {"level": {"need", "have"}, "essence", "shards", "ok"}.
 ## {} für unbekannte oder voll entwickelte Monster.
 static func evolve_requirements(p: Profile, id: String) -> Dictionary:
@@ -49,11 +61,12 @@ static func evolve_requirements(p: Profile, id: String) -> Dictionary:
 	if m.is_empty() or int(m["stage"]) >= MonsterCatalog.MAX_STAGE:
 		return {}
 	var i := int(m["stage"]) - 1
+	var essence := evolve_essence(p, int(m["stage"]))
 	return {
 		"level": {"need": EVOLVE_LEVEL[i], "have": int(m["level"])},
-		"essence": {"need": EVOLVE_ESSENCE[i], "have": p.essence},
+		"essence": {"need": essence, "have": p.essence},
 		"shards": {"need": EVOLVE_SHARDS[i], "have": int(m["shards"])},
-		"ok": int(m["level"]) >= EVOLVE_LEVEL[i] and p.essence >= EVOLVE_ESSENCE[i] and int(m["shards"]) >= EVOLVE_SHARDS[i],
+		"ok": int(m["level"]) >= EVOLVE_LEVEL[i] and p.essence >= essence and int(m["shards"]) >= EVOLVE_SHARDS[i],
 	}
 
 
@@ -66,7 +79,7 @@ static func evolve(p: Profile, id: String) -> bool:
 		return false
 	var m: Dictionary = p.monsters[id]
 	var i := int(m["stage"]) - 1
-	p.essence -= EVOLVE_ESSENCE[i]
+	p.essence -= evolve_essence(p, int(m["stage"]))
 	m["shards"] = int(m["shards"]) - EVOLVE_SHARDS[i]
 	m["stage"] = int(m["stage"]) + 1
 	p.count("evolutions")
