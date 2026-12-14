@@ -48,7 +48,7 @@ func _init(p_profile: Profile) -> void:
 	profile = p_profile
 	resources = TalResources.new()
 	header.add_child(resources)
-	var row := TalUi.hbox(18)
+	var row := TalUi.hbox(6)
 	body.add_child(row)
 
 	var left := TalUi.vbox(10)
@@ -58,13 +58,18 @@ func _init(p_profile: Profile) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size.x = 612
+	scroll.custom_minimum_size.x = 590
 	left.add_child(scroll)
 	_grid = GridContainer.new()
 	_grid.columns = 3
-	_grid.add_theme_constant_override("h_separation", 12)
+	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 12)
-	scroll.add_child(_grid)
+	# Rand für Haken und Abzeichen, die über die Karte hinausragen.
+	var frame := MarginContainer.new()
+	frame.add_theme_constant_override("margin_left", 10)
+	frame.add_theme_constant_override("margin_top", 16)
+	frame.add_child(_grid)
+	scroll.add_child(frame)
 
 	var detail := TalUi.panel("Pergament")
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -149,7 +154,7 @@ func _rebuild_cards() -> void:
 func _card(id: String) -> Button:
 	var owned := profile.monsters.has(id)
 	var stage := int(profile.monsters[id]["stage"]) if owned else 1
-	var card := TalUi.button("", "", "PergamentKnopf" if owned else "", Vector2(190, 306))
+	var card := TalUi.button("", "", "PergamentKnopf" if owned else "", Vector2(182, 306))
 	card.disabled = false
 	var box := TalUi.vbox(2)
 	TalUi.full(box)
@@ -158,7 +163,7 @@ func _card(id: String) -> Button:
 	box.offset_top = 8
 	box.offset_bottom = -14
 	card.add_child(box)
-	var portrait := TalPortrait.new(Vector2(170, 180))
+	var portrait := TalPortrait.new(Vector2(164, 180))
 	portrait.show_monster(id, stage, not owned)
 	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(portrait)
