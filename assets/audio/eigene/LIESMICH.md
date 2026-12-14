@@ -11,6 +11,7 @@ der eingebauten Stücke. Erlaubt sind `.ogg`, `.mp3` und `.wav`.
 | `sieg` | Boss besiegt oder Heimkehr (etwa 5 s) | nein |
 | `niederlage` | Quelle verloren (etwa 5 s) | nein |
 | `boss_ruf` | Nebelfürst erscheint (etwa 3 s) | nein |
+| `kampagne` | Sieg nach Welle 10 (etwa 8 s) | nein |
 
 Vor der Nutzung die Lizenz prüfen: Bei manchen Diensten dürfen Stücke aus dem Gratis-Tarif nicht
 kommerziell verwendet werden.
@@ -40,4 +41,9 @@ Very short instrumental victory jingle, 5 seconds, bright harp run, wooden flute
 **niederlage**
 ```text
 Very short instrumental defeat jingle, 5 seconds, soft descending flute, low harp chord, D minor, gentle and encouraging rather than sad, clear ending, no vocals.
+```
+
+**kampagne**
+```text
+Short instrumental triumph fanfare for winning a whole campaign, 8 seconds, warm horns, running harp, bright bells, wooden flute melody, two soft drum hits, D major, proud and joyful, clear ending, no vocals.
 ```

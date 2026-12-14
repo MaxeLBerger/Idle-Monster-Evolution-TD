@@ -16,18 +16,23 @@ const BUS_EFFEKTE := "Effekte"
 const BUS_UMGEBUNG := "Umgebung"
 const BUSSE: Array[String] = [BUS_MUSIK, BUS_EFFEKTE, BUS_UMGEBUNG]
 
-## Die Einstellungen der Meta-Regeln, sofern vorhanden.
-const EINSTELLUNGEN := "res://scripts/logic/meta/game_settings.gd"
+## Startpegel neuer Busse; danach gelten die Regler der Oberfläche.
+const BUS_PEGEL := {"Master": 1.0, BUS_MUSIK: 0.8, BUS_EFFEKTE: 1.0, BUS_UMGEBUNG: 1.0}
+## Höchstens ein Tauklang in dieser Zeit; kommt der nächste bald danach, steigt die Kette.
+const TAU_ABSTAND_SEK := 0.45
+const TAU_KETTE_SEK := 1.2
 ## Grundpegel je Spieler, die Regler der Busse kommen obendrauf.
 const MUSIK_DB := -3.0
 const UMGEBUNG_DB := -7.0
 const JINGLE_DB := -3.0
+## Effekte aus dem Spielgeschehen liegen etwas zurück, damit die Musik auch im Gedränge trägt.
+const EFFEKT_DB := -3.0
 const BLENDE_SEK := 2.4
 const BLENDE_SCHNELL_SEK := 0.7
 const SCHICHT_SEK := 1.6
 ## So stark tritt die Musik zurück, während ein Jingle spielt.
 const DUCKEN := 0.3
-const JINGLE_WERT := {"welle": 1, "boss_ruf": 2, "sieg": 3, "niederlage": 4}
+const JINGLE_WERT := {"welle": 1, "boss_ruf": 2, "sieg": 3, "kampagne": 4, "niederlage": 5}
 
 var sim: BattleSim
 var bank := Bank.new()
@@ -37,7 +42,6 @@ var stimmen := Stimmen.new()
 var wiedergabe: bool = DisplayServer.get_name() != "headless" \
 	and not OS.get_cmdline_user_args().has("--shot") and not OS.get_cmdline_user_args().has("--autotest")
 
-var _volumen := {"Master": 1.0, BUS_MUSIK: 0.7, BUS_EFFEKTE: 0.9, BUS_UMGEBUNG: 0.9}
 var _bereit: bool = false
 var _uhr: float = 0.0
 var _zustand: String = ""
@@ -52,8 +56,11 @@ var _umgebung: Array[AudioStreamPlayer] = []
 var _vogel: AudioStreamPlayer
 var _vogel_in: float = 2.0
 var _geplant: Array = []
-var _bosse: int = 0
-var _boss_welle: bool = false
+## Wellen, in denen ein Nebelfürst unterwegs war: deren Ende bekommt die große Fanfare.
+var _boss_wellen := {}
+var _fx: FxView
+var _tau_um: float = -10.0
+var _tau_kette: int = 0
 var _rng := RandomNumberGenerator.new()
 var _lager: Node
 var _profil_stand: Dictionary = {}
@@ -64,7 +71,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("klang")
 	bereite()
-	_lade_einstellungen()
+	TalSettings.apply_audio()
 	for p in _umgebung:
 		_starte(p)
 	get_tree().node_added.connect(_on_knoten)
@@ -85,8 +92,6 @@ func bereite() -> void:
 	_bereit = true
 	_rng.randomize()
 	_busse_anlegen()
-	for bus: String in _volumen:
-		_wende_an(bus)
 	for klang: String in ["lager", "kampf", "boss"]:
 		var p := _neuer_spieler(BUS_MUSIK)
 		p.stream = bank.musik(klang)
@@ -134,8 +139,7 @@ func bind(p_sim: BattleSim) -> void:
 	bereite()
 	_loese()
 	sim = p_sim
-	_bosse = 0
-	_boss_welle = false
+	_boss_wellen.clear()
 	_geplant.clear()
 	for paar: Array in _verbindungen(sim):
 		(paar[0] as Signal).connect(paar[1])
@@ -147,6 +151,9 @@ func bind(p_sim: BattleSim) -> void:
 ## "verwandlung", "beschwoerung". Unbekanntes klingt wie "klick".
 func ui(klang: String) -> void:
 	bereite()
+	if klang == "tau":
+		_tau()
+		return
 	var effekt := klang if klang in ["verwandlung", "beschwoerung"] else "ui_" + klang
 	if bank.effekt(effekt).is_empty():
 		effekt = "ui_klick"
@@ -160,18 +167,23 @@ func ui(klang: String) -> void:
 # ---------- Lautstärke ----------
 
 ## `bus`: "Master", "Musik", "Effekte" oder "Umgebung"; `wert` von 0 (stumm) bis 1.
-## Gespeichert werden die Werte nicht hier, sondern in den Einstellungen des Spiels (GameSettings).
+## Gespeichert werden die Werte nicht hier, sondern in den Einstellungen des Spiels (TalSettings).
 func set_volume(bus: String, wert: float) -> void:
 	bereite()
-	if not _volumen.has(bus):
+	var i := AudioServer.get_bus_index(bus)
+	if not BUS_PEGEL.has(bus) or i < 0:
 		push_warning("Unbekannter Klangbus: " + bus)
 		return
-	_volumen[bus] = clampf(wert, 0.0, 1.0)
-	_wende_an(bus)
+	wert = clampf(wert, 0.0, 1.0)
+	AudioServer.set_bus_mute(i, wert <= 0.001)
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(wert, 0.001)))
 
 
 func get_volume(bus: String) -> float:
-	return float(_volumen.get(bus, 0.0))
+	var i := AudioServer.get_bus_index(bus)
+	if i < 0 or AudioServer.is_bus_mute(i):
+		return 0.0
+	return db_to_linear(AudioServer.get_bus_volume_db(i))
 
 
 func _busse_anlegen() -> void:
@@ -181,9 +193,11 @@ func _busse_anlegen() -> void:
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, klang)
-		AudioServer.set_bus_send(i, "Master")
+		# Die Umgebung läuft über die Effekte, so wirkt deren Regler auch auf Bach, Wind und Vögel.
+		AudioServer.set_bus_send(i, BUS_EFFEKTE if klang == BUS_UMGEBUNG else "Master")
 		if klang == BUS_EFFEKTE:
 			_begrenzer(i, -2.0)
+		set_volume(klang, BUS_PEGEL[klang])
 	# Sicherung gegen Übersteuern, wenn viel zugleich klingt.
 	_begrenzer(0, -0.5)
 
@@ -197,27 +211,12 @@ func _begrenzer(bus: int, decke_db: float) -> void:
 	AudioServer.add_bus_effect(bus, effekt)
 
 
-## Übernimmt die Lautstärken aus den Einstellungen des Spiels. Die Umgebung folgt den Effekten.
+## Übernimmt die Lautstärken aus GameSettings (oder etwas mit denselben Feldern).
 func wende_einstellungen_an(einstellungen: Object) -> void:
-	for paar: Array in [["Master", "volume_master"], [BUS_MUSIK, "volume_music"], [BUS_EFFEKTE, "volume_sfx"], [BUS_UMGEBUNG, "volume_sfx"]]:
+	for paar: Array in [["Master", "volume_master"], [BUS_MUSIK, "volume_music"], [BUS_EFFEKTE, "volume_sfx"]]:
 		var wert: Variant = einstellungen.get(paar[1])
 		if wert is float:
 			set_volume(paar[0], wert)
-
-
-func _lade_einstellungen() -> void:
-	if ResourceLoader.exists(EINSTELLUNGEN):
-		var skript: GDScript = load(EINSTELLUNGEN)
-		wende_einstellungen_an(skript.call("load_from"))
-
-
-func _wende_an(bus: String) -> void:
-	var i := AudioServer.get_bus_index(bus)
-	if i < 0:
-		return
-	var wert: float = _volumen[bus]
-	AudioServer.set_bus_mute(i, wert <= 0.001)
-	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(wert, 0.001)))
 
 
 # ---------- Musik ----------
@@ -322,7 +321,7 @@ func _spiele(klang: String, wert: int, tonhoehe: float, db: float) -> bool:
 	var p := _spieler[i]
 	p.stream = strom
 	p.pitch_scale = tonhoehe
-	p.volume_db = db
+	p.volume_db = db + (EFFEKT_DB if wert < Stimmen.OBERFLAECHE else 0.0)
 	_starte(p)
 	return true
 
@@ -346,6 +345,19 @@ func _verbindungen(s: BattleSim) -> Array:
 		[s.wave_started, _on_welle],
 		[s.wave_cleared, _on_welle_geschafft],
 		[s.battle_lost, _on_verloren],
+		[s.wave_called_early, _on_fruehstart],
+		[s.campaign_cleared, _on_kampagne],
+		[s.ability_ready, _on_bereit],
+		[s.ability_used, _on_faehigkeit],
+		[s.shield_broken, _on_schild_bricht],
+		[s.shield_restored, _on_schild_neu],
+		[s.enemy_healed, _on_heilung],
+		[s.enemy_split, _on_teilung],
+		[s.enemy_dashed, _on_sprint],
+		[s.boss_phase_changed, _on_boss_phase],
+		[s.boss_summoned, _on_boss_ruft],
+		[s.boss_breath, _on_nebelhauch],
+		[s.life_restored, _on_quelle_heil],
 	]
 
 
@@ -376,14 +388,15 @@ func _on_angriff(m: MonsterUnit, _ziel: EnemyUnit, _opfer: Array) -> void:
 	var hoehe := Regeln.tonhoehe(m.stage)
 	_spiele(_linie("angriff", m.id), Stimmen.KAMPF, hoehe, -5.0)
 	if _geplant.size() < Stimmen.STIMMEN:
-		_geplant.append([Regeln.FLUGZEIT, _linie("einschlag", m.id), Stimmen.KAMPF, hoehe, -4.0])
+		# Der Einschlag kommt, wenn das Geschoss da ist; das hängt von Element und Tempo ab.
+		var flug := _fx.flight_time(m.element()) if is_instance_valid(_fx) else Regeln.FLUGZEIT
+		_geplant.append([flug, _linie("einschlag", m.id), Stimmen.KAMPF, hoehe, -4.0])
 
 
 func _on_gegner(e: EnemyUnit) -> void:
 	if e.id != Regeln.BOSS_ID:
 		return
-	_bosse += 1
-	_boss_welle = true
+	_boss_wellen[e.wave] = true
 	jingle("boss_ruf")
 	_setze_zustand("boss", BLENDE_SCHNELL_SEK)
 
@@ -403,28 +416,94 @@ func _on_durchbruch(e: EnemyUnit) -> void:
 
 
 func _boss_fort() -> void:
-	_bosse = maxi(_bosse - 1, 0)
-	if _bosse == 0 and _zustand == "boss":
+	# Ein besiegter Gegner steht nicht mehr in der Liste; ein zweiter Fürst hält das Motiv.
+	if _zustand == "boss" and not sim.enemies.any(func(e: EnemyUnit) -> bool: return e.id == Regeln.BOSS_ID):
 		_setze_zustand("kampf", BLENDE_SEK)
 
 
 func _on_welle(_welle: int) -> void:
-	_boss_welle = false
-	_spiele("welle_start", Stimmen.WARNUNG, 1.0, 0.0)
+	# Beim Frühstart (schon eine Welle offen) bläst statt dessen das Kampfhorn.
+	if sim.open_waves.size() <= 1:
+		_spiele("welle_start", Stimmen.WARNUNG, 1.0, 0.0)
 
 
-func _on_welle_geschafft(_welle: int, _gold: int) -> void:
-	jingle("sieg" if _boss_welle else "welle")
-	_boss_welle = false
-	_bosse = 0
-	if _zustand == "boss":
-		_setze_zustand("kampf", BLENDE_SEK)
+func _on_welle_geschafft(welle: int, _gold: int) -> void:
+	jingle("sieg" if _boss_wellen.erase(welle) else "welle")
+	_boss_fort()
 
 
 func _on_verloren(_welle: int) -> void:
 	_geplant.clear()
 	_setze_zustand("stille", BLENDE_SCHNELL_SEK)
 	jingle("niederlage")
+
+
+func _on_fruehstart(_welle: int, _bonus: int) -> void:
+	_spiele("kampfhorn", Stimmen.WARNUNG, 1.0, 0.0)
+
+
+func _on_kampagne(_welle: int) -> void:
+	jingle("kampagne")
+
+
+func _on_bereit(m: MonsterUnit) -> void:
+	# Kurz warten: Löst das Monster von selbst sofort aus, braucht es kein Glöckchen.
+	_geplant.append([0.1, "bereit", Stimmen.MONSTER, 1.0, -4.0, m])
+
+
+func _on_faehigkeit(m: MonsterUnit, _faehigkeit: String, _wo: Vector2, _ziele: Array) -> void:
+	_geplant = _geplant.filter(func(g: Array) -> bool: return g.size() < 6 or g[5] != m)
+	var art := "faehigkeit_" + m.id
+	if bank.effekt(art).is_empty():
+		art = "faehigkeit_standard"
+	_spiele(art + ("_gross" if m.stage >= 3 else ""), Stimmen.MONSTER, 1.0, -1.0)
+
+
+func _on_schild_bricht(_e: EnemyUnit) -> void:
+	_spiele("schild_bricht", Stimmen.TOD, 1.0, -2.0)
+
+
+func _on_schild_neu(_e: EnemyUnit) -> void:
+	_spiele("schild_neu", Stimmen.LEISE, 1.0, -4.0)
+
+
+func _on_heilung(_e: EnemyUnit, _menge: float, _heiler: EnemyUnit) -> void:
+	_spiele("heilung", Stimmen.LEISE, 1.0, -3.0)
+
+
+func _on_teilung(_eltern: EnemyUnit, _kinder: Array) -> void:
+	_spiele("teilung", Stimmen.TOD, 1.0, -1.0)
+
+
+func _on_sprint(_e: EnemyUnit, _sekunden: float) -> void:
+	_spiele("sprint", Stimmen.LEISE, 1.0, -5.0)
+
+
+func _on_boss_phase(_boss: EnemyUnit, phase: int) -> void:
+	_spiele("boss_phase", Stimmen.OBERFLAECHE, 1.0 + 0.09 * maxi(phase - 2, 0), 0.0)
+
+
+func _on_boss_ruft(_boss: EnemyUnit, _diener: Array) -> void:
+	_spiele("boss_ruft", Stimmen.WARNUNG, 1.0, -2.0)
+
+
+func _on_nebelhauch(_boss: EnemyUnit, _monster: Array, _sekunden: float) -> void:
+	_spiele("nebelhauch", Stimmen.WARNUNG, 1.0, 0.0)
+
+
+func _on_quelle_heil(_menge: int) -> void:
+	_spiele("quelle_heil", Stimmen.WARNUNG, 1.0, 0.0)
+
+
+## Ein Tautropfen ist angekommen. Es kommen viele: nur ab und zu erklingt einer,
+## und eine Kette steigt dabei in der Tonhöhe.
+func _tau(_menge: int = 0) -> void:
+	if _uhr - _tau_um < TAU_ABSTAND_SEK:
+		return
+	var kette := mini(_tau_kette + 1, 6) if _uhr - _tau_um < TAU_KETTE_SEK else 0
+	if _spiele("ui_tau", Stimmen.LEISE, 1.0 + 0.045 * kette, -4.0):
+		_tau_um = _uhr
+		_tau_kette = kette
 
 
 # ---------- Knöpfe und Lager ----------
@@ -436,7 +515,12 @@ func _suche_knoepfe(knoten: Node) -> void:
 
 
 func _on_knoten(knoten: Node) -> void:
-	if knoten is BaseButton:
+	if knoten is FxView:
+		# Die Effekte melden ankommende Tautropfen und kennen die Flugzeit der Geschosse.
+		_fx = knoten
+		if not _fx.tau_arrived.is_connected(_tau):
+			_fx.tau_arrived.connect(_tau)
+	elif knoten is BaseButton:
 		var druck := _on_knopf.bind(knoten)
 		if not (knoten as BaseButton).pressed.is_connected(druck):
 			(knoten as BaseButton).pressed.connect(druck)

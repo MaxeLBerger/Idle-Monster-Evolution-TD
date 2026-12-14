@@ -24,6 +24,18 @@ const KLAENGE := {
 	"ui_muenzen": [1, 0.48],
 	"ui_level": [1, 0.52],
 	"vogel": [4, 0.30],
+	"bereit": [1, 0.26],
+	"kampfhorn": [1, 0.66],
+	"schild_bricht": [2, 0.50],
+	"schild_neu": [1, 0.26],
+	"heilung": [2, 0.28],
+	"teilung": [2, 0.46],
+	"sprint": [1, 0.24],
+	"boss_phase": [1, 0.76],
+	"boss_ruft": [1, 0.55],
+	"nebelhauch": [1, 0.66],
+	"quelle_heil": [1, 0.56],
+	"ui_tau": [3, 0.24],
 }
 
 
@@ -33,6 +45,9 @@ static func liste() -> Dictionary:
 	for linie in LINIEN:
 		out["angriff_" + linie] = [2, 0.46]
 		out["einschlag_" + linie] = [2, 0.50]
+		# Fähigkeit der Stufe 2 und die stärkere der Stufe 3.
+		out["faehigkeit_" + linie] = [1, 0.62]
+		out["faehigkeit_" + linie + "_gross"] = [1, 0.72]
 	return out
 
 
@@ -187,6 +202,135 @@ static func rechne(name: String, variante: int = 0) -> PackedFloat32Array:
 			Synth.mische(out, Synth.glocke(1760.0, 0.55, 0.6), _s(0.22), 0.45)
 		"vogel":
 			out = Synth.vogel(variante)
+		"faehigkeit_moosling", "faehigkeit_moosling_gross":
+			out = _wurzeln(name.ends_with("_gross"), saat)
+		"faehigkeit_glutfunk":
+			out = Synth.leer(1.1)
+			Synth.mische(out, _wisch(0.5, 400.0, 2800.0, saat, 1.1), 0, 1.0)
+			Synth.mische(out, _fauchen(0.8, saat + 1), _s(0.12), 0.8)
+			Synth.mische(out, _knistern(0.8, saat + 2, 130), _s(0.2), 0.7)
+			Synth.mische(out, Synth.gleitton(0.35, 260.0, 70.0, 14.0, 9.0), _s(0.2), 0.9)
+		"faehigkeit_glutfunk_gross":
+			# Das Sonnenheulen: ein Ruf, der aufsteigt und absinkt, darunter Feuer.
+			out = Synth.leer(2.2)
+			Synth.mische(out, _heulen(1.7, 330.0, 660.0), 0, 0.9)
+			Synth.mische(out, _heulen(1.6, 247.0, 494.0), _s(0.1), 0.5)
+			Synth.mische(out, _fauchen(1.5, saat), _s(0.35), 0.7)
+			Synth.mische(out, _knistern(1.5, saat + 1, 240), _s(0.4), 0.6)
+			Synth.mische(out, Synth.schlag("pauke"), _s(0.45), 0.7)
+		"faehigkeit_troepfling", "faehigkeit_troepfling_gross":
+			out = _flut(name.ends_with("_gross"), saat)
+		"faehigkeit_kiesling", "faehigkeit_kiesling_gross":
+			out = _beben(name.ends_with("_gross"), saat)
+		"faehigkeit_zirpel":
+			out = Synth.leer(1.0)
+			for i in 4:
+				Synth.mische(out, _blitz(saat + i), _s(0.13 * i), 1.0 - 0.12 * i)
+				Synth.mische(out, _zapp(0.16, 130.0 + 40.0 * i, saat + 10 + i), _s(0.13 * i + 0.02), 0.6)
+		"faehigkeit_zirpel_gross":
+			# Der Donnerchor: ein Einschlag, dann rollt es.
+			out = Synth.leer(2.4)
+			Synth.mische(out, _blitz(saat), 0, 1.0)
+			Synth.mische(out, _blitz(saat + 5), _s(0.09), 0.7)
+			Synth.mische(out, _donner(2.0, saat + 1), _s(0.08), 1.1)
+			for i in 3:
+				var chor := Synth.gleitton(0.07, 2500.0 + 500.0 * i, 3900.0 + 500.0 * i, 30.0, 18.0)
+				Synth.rampen(chor, 0.004, 0.02)
+				Synth.mische(out, chor, _s(0.35 + 0.18 * i), 0.35)
+		"faehigkeit_pusteling":
+			out = Synth.leer(1.4)
+			var pollen: Array = [1174.7, 1318.5, 1568.0, 1760.0, 2349.3]
+			for i in pollen.size():
+				Synth.mische(out, Synth.glocke(pollen[i], 0.8, 0.7), _s(0.09 * i), 0.5)
+			Synth.mische(out, _wisch(0.9, 2000.0, 6000.0, saat, 1.0), 0, 0.3)
+		"faehigkeit_pusteling_gross":
+			# Die Sternenblüte: ein leuchtender Akkord, der aufgeht.
+			out = Synth.leer(2.4)
+			for f: float in [293.7, 370.0, 440.0, 587.3]:
+				Synth.mische(out, Synth.streicher(f, 1.5, 0.45, 0.45, 0.8), 0, 0.3)
+			var sterne: Array = [1174.7, 1480.0, 1760.0, 2349.3, 1760.0, 2960.0, 2349.3, 3520.0]
+			for i in sterne.size():
+				Synth.mische(out, Synth.glocke(sterne[i], 1.0, 0.9), _s(0.12 * i + 0.1), 0.35)
+		"faehigkeit_standard", "faehigkeit_standard_gross":
+			out = Synth.leer(1.2)
+			for i in 4:
+				Synth.mische(out, Synth.zupf(330.0 * pow(1.26, i), 0.7, 0.7, 0.994, 12), _s(0.08 * i), 0.7)
+			if name.ends_with("_gross"):
+				Synth.mische(out, Synth.schlag("pauke"), _s(0.3), 0.8)
+		"bereit":
+			# Leises Glöckchen: eine Fähigkeit ist wieder da.
+			out = Synth.leer(0.6)
+			Synth.mische(out, Synth.glocke(2349.3, 0.45, 0.5), 0, 0.7)
+			Synth.mische(out, Synth.glocke(3136.0, 0.45, 0.5), _s(0.08), 0.5)
+		"kampfhorn":
+			# Frühstart: zwei Hornstöße im Quintsprung über Trommelschlägen.
+			out = Synth.leer(1.6)
+			Synth.mische(out, _horn(146.8, 0.22), 0, 0.9)
+			Synth.mische(out, _horn(220.0, 0.8), _s(0.27), 1.0)
+			Synth.mische(out, _horn(293.7, 0.8), _s(0.27), 0.5)
+			Synth.mische(out, Synth.schlag("dum"), 0, 0.8)
+			Synth.mische(out, Synth.schlag("pauke"), _s(0.27), 0.8)
+		"schild_bricht":
+			out = Synth.leer(0.6)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = saat
+			for i in 12:
+				Synth.mische(out, Synth.glocke(rng.randf_range(2200.0, 4800.0), 0.22, 0.2), _s(rng.randf() * 0.09), rng.randf_range(0.2, 0.55))
+			Synth.mische(out, _blitz(saat), 0, 0.6)
+			Synth.mische(out, _wisch(0.35, 5000.0, 1200.0, saat + 1, 1.3), 0, 0.5)
+		"schild_neu":
+			out = Synth.leer(0.55)
+			Synth.mische(out, Synth.gleitton(0.45, 420.0, 1250.0, 6.0, 4.0), 0, 0.5)
+			Synth.mische(out, _schwellen(0.3, saat), 0, 0.4)
+		"heilung":
+			out = Synth.leer(0.55)
+			var grund := 880.0 if variante == 0 else 987.8
+			Synth.mische(out, Synth.glocke(grund, 0.35, 0.4), 0, 0.5)
+			Synth.mische(out, Synth.glocke(grund * 1.335, 0.35, 0.4), _s(0.11), 0.6)
+		"teilung":
+			# Ein feuchtes Zerplatzen in drei Fetzen.
+			out = Synth.leer(0.55)
+			Synth.mische(out, _wisch(0.2, 900.0, 250.0, saat, 1.8), 0, 0.8)
+			for i in 3:
+				var fetzen := Synth.gleitton(0.12, 170.0 + 60.0 * i + 25.0 * variante, 620.0 + 90.0 * i, 26.0, 24.0)
+				Synth.rampen(fetzen, 0.003, 0.03)
+				Synth.mische(out, fetzen, _s(0.06 + 0.08 * i), 0.7)
+		"sprint":
+			out = _wisch(0.26, 700.0, 3400.0, saat, 1.6)
+		"boss_phase":
+			# Der Nebelfürst bäumt sich auf: reibende Halbtöne, Pauken, ein fallender Sog.
+			out = Synth.leer(2.6)
+			Synth.mische(out, _horn(73.4, 1.6), 0, 1.0)
+			Synth.mische(out, _horn(77.8, 1.6), _s(0.05), 0.7)
+			Synth.mische(out, _horn(146.8, 0.4), _s(0.5), 0.6)
+			Synth.mische(out, _horn(155.6, 0.9), _s(0.95), 0.7)
+			Synth.mische(out, Synth.schlag("pauke"), 0, 1.0)
+			Synth.mische(out, Synth.schlag("pauke"), _s(0.5), 0.8)
+			Synth.mische(out, Synth.schlag("pauke"), _s(0.95), 1.0)
+			Synth.mische(out, _wisch(1.6, 3000.0, 150.0, saat, 0.7), _s(0.3), 0.5)
+		"boss_ruft":
+			out = Synth.leer(1.4)
+			Synth.mische(out, _schwellen(0.5, saat), 0, 0.5)
+			Synth.mische(out, _horn(98.0, 0.5), _s(0.2), 0.6)
+			for i in 3:
+				Synth.mische(out, Synth.glocke([311.1, 293.7, 233.1][i], 0.8, 0.6), _s(0.45 + 0.14 * i), 0.45)
+		"nebelhauch":
+			out = Synth.leer(2.0)
+			Synth.mische(out, _wisch(1.9, 1500.0, 260.0, saat, 1.1), 0, 1.0)
+			Synth.mische(out, _wisch(1.5, 3200.0, 700.0, saat + 1, 0.8), _s(0.15), 0.45)
+			var tief := Synth.gleitton(1.6, 130.0, 58.0, 1.6, 1.6)
+			Synth.huelle(tief, 0.4, 0.9, 0.7)
+			Synth.mische(out, tief, _s(0.1), 0.45)
+		"quelle_heil":
+			out = Synth.leer(1.6)
+			for i in 5:
+				Synth.mische(out, _tropfen(620.0 + 190.0 * i), _s(0.07 * i), 0.45)
+			for f: float in [587.3, 880.0, 1480.0]:
+				Synth.mische(out, Synth.glocke(f, 1.1, 0.9), _s(0.34), 0.4)
+		"ui_tau":
+			out = Synth.leer(0.22)
+			Synth.mische(out, _tropfen(1350.0 + 180.0 * variante), 0, 0.8)
+			Synth.mische(out, Synth.glocke(2700.0 + 360.0 * variante, 0.18, 0.15), _s(0.02), 0.25)
 		_:
 			push_error("Unbekannter Klang: " + name)
 			out = Synth.leer(0.05)
@@ -273,4 +417,117 @@ static func _schwellen(sekunden: float, saat: int) -> PackedFloat32Array:
 	for i in n:
 		var e := pow(float(i) / float(spitze), 2.2) if i < spitze else 1.0 - float(i - spitze) / float(n - spitze)
 		out[i] *= e
+	return out
+
+
+static func _wurzeln(gross: bool, saat: int) -> PackedFloat32Array:
+	var out := Synth.leer(2.2 if gross else 1.2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = saat
+	# Knarrendes Holz, das sich immer schneller windet.
+	var t := 0.0
+	var abstand := 0.13
+	for i in (18 if gross else 9):
+		Synth.mische(out, Synth.holz(rng.randf_range(110.0, 250.0), 0.2, 0.9), _s(t), rng.randf_range(0.4, 0.9))
+		t += abstand
+		abstand *= 0.88
+	Synth.mische(out, _rascheln(1.6 if gross else 0.9, saat + 1), _s(0.1), 0.8)
+	Synth.mische(out, Synth.gleitton(0.5, 120.0, 55.0, 6.0, 5.0), _s(0.3), 0.8)
+	if gross:
+		Synth.mische(out, Synth.schlag("pauke"), _s(t), 1.0)
+		Synth.mische(out, _rascheln(0.7, saat + 2), _s(t), 1.0)
+		Synth.mische(out, Synth.holz(98.0, 0.7, 1.0), _s(t), 1.0)
+	return out
+
+
+static func _flut(gross: bool, saat: int) -> PackedFloat32Array:
+	var lang := 2.1 if gross else 1.3
+	var out := Synth.leer(lang)
+	Synth.mische(out, _wisch(lang * 0.55, 250.0, 2200.0, saat, 0.8), 0, 0.8)
+	Synth.mische(out, _wisch(lang * 0.6, 2000.0, 280.0, saat + 1, 0.7), _s(lang * 0.38), 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = saat
+	for i in (26 if gross else 12):
+		Synth.mische(out, _tropfen(rng.randf_range(350.0, 1300.0)), _s(lang * 0.2 + rng.randf() * lang * 0.65), rng.randf_range(0.15, 0.45))
+	if gross:
+		var grollen := _donner(1.6, saat + 2)
+		Synth.mische(out, grollen, _s(0.3), 0.6)
+		Synth.mische(out, Synth.glocke(880.0, 1.0, 0.8), _s(0.8), 0.3)
+	return out
+
+
+static func _beben(gross: bool, saat: int) -> PackedFloat32Array:
+	var lang := 2.3 if gross else 1.4
+	var out := Synth.leer(lang)
+	Synth.mische(out, _donner(lang - 0.1, saat), 0, 0.9)
+	for i in (5 if gross else 3):
+		var stoss := Synth.gleitton(0.4, 120.0, 42.0, 14.0, 9.0)
+		Synth.mische(out, stoss, _s(0.22 * i), 1.0 - 0.1 * i)
+		Synth.mische(out, _knistern(0.3, saat + i, 30, 900.0), _s(0.22 * i + 0.02), 0.8)
+	if gross:
+		Synth.mische(out, Synth.schlag("pauke"), 0, 1.0)
+		Synth.mische(out, _knistern(1.4, saat + 9, 160, 1600.0), _s(0.6), 1.2)
+	return out
+
+
+## Tiefes Rollen mit unruhiger Lautstärke (Donner, Geröll, Wassermassen).
+static func _donner(sekunden: float, saat: int) -> PackedFloat32Array:
+	var out := Synth.rauschen(sekunden, saat)
+	Synth.filter(out, "tief", 190.0, 0.9)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = saat + 1
+	var ziel := 1.0
+	var laut := 0.0
+	var n := out.size()
+	for i in n:
+		if i % 1600 == 0:
+			ziel = rng.randf_range(0.35, 1.0)
+		laut += (ziel - laut) * 0.002
+		var u := float(i) / float(n)
+		out[i] *= laut * minf(u * 14.0, 1.0) * (1.0 - u) * 4.5
+	return out
+
+
+## Fauchen einer Flamme: helles Rauschen mit Flattern.
+static func _fauchen(sekunden: float, saat: int) -> PackedFloat32Array:
+	var out := Synth.rauschen(sekunden, saat)
+	Synth.filter(out, "band", 700.0, 0.6)
+	for i in out.size():
+		var t := float(i) / Synth.RATE
+		out[i] *= 1.0 + 0.45 * sin(TAU * 23.0 * t) * sin(TAU * 7.0 * t)
+	Synth.huelle(out, sekunden * 0.25, sekunden * 0.45, sekunden * 0.55)
+	return out
+
+
+## Heulruf: ein Ton, der hochzieht, steht und abfällt, mit Vibrato.
+static func _heulen(sekunden: float, von: float, hoch: float) -> PackedFloat32Array:
+	var out := Synth.leer(sekunden)
+	var phase := 0.0
+	for i in out.size():
+		var u := float(i) / float(out.size())
+		var f := lerpf(von, hoch, smoothstep(0.0, 0.3, u)) if u < 0.65 else lerpf(hoch, von * 1.15, (u - 0.65) / 0.35)
+		phase += f * (1.0 + 0.012 * sin(TAU * 6.0 * u * sekunden)) / Synth.RATE
+		var w := TAU * phase
+		out[i] = (sin(w) + 0.4 * sin(2.0 * w) + 0.18 * sin(3.0 * w)) * minf(u * 9.0, 1.0) * minf((1.0 - u) * 4.0, 1.0)
+	Synth.filter(out, "tief", 2600.0)
+	return out
+
+
+static func _horn(freq: float, dauer: float) -> PackedFloat32Array:
+	var out := Synth.streicher(freq, dauer, 0.45, 0.05, 0.18)
+	for i in out.size():
+		var t := float(i) / Synth.RATE
+		var e := minf(t / 0.05, 1.0) * clampf((dauer + 0.18 - t) / 0.18, 0.0, 1.0)
+		out[i] += (sin(TAU * freq * t) * 0.3 + sin(TAU * freq * 2.0 * t) * 0.22 + sin(TAU * freq * 3.0 * t) * 0.1) * e
+	return out
+
+
+## Scharfer Knall eines Blitzes.
+static func _blitz(saat: int) -> PackedFloat32Array:
+	var out := Synth.rauschen(0.16, saat)
+	Synth.filter(out, "hoch", 1800.0)
+	for i in out.size():
+		var t := float(i) / Synth.RATE
+		out[i] *= exp(-t * 45.0) * 1.4
+	Synth.rampen(out, 0.0005, 0.02)
 	return out

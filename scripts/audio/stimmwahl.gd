@@ -7,7 +7,8 @@ const STIMMEN := 20
 ## Höchstens so viele Stimmen für Angriff, Einschlag und Gegnertod zusammen.
 const KAMPF_MAX := 11
 
-const VOGEL := 0
+## Beiläufiges (Tau, Heilung, Sprint): einzeln und selten.
+const LEISE := 0
 const KAMPF := 1
 const TOD := 2
 const MONSTER := 3
@@ -16,7 +17,7 @@ const OBERFLAECHE := 5
 
 ## Wichtigkeit -> [gleichzeitig je Name, Mindestabstand in Sekunden je Name]
 const GRENZEN := {
-	VOGEL: [1, 0.5],
+	LEISE: [1, 0.28],
 	KAMPF: [2, 0.075],
 	TOD: [3, 0.06],
 	MONSTER: [2, 0.08],

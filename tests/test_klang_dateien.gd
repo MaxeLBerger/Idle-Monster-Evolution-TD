@@ -10,7 +10,7 @@ const Stuecke := preload("res://tools/audio/stuecke.gd")
 const LAENGEN := {
 	"lager": [40.0, 70.0], "kampf_grund": [30.0, 40.0], "kampf_puls": [30.0, 40.0], "kampf_weise": [30.0, 40.0],
 	"kampf_sturm": [30.0, 40.0], "boss": [30.0, 40.0], "welle": [1.5, 3.5], "sieg": [4.0, 8.0],
-	"niederlage": [4.0, 8.0], "boss_ruf": [2.0, 4.5], "wasser": [10.0, 20.0], "wind": [15.0, 30.0],
+	"niederlage": [4.0, 8.0], "boss_ruf": [2.0, 4.5], "kampagne": [6.0, 11.0], "wasser": [10.0, 20.0], "wind": [15.0, 30.0],
 }
 
 
@@ -50,7 +50,7 @@ func test_musik_hat_laenge_pegel_und_luft_nach_oben() -> void:
 		var spitze := _spitze(_dekodiere(strom, laenge))
 		ok(spitze > 0.05, "%s: stumm (%.3f)" % [name, spitze])
 		ok(spitze < 0.92, "%s: übersteuert fast (%.3f)" % [name, spitze])
-		var soll := name not in ["welle", "sieg", "niederlage", "boss_ruf"]
+		var soll := name not in ["welle", "sieg", "niederlage", "boss_ruf", "kampagne"]
 		eq(strom.loop_mode == AudioStreamWAV.LOOP_FORWARD, soll, name + " Schleife")
 
 
@@ -107,6 +107,8 @@ func test_jede_monsterlinie_hat_eigene_klaenge() -> void:
 	for id: String in MonsterCatalog.ALL:
 		ok(not bank.effekt("angriff_" + id).is_empty(), id + " ohne Angriffsklang")
 		ok(not bank.effekt("einschlag_" + id).is_empty(), id + " ohne Einschlagklang")
+		ok(not bank.effekt("faehigkeit_" + id).is_empty(), id + " ohne Fähigkeitsklang")
+		ok(not bank.effekt("faehigkeit_%s_gross" % id).is_empty(), id + " ohne großen Fähigkeitsklang")
 
 
 func test_rechnen_ist_wiederholbar() -> void:
