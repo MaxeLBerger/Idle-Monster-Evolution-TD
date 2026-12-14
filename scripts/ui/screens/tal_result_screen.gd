@@ -60,17 +60,14 @@ func _init(p_result: Dictionary) -> void:
 		row.add_child(TalUi.label("Neue beste Welle: %d" % int(result["best_wave"]), "Titel", TalTheme.SCHRIFT_KNOPF))
 		row.add_child(TalUi.icon("star", 36))
 		list.add_child(ribbon)
-	if int(result.get("rank_up", 0)) > 0:
-		list.add_child(TalUi.centered("Rang %d erreicht!" % int(result["rank_up"]), "Tinte", TalTheme.SCHRIFT_KNOPF))
-
 	var gains := TalUi.hbox(14)
 	gains.alignment = BoxContainer.ALIGNMENT_CENTER
 	list.add_child(gains)
-	for entry: Array in [["gold", "gold", "Gold"], ["essence", "essence", "Essenz"], ["crystals", "crystal", "Kristalle"], ["shards", "star", "Splitter"]]:
-		if entry[0] == "shards" and int(result.get("shards", 0)) <= 0:
+	for entry: Array in [["gold", "gold", "Gold"], ["essence", "essence", "Essenz"], ["crystals", "crystal", "Kristalle"], ["shards", "star", "Splitter"], ["xp", "quest", "Erfahrung"]]:
+		if (entry[0] == "shards" or entry[0] == "xp") and int(result.get(entry[0], 0)) <= 0:
 			continue
 		var tile := TalUi.panel("Plakette")
-		tile.custom_minimum_size.x = 150
+		tile.custom_minimum_size.x = 138
 		var inner := TalUi.vbox(2)
 		tile.add_child(inner)
 		inner.add_child(TalUi.icon(entry[1], 62))
@@ -81,6 +78,19 @@ func _init(p_result: Dictionary) -> void:
 		rewards[entry[0]] = value
 	var stats := "%s Nebelwesen vertrieben  ·  Quelle %d von %d" % [TalFormat.number(int(result.get("kills", 0))), int(result.get("lives", 0)), BattleSim.START_LIVES]
 	list.add_child(TalUi.centered(stats, "TinteLeise", TalTheme.SCHRIFT_TEXT))
+	_add_rank(list)
+	var news: Array[String] = []
+	if int(result.get("rank_up", 0)) > 0:
+		news.append("Rang %d erreicht!" % int(result["rank_up"]))
+	for name: String in result.get("unlocked", []):
+		news.append("Neu: " + name)
+	for name: String in result.get("new_maps", []):
+		news.append("Neue Karte: " + name)
+	if not news.is_empty():
+		var banner := TalUi.paragraph("  ·  ".join(news), 600, "Tinte", TalTheme.SCHRIFT_KNOPF)
+		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		banner.add_theme_color_override("font_color", TalTheme.GRUEN_TINTE)
+		list.add_child(banner)
 
 	var buttons := TalUi.hbox(20)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -97,6 +107,23 @@ func _init(p_result: Dictionary) -> void:
 		close()
 		continue_pressed.emit())
 	buttons.add_child(continue_button)
+
+
+## Rangbalken, sofern der Hub den Stand mitgegeben hat.
+func _add_rank(list: VBoxContainer) -> void:
+	var rank: Dictionary = result.get("rank", {})
+	if rank.is_empty():
+		return
+	var row := TalUi.hbox(12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(TalUi.label("Rang %d" % int(rank["level"]), "Tinte", TalTheme.SCHRIFT_TEXT))
+	var bar := TalBar.new(20, 280)
+	bar.set_colors(Color("8d8fd6"))
+	bar.value = float(rank["ratio"])
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	row.add_child(TalUi.label("höchster Rang" if rank["max"] else "%d / %d" % [int(rank["xp"]), int(rank["need"])], "TinteLeise", TalTheme.SCHRIFT_KLEIN))
+	list.add_child(row)
 
 
 func _ready() -> void:

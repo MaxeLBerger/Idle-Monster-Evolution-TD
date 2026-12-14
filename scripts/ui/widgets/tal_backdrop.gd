@@ -27,6 +27,10 @@ func _init() -> void:
 		_viewport.scaling_3d_scale = 0.75
 		_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	add_child(_viewport)
+	var settings := GameSettings.load_from(TalSettings.shared_path())
+	ValleyView.calm_motion = TalSettings.calm()
+	ValleyView.low_detail = settings.effective_quality(OS.has_feature("mobile")) != "hoch"
+	UnitFigure.calm_motion = TalSettings.calm()
 	var valley := ValleyView.new()
 	_viewport.add_child(valley)
 	valley.build(MapData.new())
@@ -77,8 +81,8 @@ func head_point(id: String) -> Vector2:
 	var figure: UnitFigure = figures.get(id)
 	if figure == null or not camera.is_inside_tree():
 		return Vector2.INF
-	var box := TalPortrait.bounds_of(figure)
-	return camera.unproject_position(figure.position + Vector3(0, box.end.y + 0.18, 0))
+	# Die Höhe der Figur, nicht ihre Hüllbox: Balken und Ringe liegen weit darüber hinaus.
+	return camera.unproject_position(figure.position + Vector3(0, figure.height + 0.05, 0))
 
 
 func _process(delta: float) -> void:

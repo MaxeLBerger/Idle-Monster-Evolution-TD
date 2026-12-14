@@ -15,6 +15,8 @@ var _portrait: TalPortrait
 var _price: Label
 var _dew: TextureRect
 var _mark: TextureRect
+var _advantage: TextureRect
+var _ready_mark: TextureRect
 
 
 func _init(p_id: String, p_stage: int, hotkey: int) -> void:
@@ -71,6 +73,29 @@ func _init(p_id: String, p_stage: int, hotkey: int) -> void:
 	_mark.size = Vector2(44, 44)
 	_mark.visible = false
 	add_child(_mark)
+
+	_advantage = TalUi.icon("arrow_up", 34)
+	_advantage.position = Vector2(SIZE.x - 38, 30)
+	_advantage.size = Vector2(34, 34)
+	_advantage.visible = false
+	add_child(_advantage)
+
+	_ready_mark = TalUi.icon("aura", 52)
+	_ready_mark.position = Vector2((SIZE.x - 52) * 0.5, -34)
+	_ready_mark.size = Vector2(52, 52)
+	_ready_mark.visible = false
+	add_child(_ready_mark)
+
+
+## 1: Element trifft die nächste Welle hart, -1: die meisten halten dagegen, 0: nichts Besonderes.
+func set_advantage(value: int) -> void:
+	_advantage.visible = value != 0
+	if value != 0:
+		_advantage.texture = TalUi.icon_texture("arrow_up" if value > 0 else "shield")
+
+
+func set_ready(on: bool) -> void:
+	_ready_mark.visible = on
 
 
 func update_state(tau: int, is_placed: bool, is_selected: bool) -> void:

@@ -14,7 +14,12 @@ var show_title: bool = true
 var lager: TalLager
 var title: TalTitle
 var backdrop: TalBackdrop
+var guide: TalGuide
 
+var _notice: PanelContainer
+var _notice_label: Label
+var _known_rank: int = 0
+var _guide_tick: float = 0.0
 var _root: Control
 var _screens: Control
 var _fade: ColorRect
@@ -37,8 +42,12 @@ func open(p_profile: Profile, message: String = "") -> void:
 	backdrop.set_team(profile)
 	lager.refresh(profile, false)
 	lager.show_message("")
+	_restore_map()
+	_known_rank = AccountLevel.level(profile)
+	_notice.visible = false
 	var result := TalSession.take_result()
 	if not result.is_empty():
+		result["rank"] = AccountLevel.progress(profile)
 		show_result(result)
 	elif show_title:
 		_show_title()
@@ -47,6 +56,7 @@ func open(p_profile: Profile, message: String = "") -> void:
 		_focus_battle()
 	show_title = false
 	_fade_from_dark()
+	refresh_guide()
 
 
 ## Öffnet einen der fünf Hauptwege.
@@ -84,6 +94,39 @@ func open_monsters(id: String) -> TalMonsterScreen:
 	return screen
 
 
+func open_quests() -> TalQuestScreen:
+	if title != null or _leaving or _screens.get_child_count() > 0:
+		return null
+	if not AccountLevel.is_unlocked(profile, "aufgaben"):
+		lager.show_message("Aufgaben gibt es ab Rang %d." % AccountLevel.required_level("aufgaben"))
+		return null
+	var screen := TalQuestScreen.new(profile)
+	screen.changed.connect(_changed)
+	_push(screen)
+	if TutorialGuide.notify(profile, "quests_opened"):
+		_changed()
+	return screen
+
+
+func open_maps() -> TalMapScreen:
+	if title != null or _leaving or _screens.get_child_count() > 0:
+		return null
+	var screen := TalMapScreen.new(profile, selected_map)
+	screen.chosen.connect(select_map)
+	_push(screen)
+	return screen
+
+
+## Karte für den nächsten Kampf; gesperrte werden abgelehnt.
+func select_map(id: String) -> bool:
+	if not MapData.is_unlocked(id, profile.best_wave):
+		return false
+	selected_map = id
+	TalSettings.set_value("karte", id)
+	lager.show_map(id)
+	return true
+
+
 func open_settings() -> TalSettingsScreen:
 	var screen := TalSettingsScreen.new()
 	_push(screen)
@@ -119,6 +162,7 @@ func start_battle() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	guide.show_step({})
 	if not is_inside_tree():
 		battle_requested.emit()
 		return
@@ -147,12 +191,15 @@ func _build() -> void:
 		if _screens.get_child_count() == 0:
 			open_monsters(id))
 	lager.settings_pressed.connect(func() -> void: open_settings())
+	lager.quests_pressed.connect(func() -> void: open_quests())
+	lager.map_pressed.connect(func() -> void: open_maps())
 	_root.add_child(lager)
 	_screens = Control.new()
 	_screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	TalUi.full(_screens)
 	_screens.child_exiting_tree.connect(func(_child: Node) -> void: _on_screen_closed.call_deferred())
 	_root.add_child(_screens)
+	_build_overlays()
 	_fade = ColorRect.new()
 	_fade.color = Color(0.06, 0.035, 0.02, 0.0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -217,6 +264,97 @@ func _focus_battle() -> void:
 
 func _changed() -> void:
 	profile_changed.emit()
+	_announce_rank()
+	refresh_guide()
+
+
+## Über allen Fenstern: Meldung beim Rangaufstieg und die Führung.
+func _build_overlays() -> void:
+	var top := TalUi.vbox(0)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_top = 112
+	_root.add_child(top)
+	_notice = TalUi.panel("Pergament")
+	_notice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice.visible = false
+	_notice_label = TalUi.label("", "Tinte", TalTheme.SCHRIFT_KNOPF)
+	_notice.add_child(_notice_label)
+	top.add_child(_notice)
+	guide = TalGuide.new()
+	guide.confirmed.connect(func() -> void:
+		TutorialGuide.notify(profile, "weiter")
+		_changed())
+	guide.skipped.connect(func() -> void:
+		TutorialGuide.skip(profile)
+		_changed())
+	_root.add_child(guide)
+
+
+func _announce_rank() -> void:
+	var rank := AccountLevel.level(profile)
+	if rank <= _known_rank:
+		return
+	var news := TalInfo.unlocked_between(_known_rank, rank)
+	_known_rank = rank
+	_notice_label.text = "Rang %d erreicht!" % rank + ("" if news.is_empty() else " Neu: " + ", ".join(news))
+	_notice.visible = true
+	_notice.modulate.a = 1.0
+	lager.refresh(profile, true)
+	if not is_inside_tree():
+		return
+	TalUi.appear(_notice)
+	var tween := _notice.create_tween()
+	tween.tween_interval(4.0)
+	tween.tween_property(_notice, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(_notice.hide)
+
+
+## Der fällige Schritt der Führung, passend zum offenen Fenster.
+func refresh_guide() -> void:
+	if guide == null or profile == null:
+		return
+	var screen := current_screen()
+	if not visible or title != null or _leaving:
+		guide.show_step({})
+		return
+	var step := TutorialGuide.current(profile, "lager")
+	var focus := String(step.get("focus", ""))
+	var target: Control = null
+	if screen == null:
+		match focus:
+			"knopf_kampf":
+				target = lager.buttons["kampf"]
+			"knopf_level":
+				target = lager.buttons["monster"]
+			"knopf_beschwoeren":
+				target = lager.buttons["beschwoeren"]
+			"knopf_aufgaben":
+				target = lager.quest_button
+	elif screen is TalMonsterScreen and focus == "knopf_level":
+		target = (screen as TalMonsterScreen).level_button
+	elif screen is TalSummonScreen and focus == "knopf_beschwoeren" and (screen as TalSummonScreen).last_result.is_empty():
+		target = (screen as TalSummonScreen).summon_button
+	else:
+		step = {}
+	var fresh := guide.step_id != String(step.get("id", ""))
+	guide.show_step(step, target)
+	if fresh and guide.next_button.visible:
+		TalUi.focus(guide.next_button)
+
+
+## Die zuletzt gewählte Karte, sofern sie in diesem Stand offen ist.
+func _restore_map() -> void:
+	var wanted := String(TalSettings.get_value("karte"))
+	selected_map = wanted if MapData.is_unlocked(wanted, profile.best_wave) else MapData.DEFAULT_ID
+	lager.show_map(selected_map)
+
+
+func _process(delta: float) -> void:
+	_guide_tick -= delta
+	if _guide_tick <= 0.0:
+		_guide_tick = 0.2
+		refresh_guide()
 
 
 func _fade_from_dark() -> void:

@@ -4,6 +4,10 @@ extends TalScreen
 
 var sliders: Dictionary = {}
 var toggles: Dictionary = {}
+## Grafikstufe -> Knopf.
+var quality_buttons: Dictionary = {}
+
+const QUALITY_TITLES: Dictionary = {"auto": "Auto", "niedrig": "Niedrig", "mittel": "Mittel", "hoch": "Hoch"}
 
 
 func _init() -> void:
@@ -13,20 +17,48 @@ func _init() -> void:
 	body.add_child(center)
 	var sheet := TalUi.panel()
 	center.add_child(sheet)
-	var column := TalUi.vbox(12)
-	column.custom_minimum_size.x = 720
-	sheet.add_child(column)
+	var columns := TalUi.hbox(36)
+	sheet.add_child(columns)
+	var sound := TalUi.vbox(12)
+	sound.custom_minimum_size.x = 680
+	columns.add_child(sound)
 	for entry: Array in [["gesamt", "Gesamt"], ["musik", "Musik"], ["effekte", "Effekte"]]:
-		column.add_child(_slider_row(entry[0], entry[1]))
-	column.add_child(_toggle("ruhig", "Ruhige Bewegung", "Dämpft Wackeln, Blitzen und Schweben."))
-	column.add_child(_toggle("auto_wellen", "Wellen von selbst starten", "Die nächste Welle beginnt nach kurzer Pause."))
+		sound.add_child(_slider_row(entry[0], entry[1]))
+	sound.add_child(_quality_row())
+	var game := TalUi.vbox(12)
+	game.custom_minimum_size.x = 480
+	columns.add_child(game)
+	game.add_child(_toggle("ruhig", "Ruhige Bewegung", "Dämpft Wackeln, Blitzen und Schweben."))
+	game.add_child(_toggle("auto_wellen", "Wellen von selbst starten", "Die nächste Welle beginnt nach kurzer Pause."))
 	if not OS.has_feature("mobile"):
-		column.add_child(_toggle("vollbild", "Vollbild", ""))
+		game.add_child(_toggle("vollbild", "Vollbild", ""))
 
 
 func _ready() -> void:
 	super()
 	TalUi.focus(sliders["gesamt"])
+
+
+func set_quality(id: String) -> void:
+	TalSettings.set_value("qualitaet", id)
+	for key: String in quality_buttons:
+		(quality_buttons[key] as Button).theme_type_variation = "GoldKnopf" if key == id else ""
+
+
+func _quality_row() -> Control:
+	var column := TalUi.vbox(6)
+	column.add_child(TalUi.label("Grafik (gilt ab dem nächsten Kampf)", "Zahl", TalTheme.SCHRIFT_TEXT))
+	var row := TalUi.hbox(8)
+	column.add_child(row)
+	for id: String in GameSettings.QUALITIES:
+		var button := TalUi.button(String(QUALITY_TITLES[id]), "", "", Vector2(0, TalTheme.ZIEL))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(func() -> void: set_quality(id))
+		quality_buttons[id] = button
+		row.add_child(button)
+	var current := String(TalSettings.get_value("qualitaet"))
+	(quality_buttons.get(current, quality_buttons["auto"]) as Button).theme_type_variation = "GoldKnopf"
+	return column
 
 
 func _slider_row(key: String, caption: String) -> Control:

@@ -156,7 +156,7 @@ static func snapshot(p: Profile) -> Dictionary:
 	var rank := TalMeta.rank(p)
 	return {
 		"gold": p.gold, "essence": p.essence, "crystals": p.crystals, "best_wave": p.best_wave,
-		"shards": shards, "rank": int(rank.get("level", 0)),
+		"shards": shards, "rank": int(rank.get("level", 0)), "xp": p.account_xp,
 	}
 
 
@@ -165,6 +165,9 @@ static func battle_result(before: Dictionary, p: Profile, sim: BattleSim) -> Dic
 	var now := snapshot(p)
 	return {
 		"shards": int(now["shards"]) - int(before.get("shards", now["shards"])),
+		"xp": p.account_xp - int(before.get("xp", p.account_xp)),
+		"unlocked": unlocked_between(int(before.get("rank", now["rank"])), int(now["rank"])),
+		"new_maps": maps_between(int(before.get("best_wave", p.best_wave)), p.best_wave),
 		"rank_up": int(now["rank"]) if int(now["rank"]) > int(before.get("rank", now["rank"])) else 0,
 		"gold": p.gold - int(before.get("gold", p.gold)),
 		"essence": p.essence - int(before.get("essence", p.essence)),
@@ -176,3 +179,85 @@ static func battle_result(before: Dictionary, p: Profile, sim: BattleSim) -> Dic
 		"lives": sim.lives,
 		"lost": sim.lost,
 	}
+
+
+static func element_list(elements: Array) -> String:
+	var names: Array[String] = []
+	for element: String in elements:
+		names.append(element_name(element))
+	return ", ".join(names)
+
+
+static func modifier_names(ids: Array) -> String:
+	var names: Array[String] = []
+	for id: String in ids:
+		names.append(String(ModifierCatalog.ALL[id]["name"]))
+	return " · ".join(names)
+
+
+static func trait_names(enemy_id: String) -> String:
+	var names: Array[String] = []
+	for key: String in EnemyCatalog.ALL[enemy_id].get("traits", []):
+		names.append(String(EnemyCatalog.TRAIT_NAMES.get(key, key)))
+	return ", ".join(names)
+
+
+## Wie ein Element gegen eine Welle steht (Einträge aus BattleSim.preview_wave):
+## 1 wenn jemand anfällig ist, -1 wenn die Mehrheit standhält, sonst 0.
+static func advantage(element: String, preview: Array) -> int:
+	var total := 0
+	var resisting := 0
+	for entry: Dictionary in preview:
+		if (entry["weak"] as Array).has(element):
+			return 1
+		total += int(entry["count"])
+		if (entry["resist"] as Array).has(element):
+			resisting += int(entry["count"])
+	return -1 if resisting * 2 > total else 0
+
+
+## {"name", "desc", "from"}: die Fähigkeit dieser Stufe oder die erste, die noch kommt.
+static func ability_info(id: String, stage: int) -> Dictionary:
+	var from := maxi(stage, 2)
+	var ability := AbilityCatalog.for_monster(id, from)
+	if ability.is_empty():
+		return {}
+	var def: Dictionary = AbilityCatalog.ALL[ability]
+	return {"name": def["name"], "desc": def["desc"], "from": from if stage < 2 else 0}
+
+
+## Namen dessen, was beim Aufstieg von Rang before auf after dazukam.
+static func unlocked_between(before: int, after: int) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in AccountLevel.UNLOCKS:
+		var need := AccountLevel.required_level(id)
+		if need > before and need <= after:
+			out.append(AccountLevel.unlock_name(id))
+	return out
+
+
+## Namen der Karten, die die neue beste Welle freischaltet.
+static func maps_between(before: int, after: int) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in MapData.ids():
+		var need := int(MapData.MAPS[id]["unlock_wave"])
+		if need > before and need <= after:
+			out.append(String(MapData.MAPS[id]["name"]))
+	return out
+
+
+## Wie viele Belohnungen bei Aufgaben und Erfolgen warten; Gesperrtes zählt nicht.
+static func quest_badge(p: Profile, now: int) -> int:
+	if not AccountLevel.is_unlocked(p, "aufgaben"):
+		return 0
+	var day := Quests.daily(p, now)
+	var waiting := 1 if day["bonus"]["done"] and not day["bonus"]["claimed"] else 0
+	for quest: Dictionary in day["quests"]:
+		if quest["done"] and not quest["claimed"]:
+			waiting += 1
+	for quest: Dictionary in Quests.ongoing(p):
+		if quest["done"]:
+			waiting += 1
+	if AccountLevel.is_unlocked(p, "erfolge"):
+		waiting += Achievements.claimable_count(p)
+	return waiting

@@ -5,12 +5,13 @@ extends RefCounted
 
 const DEFAULTS: Dictionary = {
 	"gesamt": 1.0, "musik": 0.8, "effekte": 1.0, "ruhig": false, "auto_wellen": false, "vollbild": false,
+	"qualitaet": "auto", "karte": "",
 }
 ## Name im Audio-Mischer je Regler; fehlt der Bus, bleibt der Wert nur gespeichert.
 const BUSES: Dictionary = {"gesamt": "Master", "musik": "Musik", "effekte": "Effekte"}
 
 ## Diese Werte gehören den Meta-Regeln (GameSettings), sobald es sie gibt: eine Wahrheit für alle.
-const SHARED: Dictionary = {"gesamt": "volume_master", "musik": "volume_music", "effekte": "volume_sfx", "ruhig": "calm_motion"}
+const SHARED: Dictionary = {"gesamt": "volume_master", "musik": "volume_music", "effekte": "volume_sfx", "ruhig": "calm_motion", "qualitaet": "quality"}
 
 static var path: String = "user://einstellungen.cfg"
 static var _values: Dictionary = {}

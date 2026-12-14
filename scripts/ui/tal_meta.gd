@@ -58,17 +58,13 @@ static func can_level(p: Profile, id: String) -> bool:
 ## Bedingungen der nächsten Verwandlung als [{"icon", "label", "have", "need"}], leer wenn fertig.
 static func evolve_needs(p: Profile, id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var m: Dictionary = p.monsters.get(id, {})
-	if m.is_empty() or int(m["stage"]) >= MonsterCatalog.MAX_STAGE:
+	# Die Preise kommen aus den Regeln: die Essenz steigt mit jeder Verwandlung im Stand.
+	var needs := Progression.evolve_requirements(p, id)
+	if needs.is_empty():
 		return out
-	var i := int(m["stage"]) - 1
-	var level_need: int = Progression.EVOLVE_LEVEL[i]
-	var essence_need: int = Progression.EVOLVE_ESSENCE[i]
-	out.append({"icon": "arrow_up", "label": "Level", "have": int(m["level"]), "need": level_need})
-	out.append({"icon": "essence", "label": "Essenz", "have": p.essence, "need": essence_need})
-	var shards: Array = constant("progression", "EVOLVE_SHARDS", [])
-	if i < shards.size():
-		out.append({"icon": "star", "label": "Splitter", "have": int(m["shards"]), "need": int(shards[i])})
+	for entry: Array in [["level", "arrow_up", "Level"], ["essence", "essence", "Essenz"], ["shards", "star", "Splitter"]]:
+		var need: Dictionary = needs[entry[0]]
+		out.append({"icon": entry[1], "label": entry[2], "have": int(need["have"]), "need": int(need["need"])})
 	return out
 
 
