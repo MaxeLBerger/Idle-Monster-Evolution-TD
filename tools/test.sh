@@ -38,6 +38,7 @@ LOG="$WORK/lauf.log"
 RC=0
 PASSED=0
 FAILED=0
+WARNINGS=0
 START=$SECONDS
 
 # step NAME ZEITLIMIT ERGEBNIS_PFLICHT STRENG ARBEITSORDNER GODOT-ARGUMENTE...
@@ -53,7 +54,8 @@ step() {
 	local pattern='SCRIPT ERROR|Parse Error'
 	[ "$strict" = 1 ] && pattern="$pattern|ERROR:"
 	[ "$need_summary" = 1 ] && grep -aE '^(  FEHL |SUMMARY )' "$LOG"
-	grep -aE '^(ERROR|WARNING):' "$LOG" | head -n5 | sed 's/^/  Hinweis: /'
+	WARNINGS=$((WARNINGS + $(grep -acE '^(ERROR|WARNING):|[Ll]eaked' "$LOG")))
+	grep -aE '^(ERROR|WARNING):|[Ll]eaked' "$LOG" | head -n5 | sed 's/^/  Hinweis: /'
 
 	local sum errors
 	sum="$(grep -aE 'SUMMARY .*passed=[0-9]+ failed=[0-9]+' "$LOG" | tail -n1)"
@@ -104,5 +106,5 @@ step unit 300 1 0 "$ROOT" --path "$ROOT" --script res://tests/run_tests.gd
 step autotest 180 1 0 "$ROOT" --path "$ROOT" --fixed-fps 60 -- --autotest
 [ "$EXPORT" = 1 ] && [ "$RC" -eq 0 ] && export_smoke
 
-echo "SUMMARY suite=test.sh passed=$PASSED failed=$FAILED duration_s=$((SECONDS - START)) exit=$RC"
+echo "SUMMARY suite=test.sh passed=$PASSED failed=$FAILED warnings=$WARNINGS duration_s=$((SECONDS - START)) exit=$RC"
 exit "$RC"

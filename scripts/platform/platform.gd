@@ -2,8 +2,8 @@ extends Node
 ## Autoload "Platform": was vom Gerät abhängt. 3D-Auflösung auf dem Handy, Zurück-Taste,
 ## Speichern beim Wegwischen der App und der Start des Leistungslaufs (--bench).
 
-## Zurück-Taste gedrückt. `confirmed` = false: erstes Mal, Oberfläche darf "Noch einmal für Zurück"
-## zeigen. true: zweites Mal innerhalb der Frist, der Kampf endet bzw. das Spiel schließt.
+## Zurück-Taste gedrückt. `confirmed` = false: die Oberfläche darf reagieren (im Lager zeigt sie
+## "Noch einmal für Zurück"). true: zweiter Druck im Lager, das Spiel schließt.
 signal back_pressed(confirmed: bool)
 
 const BENCH_SCRIPT := "res://scripts/dev/bench.gd"
@@ -32,39 +32,29 @@ func _notification(what: int) -> void:
 			back(Time.get_ticks_msec())
 
 
-## Ränder für Kerben in Oberflächen-Einheiten (x links, y oben, z rechts, w unten). Am PC null.
-func safe_margins() -> Vector4:
-	if not OS.has_feature("mobile"):
-		return Vector4.ZERO
-	return PlatformRules.safe_margins(
-		DisplayServer.get_display_safe_area(), DisplayServer.screen_get_size(),
-		get_viewport().get_visible_rect().size)
-
-
 func save_now() -> void:
 	var main := get_tree().current_scene as Main
 	if main != null and main.profile != null:
 		main.save_profile()
 
 
+## Im Kampf und in Fenstern wirkt "Zurück" wie Esc (Pause, schließen). Ganz außen schließt
+## erst der zweite Druck das Spiel.
 func back(now_ms: int) -> void:
-	var confirmed := PlatformRules.back_confirms(_last_back_ms, now_ms)
-	_last_back_ms = -1 if confirmed else now_ms
-	back_pressed.emit(confirmed)
-	if not confirmed:
-		# Fenster und Menüs dürfen wie auf Esc reagieren.
-		for pressed: bool in [true, false]:
-			var event := InputEventAction.new()
-			event.action = "ui_cancel"
-			event.pressed = pressed
-			Input.parse_input_event(event)
-		return
 	var main := get_tree().current_scene as Main
-	if main != null and main.sim != null:
-		main.end_battle()
-	else:
+	var at_root := main != null and main.sim == null and main.hub.visible and main.hub.lager.visible
+	var quits := PlatformRules.back_quits(at_root, _last_back_ms, now_ms)
+	_last_back_ms = now_ms if at_root and not quits else -1
+	back_pressed.emit(quits)
+	if quits:
 		save_now()
 		get_tree().quit()
+		return
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = "ui_cancel"
+		event.pressed = pressed
+		Input.parse_input_event(event)
 
 
 func _apply_render_scale() -> void:

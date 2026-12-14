@@ -70,7 +70,7 @@ Ziel: mindestens 30 FPS auf Mittelklasse-Geräten, auch mit 80 Gegnern. Dafür i
 
 - Mobile-Renderer, ASTC-Texturen, MSAA 2x, höchstens 60 Bilder je Sekunde.
 - 3D wird auf höchstens 900 Zeilen gerechnet, die Oberfläche bleibt in voller Auflösung.
-- Zurück-Taste: erst beim zweiten Druck innerhalb von 2 s endet der Kampf bzw. schließt das Spiel.
+- Zurück-Taste: im Kampf und in Fenstern wie Esc (Pause, schließen). Ganz außen im Lager schließt erst der zweite Druck innerhalb von 2 s das Spiel.
 - Wird die App weggewischt, speichert sie vorher den Spielstand.
 - Querformat in beide Richtungen.
 
