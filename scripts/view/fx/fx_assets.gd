@@ -12,7 +12,7 @@ static var _meshes: Dictionary = {}
 static var _materials: Dictionary = {}
 
 
-## "glow", "orb", "puff", "star", "streak", "disc", "drop", "digits", "vignette"
+## "glow", "orb", "puff", "star", "streak", "disc", "bubble", "drop", "digits", "vignette"
 static func texture(kind: String) -> Texture2D:
 	if not _textures.has(kind):
 		match kind:
@@ -53,6 +53,16 @@ static func texture(kind: String) -> Texture2D:
 				_textures[kind] = _paint(64, 64, func(u: float, v: float) -> Color:
 					var r := Vector2(u, v).length()
 					return Color(1, 1, 1, clampf((1.0 - r) * 2.2, 0.0, 1.0)))
+			"bubble":
+				# Schleier: heller Rand, fast leere Mitte, ein Glanzlicht.
+				_textures[kind] = _paint(96, 96, func(u: float, v: float) -> Color:
+					var r := Vector2(u, v).length()
+					var rim := clampf(1.0 - absf(r - 0.86) * 11.0, 0.0, 1.0)
+					var film := 0.2 * clampf(r * r, 0.0, 1.0) if r < 0.9 else 0.0
+					var shine := clampf(1.0 - Vector2(u + 0.42, v + 0.46).length() * 4.5, 0.0, 1.0)
+					var c := Color.WHITE.lerp(Color(0.72, 0.86, 1.0), 1.0 - shine)
+					c.a = clampf(maxf(rim, film) + shine * 0.9, 0.0, 1.0)
+					return c)
 			"drop":
 				_textures[kind] = _paint(48, 48, func(u: float, v: float) -> Color:
 					# Tautropfen: Kreis unten, Spitze oben, dunkle Kontur.
@@ -112,6 +122,8 @@ static func material(kind: String) -> Material:
 				_materials[kind] = _flat("orb", false, false, 2)
 			"puff":
 				_materials[kind] = _flat("puff", false, false, 0)
+			"bubble":
+				_materials[kind] = _flat("bubble", false, false, 1)
 			"band":
 				_materials[kind] = _flat("streak", false, false, 1)
 			"streak":

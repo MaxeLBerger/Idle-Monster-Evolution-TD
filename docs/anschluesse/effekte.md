@@ -1,53 +1,40 @@
 # Anschlüsse der Effekt-Session
 
-`FxView` läuft ohne jede Änderung außerhalb von `scripts/view/fx/`. Die folgenden Punkte verbinden es besser mit dem Rest. Nach Wichtigkeit sortiert.
+Stand nach Runde 2. Verbunden sind in `main.gd`: verzögerte Niederlage, `fx.tempo`, `fx.tau_target`, `fx.tau_arrived` und `fx.calm` (beim Start des Kampfs). `FxView` hört nur auf Signale von `BattleSim` und liest den Zustand, es schreibt nie in die Simulation.
 
-## 1. Niederlage sichtbar machen (`scripts/main.gd`, Integration)
-`battle_lost` ruft heute sofort `end_battle` auf, der Nebel über der Quelle ist damit nie zu sehen. Statt
+## Was `FxView` zeigt
+- Angriffe je Monsterlinie und Stufe (`fx_attacks.gd`).
+- Die zwölf Fähigkeiten aus `AbilityCatalog` (`fx_abilities.gd`). Zahlen und Tautropfen warten bis zum Einschlag, `FxAbilities.IMPACT` nennt die Sekunden je Fähigkeit.
+- Dauerhafte Zeichen aus dem Zustand (`fx_states.gd`): Aura, Verlangsamung, Wurzeln, Betäubung, Brand, Marke, Panzerbruch, Schild, Sprint, Rückstoß, Schwäche des Nebelfürsten, Benommenheit, Eile, "Fähigkeit bereit" bei Handbedienung.
+- Einmalige Ereignisse (`fx_events.gd`): Fähigkeit bereit, Schild fort und zurück, Heilung mit "+N", Teilen, Sprint, Bossphase, Gefolge, Atem, Lebenspunkt zurück, Kampagne geschafft.
+- Brandschaden nur klein in Orange, anfällige Treffer größer und heller, widerstandene kleiner und grauer, vom Schild geschluckte blassblau.
+- Verpuffen, Lebensbalken und Treffer-Blitzen der Gegner macht die Figur; hier kommen nur Bodenring und Tautropfen dazu (beim Boss das große Ende).
 
-```gdscript
-sim.battle_lost.connect(func(_wave: int) -> void: end_battle.call_deferred())
-```
+## Offen: Figuren (`scripts/view/units/unit_views.gd`)
+`_on_enemy_damaged` ruft `figure.hurt()` sofort auf, also schon beim Abschuss und bei jedem Brandtick. Passend wäre:
+- bei `e.last_kind == "brand"` kein `hurt()`,
+- bei `"treffer"` eine Wartezeit von `FxStyle.of(element).flight / tempo` (Sturm: 0),
+- bei `"faehigkeit"` eine Wartezeit von `FxAbilities.IMPACT[source.ability] / sqrt(tempo)`.
 
-besser
-
-```gdscript
-sim.battle_lost.connect(func(_wave: int) -> void:
-	var lost_sim := sim
-	get_tree().create_timer(2.4).timeout.connect(func() -> void:
-		if sim == lost_sim:
-			end_battle()))
-```
-
-## 2. Tempo durchreichen (`scripts/main.gd`)
-Damit Geschosse bei 2x und 4x entsprechend schneller fliegen:
-
-```gdscript
-hud.speed_changed.connect(func(factor: float) -> void:
-	speed = factor
-	fx.tempo = factor)
-```
-
-## 3. Tau-Anzeige als Ziel der Tropfen (Oberfläche und Integration)
-Standardziel ist `Vector2(350, 52)` (die Tau-Zahl der heutigen Platzhalter-Anzeige). Wunsch an `Hud`: `func tau_anchor() -> Vector2` (Mitte des Tau-Symbols in Bildschirmkoordinaten) und eine Methode zum kurzen Aufhüpfen. In `main.gd` nach `hud.bind(sim)`:
-
-```gdscript
-fx.tau_target = hud.tau_anchor()
-fx.tau_arrived.connect(func(amount: int) -> void:
-	hud.pulse_tau()
-	audio.ui("tau"))
-```
-
-`tau_arrived(amount)` meldet jeden angekommenen Tropfen (Klang und Puls bitte drosseln, es kommen viele).
-
-## 4. Ruhige Bewegung (Stand, Oberfläche, Integration)
-Es gibt noch keine Einstellung. Vorschlag: `Profile.calm_motion: bool = false`, ein Schalter im Lager, in `main.gd` `fx.calm = profile.calm_motion`. `FxView` dämpft dann Wackeln, Blitze, Randleuchten und das Flackern des Kettenblitzes.
-
-## 5. Zucken beim Einschlag statt beim Abschuss (Figuren, optional)
-Die Simulation meldet den Schaden sofort, `FxView` zeigt Zahl und Verpuffen erst beim Einschlag (bis 0,3 s später), `UnitViews` ruft `hurt()` aber schon beim Abschuss auf. Passend wäre in `UnitViews._on_enemy_damaged` eine Wartezeit von `FxStyle.of(String(source.stats["element"])).flight / tempo` (Sturm: 0). Besiegte Gegner stellt `FxView` bis zum Einschlag selbst als Nebelschemen dar, dafür ist nichts zu tun.
+Ebenso verschwindet die Figur eines besiegten Gegners beim Abschuss und nicht erst beim Einschlag (höchstens 0,34 s früher als die Zahl).
 
 ## Annahmen über fremde Teile
-- Geschosse starten in Höhe 0,8 / 1,05 / 1,3 m (Stufe 1 bis 3), siehe `FxMoments.mouth`. Weicht die Schnauze der Figuren stark ab, dort anpassen.
-- Treffer auf die Quelle und Niederlage spielen am letzten Wegpunkt.
-- Kamerawackeln verschiebt nur `Camera3D.h_offset` und `v_offset`, nie die Position. `CameraRig` sollte diese zwei Werte nicht selbst benutzen.
-- Die Verwandlung im Lager hat kein Signal der Simulation und ist hier nicht enthalten.
+- Figurenmaße kommen aus `UnitFactory` und `UnitViews.FIELD_SCALE` (`fx_sizes.gd`).
+- Quelle und Nebeltor liegen wie in `ValleyLayout` jenseits der Wegenden (`SPRING_OFFSET`, `GATE_OFFSET`).
+- Bodenzeichen liegen 0,12 bis 0,2 m hoch, damit Gras und Kiesel sie nicht verdecken.
+- Kamerawackeln verschiebt nur `Camera3D.h_offset` und `v_offset`, nie die Position.
+- `ability_used` liefert bei Segen `MonsterUnit`, sonst `EnemyUnit`.
+
+## Messung
+80 Gegner, vierfaches Tempo, jede Fähigkeit sobald bereit, `mobile`-Renderer, 1600x900, RTX 4070 Ti SUPER, Rechner nebenbei belegt:
+
+| | ohne Effekte | mit Effekten |
+|---|---|---|
+| Bildzeit Mittel | 3,9 bis 4,7 ms | 5,4 bis 6,0 ms |
+| Bildzeit p95 | 6,3 bis 7,9 ms | 8,4 bis 9,2 ms |
+| Skript der Effekte | | 1,3 bis 1,4 ms (p95 2,6, höchstens 5,7) |
+| Teilchen höchstens | | 1914 |
+
+Auf Android ist nichts gemessen.
+
+Nachstellen: `scripts/view/fx/fx_lab.gd` (`--bilder <Ordner> [--nur=<Teil>]` oder `--messen`), nur unter dem Godot-Mutex aus `tools/godot.ps1` starten.

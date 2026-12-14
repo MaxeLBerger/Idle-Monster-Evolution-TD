@@ -17,8 +17,12 @@ var linger: float
 var trail: float
 var seed_value: float
 var landed: bool
+## Ohne Geschoss: wartet nur, bis eine Fähigkeit trifft.
+var silent: bool
+## Wackeln beim Einschlag.
+var shake: float
 var victims: Array[EnemyUnit] = []
-## Treffer, die beim Einschlag gezeigt werden: [Gegner, Schaden, tödlich]
+## Treffer, die beim Einschlag gezeigt werden: [Gegner, Schaden, tödlich, Aussehen der Zahl]
 var hits: Array = []
 
 
@@ -29,5 +33,7 @@ func reset() -> void:
 	trail = 0.0
 	linger = 0.0
 	landed = false
+	silent = false
+	shake = 0.0
 	target = null
 	monster = null
