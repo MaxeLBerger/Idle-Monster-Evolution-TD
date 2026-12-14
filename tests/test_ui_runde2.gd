@@ -362,3 +362,34 @@ func test_3d_drehen_beim_beschwoeren_und_in_vorschauen() -> void:
 	ok(not is_equal_approx(evo._portrait.figure.rotation.y, evo_yaw), "verwandeltes Monster dreht in 3D")
 	evo.close()
 	hub.free()
+
+
+func test_quell_ritual_omen_und_ueberspringen() -> void:
+	# Omen steigt nur bis zur gezogenen Seltenheit auf.
+	eq(TalSummonRitual.omen_tier(0.10, 3), -1, "zu Beginn reines Quellwasser")
+	eq(TalSummonRitual.omen_tier(0.30, 0), 0, "Gewöhnlich erreicht")
+	eq(TalSummonRitual.omen_tier(0.95, 0), 0, "Gewöhnlich steigt nicht höher")
+	eq(TalSummonRitual.omen_tier(0.50, 3), 1, "Seltenes Zwischen-Omen")
+	eq(TalSummonRitual.omen_tier(0.66, 3), 2, "Episches Zwischen-Omen")
+	eq(TalSummonRitual.omen_tier(0.80, 3), 3, "Legendäres Omen am Höhepunkt")
+	ok(TalSummonRitual.omen_color(0.92, 3).is_equal_approx(TalInfo.RARITY_COLORS[3]), "Endfarbe trifft Legendär")
+
+	var p := _profile()
+	p.crystals = 200
+	var hub := _hub(p)
+	var screen: TalSummonScreen = hub.open_way("beschwoeren")
+	var done_flag: Array[int] = [0]
+	screen._build_ritual_overlay(3, 10, func() -> void: done_flag[0] += 1)
+	ok(screen.is_ritual_running(), "Vollbild-Ritual läuft")
+	eq(screen._ritual_fx.crystal_count, 10, "zehn Kristalle im Zehner-Ritual")
+	screen._advance_ritual(0.50)
+	ok(screen._ritual_sub.text.contains("Selten"), "Zwischenstufe wird gemeldet")
+	screen._advance_ritual(0.86)
+	ok(screen._ritual_sub.text.contains("legendär"), "Höhepunkt meldet Legendär")
+	ok(screen._ritual_flash.color.a > 0.0, "Lichtblitz baut sich auf")
+	screen.skip_ritual()
+	ok(not screen.is_ritual_running(), "Ritual durch Überspringen beendet")
+	eq(done_flag[0], 1, "Enthüllungs-Folgeschritt genau einmal ausgelöst")
+	ok(screen._rarity_tile_style(3, true).glow.a > 0.5, "Legendäre Zehnfach-Karte leuchtet golden")
+	ok(screen._rarity_tile_style(0, false).glow.a == 0.0, "Gewöhnliche Karte bleibt ruhig")
+	hub.free()

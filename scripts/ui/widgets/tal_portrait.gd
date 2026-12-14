@@ -41,6 +41,7 @@ var _pressed: bool = false
 var _vel_yaw: float = 0.0
 var _vel_pitch: float = 0.0
 var _stills: int = 0
+var _entrance_tween: Tween
 
 
 func _init(p_size: Vector2 = Vector2(160, 160), p_live: bool = false) -> void:
@@ -106,7 +107,55 @@ func celebrate() -> void:
 		figure.celebrate()
 
 
+## Lässt die 3D-Figur beim Enthüllen aus der Quelle auftauchen und jubeln.
+func play_entrance(delay: float = 0.0) -> void:
+	if figure == null:
+		return
+	if not is_inside_tree() or TalSettings.calm():
+		figure.celebrate()
+		return
+	_stop_entrance()
+	var target_yaw := turn
+	figure.rotation.y = target_yaw - 0.72
+	pitch = clampf(BASE_PITCH - 0.12, MIN_PITCH, MAX_PITCH)
+	_apply_camera()
+	if delay <= 0.001:
+		_trigger_greeting()
+	else:
+		figure.scale = Vector3.ONE * 0.01
+	_entrance_tween = create_tween()
+	if delay > 0.001:
+		_entrance_tween.tween_interval(delay)
+		_entrance_tween.tween_callback(_trigger_greeting)
+	_entrance_tween.tween_property(figure, "rotation:y", target_yaw, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_entrance_tween.parallel().tween_method(_set_entrance_pitch, pitch, BASE_PITCH, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _trigger_greeting() -> void:
+	if figure == null:
+		return
+	figure.scale = Vector3.ONE
+	figure.appear()
+	figure.celebrate()
+	# Überspringt die Rückendrehung der Jubel-Pirouette, damit das Gesicht strahlend nach vorn blickt.
+	figure._cheer_t = UnitFigure.CHEER_TIME * 0.66
+
+
+func _set_entrance_pitch(value: float) -> void:
+	pitch = clampf(value, MIN_PITCH, MAX_PITCH)
+	_apply_camera()
+
+
+func _stop_entrance() -> void:
+	if _entrance_tween != null:
+		_entrance_tween.kill()
+		_entrance_tween = null
+	if figure != null:
+		figure.scale = Vector3.ONE
+
+
 func _replace(next: UnitFigure, silhouette: bool) -> void:
+	_stop_entrance()
 	TalUi.clear(_holder)
 	figure = next
 	_pressed = false
@@ -269,6 +318,7 @@ func forward_input(event: InputEvent) -> bool:
 	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) or event is InputEventScreenTouch:
 		var down: bool = event.pressed
 		if down:
+			_stop_entrance()
 			_pressed = true
 			_dragged = 0.0
 			_vel_yaw = 0.0
