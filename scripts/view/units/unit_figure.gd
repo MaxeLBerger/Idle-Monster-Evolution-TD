@@ -13,11 +13,18 @@ const APPEAR_TIME := 0.45
 const VANISH_TIME := 0.42
 ## So lange nach dem letzten Angriff dreht sich ein Monster wieder zum Betrachter.
 const REST_AFTER := 2.5
+const ROAR_TIME := 0.9
+## Vergrößerung je Stärkung: bei MAX_BOOST 5 zusammen rund ein Viertel.
+const BOOST_GROWTH := 0.06
 
 var height: float = 1.0
 var radius: float = 0.5
 var boost: int = 1
 var is_ghost: bool = false
+## Zustände aus der Simulation: Restschild 0..1, "wurzel"/"betaeubt" und Boss-Phase.
+var shield_ratio: float = 0.0
+var stun_kind: String = ""
+var phase: int = 0
 
 var _plan: FigureBlueprint
 var _pivot: Node3D
@@ -29,6 +36,18 @@ var _bar: MeshInstance3D
 var _range: MeshInstance3D
 var _boost_ring: MeshInstance3D
 var _boost_motes: Array[MeshInstance3D] = []
+var _crown: MeshInstance3D
+var _halo: MeshInstance3D
+var _halo_ring: MeshInstance3D
+var _dome: MeshInstance3D
+var _roots: MeshInstance3D
+var _stars: Array[MeshInstance3D] = []
+var _phased: Array[Dictionary] = []
+var _roar_t: float = -1.0
+var _hurt_strength: float = 1.0
+## Hüllbox der Ruhehaltung samt Schwebehöhe, für Kuppel, Krone und Sterne.
+var _box := AABB()
+var _on_field: bool = false
 var _clock: float = 0.0
 var _blink_in: float = 2.0
 var _attack_t: float = -1.0
@@ -80,6 +99,9 @@ func setup(plan: FigureBlueprint, phase: float = -1.0) -> void:
 		node.name = name
 		node.position = p["pos"]
 		node.rotation_degrees = p["rot"]
+		if int(p["from_phase"]) > 0:
+			node.visible = false
+			_phased.append({"node": node, "from": p["from_phase"]})
 		var parent: Node3D = _pivot if p["parent"] == "" else _nodes[p["parent"]]
 		parent.add_child(node)
 		_nodes[name] = node
@@ -88,8 +110,27 @@ func setup(plan: FigureBlueprint, phase: float = -1.0) -> void:
 				"node": node, "role": p["role"], "side": p["side"], "phase": p["phase"],
 				"pos": node.position, "rot": node.rotation, "scale": node.scale,
 			})
-	_add_shadow()
 	advance(0.0)
+	_box = bounds()
+
+
+## Auf dem Spielfeld: heller Saum, dunkler Umriss und kräftigerer Schatten, damit sich
+## auch die Knirpse vom Gras abheben. Nebelwesen bleiben, wie sie sind.
+func set_field(on: bool) -> void:
+	if is_ghost:
+		return
+	_on_field = on
+	var from := FigureLook.solid() if on else FigureLook.solid_field()
+	var to := FigureLook.solid_field() if on else FigureLook.solid()
+	for mi in _meshes:
+		if mi.material_override == from:
+			mi.material_override = to
+	if _shadow != null:
+		_shadow.set_instance_shader_parameter("tint", _shadow_tint())
+
+
+func _shadow_tint() -> Color:
+	return Color(0.12, 0.09, 0.28, 0.38 if is_ghost else (0.55 if _on_field else 0.3))
 
 
 ## Hüllbox der sichtbaren Figur in Ruhehaltung, Füße im Ursprung (ohne Schatten und Ringe).
@@ -97,6 +138,8 @@ func bounds() -> AABB:
 	var out := AABB()
 	var first := true
 	for mi in _meshes:
+		if not mi.visible:
+			continue
 		var xform := Transform3D.IDENTITY
 		var node: Node3D = mi
 		while node != self:
@@ -129,7 +172,7 @@ func _add_shadow() -> void:
 		# Nebelpfütze unter großen Wesen.
 		var pool := _ground_mark(2, radius * 1.35, _plan.pool)
 		pool.position.y = 0.055
-	_shadow = _ground_mark(0, radius * (1.25 if is_ghost else 1.1), Color(0.12, 0.09, 0.28, 0.38 if is_ghost else 0.3))
+	_shadow = _ground_mark(0, radius * (1.25 if is_ghost else 1.1), _shadow_tint())
 	_shadow.position.y = 0.045
 
 
@@ -158,8 +201,12 @@ func attack(toward: Vector3) -> void:
 	_attack_t = 0.0
 
 
-## Kurzes Zucken bei Treffern.
-func hurt() -> void:
+## Kurzes Zucken bei Treffern. strength unter 1 für Nebensachen wie Brandschaden.
+func hurt(strength: float = 1.0) -> void:
+	# Ein schwaches Zucken unterbricht kein starkes.
+	if _hurt_t >= 0.0 and strength < _hurt_strength:
+		return
+	_hurt_strength = strength
 	_hurt_t = 0.0
 
 
@@ -186,8 +233,9 @@ func vanish() -> void:
 		return
 	_vanish_t = 0.0
 	hide_range()
-	if _bar != null:
-		_bar.visible = false
+	for extra: MeshInstance3D in [_bar, _dome, _roots, _crown, _halo] + _stars:
+		if extra != null:
+			extra.visible = false
 	if is_inside_tree():
 		var poof := FigurePoof.new()
 		poof.setup(_plan.accent, radius, height, is_ghost)
@@ -199,21 +247,23 @@ func is_vanishing() -> bool:
 	return _vanish_t >= 0.0
 
 
-## Stärkung im Kampf, 1 bis 3: wächst, bekommt Leuchtsaum, Ring und kreisende Funken.
+## Stärkung im Kampf, 1 bis MAX_BOOST: wächst, bekommt Leuchtsaum, Ring und kreisende Funken,
+## ab 4 eine schwebende Krone, bei 5 dazu einen Lichtkranz und einen zweiten Ring.
 func set_boost(level: int) -> void:
-	var next := clampi(level, 1, 3)
+	var next := clampi(level, 1, BattleSim.MAX_BOOST)
 	if next > boost:
 		_hop_t = 0.0
 	boost = next
 	for mi in _meshes:
-		mi.set_instance_shader_parameter("power", float(boost - 1) * 0.3)
+		mi.set_instance_shader_parameter("power", float(boost - 1) * 0.22)
 	if boost > 1 and _boost_ring == null:
 		_boost_ring = _ground_mark(2, radius * 1.7, Color(1.0, 0.86, 0.4, 0.9))
 		_boost_ring.position.y = 0.06
 	if _boost_ring != null:
 		_boost_ring.visible = boost > 1
-		var size := radius * (1.5 + 0.25 * boost)
+		var size := radius * (1.55 + 0.17 * boost)
 		_boost_ring.scale = Vector3(size, 1.0, size)
+		_boost_ring.set_instance_shader_parameter("tint", Color(1.0, 0.66, 0.2, 1.0) if boost >= 4 else Color(1.0, 0.86, 0.4, 0.9))
 	var wanted := (boost - 1) * 2
 	while _boost_motes.size() < wanted:
 		var mote := MeshInstance3D.new()
@@ -225,11 +275,87 @@ func set_boost(level: int) -> void:
 	for i in _boost_motes.size():
 		_boost_motes[i].visible = i < wanted
 
+	if boost >= 4 and _crown == null:
+		_crown = _extra(FigureLook.crown(), FigureLook.solid())
+	if _crown != null:
+		_crown.visible = boost >= 4
+	if boost >= 5 and _halo == null:
+		_halo = _extra(FigureLook.halo(), FigureLook.solid())
+		_halo_ring = _ground_mark(2, radius * 3.1, Color(0.82, 0.86, 1.0, 0.85))
+		_halo_ring.position.y = 0.052
+	if _halo != null:
+		_halo.visible = boost >= 5
+		_halo_ring.visible = boost >= 5
+	_place_extras()
+
+
+## Restschild von 0 bis 1: Kuppel um die Figur und Streifen am Lebensbalken.
+func set_shield(ratio: float) -> void:
+	var next := clampf(ratio, 0.0, 1.0)
+	if is_equal_approx(next, shield_ratio):
+		return
+	shield_ratio = next
+	if _dome == null:
+		if shield_ratio <= 0.0:
+			return
+		_dome = _extra(FigureLook.shield_mesh(), FigureLook.shield())
+		var wide := radius * 1.18
+		var tall := maxf(_box.size.y * 0.6, radius)
+		_dome.scale = Vector3(wide, tall, wide)
+		_dome.position.y = maxf(_box.get_center().y, tall * 0.55)
+	_dome.visible = shield_ratio > 0.0 and _vanish_t < 0.0
+	_dome.set_instance_shader_parameter("strength", shield_ratio)
+	_update_bar()
+
+
+## "wurzel" (Wurzeln am Boden), "betaeubt" (Sterne über dem Kopf) oder "" für frei.
+func set_stun(kind: String) -> void:
+	if kind == stun_kind:
+		return
+	stun_kind = kind
+	if kind == "wurzel" and _roots == null:
+		_roots = _extra(FigureLook.roots(), FigureLook.solid())
+		var size := radius * 0.95
+		_roots.scale = Vector3(size, minf(size * 0.8, height * 0.32), size)
+	if kind == "betaeubt" and _stars.is_empty():
+		for i in 3:
+			_stars.append(_extra(FigureLook.sparkle(Color(1.0, 0.86, 0.3)), FigureLook.solid()))
+	if _roots != null:
+		_roots.visible = kind == "wurzel" and _vanish_t < 0.0
+	for star in _stars:
+		star.visible = kind == "betaeubt" and _vanish_t < 0.0
+	_place_extras()
+
+
+## Phase eines Bosses (1 bis 3): zeigt zusätzliche Teile, ab 3 glüht er im Zorn.
+func set_phase(value: int) -> void:
+	if value == phase:
+		return
+	var rises := phase >= 1 and value > phase
+	phase = value
+	for entry in _phased:
+		(entry["node"] as Node3D).visible = phase >= int(entry["from"])
+	var rage := 1.0 if phase >= 3 else (0.3 if phase == 2 else 0.0)
+	for mi in _meshes:
+		mi.set_instance_shader_parameter("rage", rage)
+	if rises:
+		_roar_t = 0.0
+
 
 ## Lebensbalken: erscheint erst, wenn die Figur verletzt ist.
 func set_health(ratio: float) -> void:
 	_health = clampf(ratio, 0.0, 1.0)
-	if _health >= 1.0 and _bar == null:
+	_update_bar()
+
+
+## Zuletzt angezeigter Lebensanteil.
+func health() -> float:
+	return _health
+
+
+func _update_bar() -> void:
+	var broken_shield := shield_ratio < 1.0 and _dome != null
+	if _health >= 1.0 and not broken_shield and _bar == null:
 		return
 	if _bar == null:
 		_bar = MeshInstance3D.new()
@@ -240,7 +366,8 @@ func set_health(ratio: float) -> void:
 		var wide := clampf(radius * 1.8, 0.75, 2.2)
 		_bar.scale = Vector3(wide, clampf(wide, 1.0, 1.6), 1.0)
 		add_child(_bar)
-	_bar.visible = _health < 1.0 and _health > 0.0 and _vanish_t < 0.0
+	_bar.visible = (_health < 1.0 or broken_shield) and _health > 0.0 and _vanish_t < 0.0
+	_bar.set_instance_shader_parameter("shield", shield_ratio)
 	_bar.set_instance_shader_parameter("fill", _health)
 	_bar.set_instance_shader_parameter("ghost", maxf(_ghost_bar, _health))
 
@@ -262,7 +389,43 @@ func hide_range() -> void:
 
 
 func _process(delta: float) -> void:
+	# Der Bodenschatten entsteht erst im ersten Bild: die Oberfläche färbt für Silhouetten
+	# alle Teile direkt nach dem Einhängen um und machte aus ihm sonst ein schwarzes Quadrat.
+	if _shadow == null and _plan != null:
+		_add_shadow()
 	advance(delta)
+
+
+func _extra(mesh: Mesh, material: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+## Krone, Lichtkranz und Betäubungssterne folgen der Figur, ohne mit ihr zu wackeln.
+func _place_extras() -> void:
+	var tall := _box.end.y * (1.0 + BOOST_GROWTH * (boost - 1))
+	if _crown != null and _crown.visible:
+		var wide := clampf(radius * 0.5, 0.17, 0.4)
+		_crown.position = Vector3(0, tall + 0.14 + sin(_clock * 2.0) * 0.04, 0)
+		_crown.scale = Vector3.ONE * wide * (1.15 if boost >= 5 else 1.0)
+		_crown.rotation.y = _clock * 0.9
+	if _halo != null and _halo.visible:
+		_halo.position = Vector3(0, tall * 0.55 + sin(_clock * 1.6) * 0.06, 0)
+		_halo.scale = Vector3.ONE * radius * 1.65
+		_halo.rotation.y = -_clock * 1.1
+	for i in _stars.size():
+		var star := _stars[i]
+		if not star.visible:
+			continue
+		var a := _clock * 4.0 + TAU * i / _stars.size()
+		var r := clampf(radius * 0.75, 0.25, 0.9)
+		star.position = Vector3(cos(a) * r, _box.end.y + 0.12 + sin(a * 2.0) * 0.05, sin(a) * r * 0.6)
+		star.rotation = Vector3(-0.6, -rotation.y, a)
+		star.scale = Vector3.ONE * clampf(radius * 0.42, 0.16, 0.34)
 
 
 ## Ein Animationsschritt.
@@ -297,6 +460,10 @@ func advance(delta: float) -> void:
 		roll += sin(_gait) * 0.07 * _walk
 		lean += 0.08 * _walk
 
+	if stun_kind == "betaeubt":
+		roll += sin(_clock * 4.0) * 0.09
+		lean -= 0.07
+
 	var strike := 0.0
 	var windup := 0.0
 	if _attack_t >= 0.0:
@@ -322,7 +489,7 @@ func advance(delta: float) -> void:
 			_hurt_t = -1.0
 		else:
 			var hit := 1.0 - k
-			var strength := 0.3 if calm_motion else 1.0
+			var strength := (0.3 if calm_motion else 1.0) * _hurt_strength
 			flash = hit * hit * 0.16 * strength
 			squash *= Vector3(1.0 + 0.14 * hit * strength, 1.0 - 0.12 * hit * strength, 1.0 + 0.14 * hit * strength)
 			offset.x += sin(_hurt_t * 90.0) * 0.045 * hit * strength
@@ -373,7 +540,19 @@ func advance(delta: float) -> void:
 		if k >= 1.0 and is_inside_tree():
 			queue_free()
 
-	size *= (1.0 + 0.09 * (boost - 1)) * _plan.scale
+	if _roar_t >= 0.0:
+		_roar_t += delta
+		var k := _roar_t / ROAR_TIME
+		if k >= 1.0:
+			_roar_t = -1.0
+		else:
+			var swell := sin(k * PI)
+			size *= 1.0 + 0.2 * swell
+			offset.x += sin(_roar_t * 60.0) * 0.06 * swell * (0.2 if calm_motion else 1.0)
+			lean -= 0.18 * swell
+			flash = maxf(flash, (1.0 - k) * (0.1 if calm_motion else 0.28))
+
+	size *= (1.0 + BOOST_GROWTH * (boost - 1)) * _plan.scale
 	_pivot.position = offset
 	_pivot.basis = Basis.from_euler(Vector3(lean, spin, roll)) * Basis.from_scale(squash * maxf(size, 0.001))
 
@@ -388,9 +567,11 @@ func advance(delta: float) -> void:
 		_sent_fade = fade
 		for mi in _meshes:
 			mi.set_instance_shader_parameter("fade", fade)
-	var lifted := clampf(1.0 - (offset.y - _plan.hover) * 1.2, 0.3, 1.0)
-	var shadow_size := radius * (1.25 if is_ghost else 1.1) * lifted * clampf(size / _plan.scale, 0.0, 1.4)
-	_shadow.scale = Vector3(shadow_size, 1.0, shadow_size)
+	if _shadow != null:
+		var lifted := clampf(1.0 - (offset.y - _plan.hover) * 1.2, 0.3, 1.0)
+		var shadow_size := radius * (1.25 if is_ghost else 1.1) * lifted * clampf(size / _plan.scale, 0.0, 1.4)
+		_shadow.scale = Vector3(shadow_size, 1.0, shadow_size)
+	_place_extras()
 
 	if _boost_ring != null and boost > 1:
 		for i in _boost_motes.size():
@@ -440,9 +621,11 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 		var rot: Vector3 = a["rot"]
 		match a["role"]:
 			"eye":
-				# Freude: große Augen. Treffer: kurzes Zusammenzucken.
+				# Freude: große Augen. Treffer: kurzes Zusammenzucken. Betäubt: halb zu.
 				var open := lerpf(lid, 1.12, happy)
-				if _hurt_t >= 0.0:
+				if stun_kind == "betaeubt":
+					open = 0.3
+				elif _hurt_t >= 0.0 and _hurt_strength >= 1.0:
 					open = 0.55
 				node.scale = Vector3(1.0 + 0.1 * happy, open * (1.0 + 0.12 * windup), 1.0)
 			"head":
@@ -484,7 +667,7 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 					0,
 					sin(_clock * 2.3 + phase) * 0.09)
 			"orbit":
-				node.rotation = rot + Vector3(0, _clock * (0.9 + strike * 6.0) + phase, 0)
+				node.rotation = rot + Vector3(0, _clock * (0.9 + strike * 6.0) * (2.2 if self.phase >= 3 else 1.0) + phase, 0)
 				node.position = pos + Vector3(0, sin(_clock * 2.0 + phase) * 0.04, 0)
 			"spin":
 				node.rotation = rot + Vector3(0, 0, sin(_clock * 0.9 + phase) * 0.12 + strike * 1.2)
@@ -497,5 +680,8 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 				var f := 1.0 + 0.12 * sin(_clock * 11.0 + phase) + 0.07 * sin(_clock * 17.0 + phase * 2.0)
 				node.scale = Vector3(2.0 - f, f + 0.35 * strike, 2.0 - f) * (a["scale"] as Vector3)
 				node.rotation = rot + Vector3(sin(_clock * 5.0 + phase) * 0.08, 0, sin(_clock * 6.3 + phase) * 0.1)
+			"wobble":
+				var sway := 0.05 * sin(_clock * 2.7 + phase)
+				node.scale = Vector3(1.0 + sway, 1.0 - sway, 1.0 + sway * 0.5) * (a["scale"] as Vector3)
 			"mouth":
 				node.scale = Vector3(1.0 + 0.3 * happy, 1.0 + 1.2 * maxf(happy, strike), 1.0)

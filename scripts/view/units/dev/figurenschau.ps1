@@ -1,6 +1,6 @@
 # Figurenschau: Bilder aller Figuren (ASCII-only). Fenster auf dem zweiten Bildschirm, ohne Fokus.
 # -Renderer mobile zeigt den Android-Renderer.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/view/units/dev/figurenschau.ps1 -Out <Ordner> [-Mode alles|blaetter|spiel|bewegung|portraets|last|kampf]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/view/units/dev/figurenschau.ps1 -Out <Ordner> [-Mode alles|blaetter|spiel|zustand|bewegung|portraets|last|kampf]
 param([Parameter(Mandatory = $true)][string]$Out, [string]$Mode = 'alles', [string]$Size = '1600x900', [string]$Renderer = 'forward_plus')
 . (Join-Path $PSScriptRoot '..\..\..\..\tools\godot.ps1')
 Add-Type -AssemblyName System.Windows.Forms

@@ -76,16 +76,36 @@ func test_animationen_laufen_und_enden_in_ruhe() -> void:
 
 
 func test_staerkung_waechst_und_leuchtet() -> void:
+	var weak := UnitFactory.monster("moosling", 1)
+	var before := weak.get_child_count()
+	weak.set_boost(3)
+	var with_ring := weak.get_child_count()
+	ok(with_ring > before, "Ring und Funken")
+	weak.set_boost(4)
+	eq(weak.get_child_count(), with_ring + 2 + 1, "Stärke 4: zwei Funken mehr und die Krone")
+	var four := weak.get_child_count()
+	weak.set_boost(5)
+	eq(weak.get_child_count(), four + 2 + 2, "Stärke 5: zwei Funken mehr, Lichtkranz und zweiter Ring")
+	weak.free()
 	var figure := UnitFactory.monster("moosling", 1)
 	var pivot := figure.get_node("pivot") as Node3D
-	figure.set_boost(3)
+	figure.set_boost(5)
 	for i in 60:
 		figure.advance(1.0 / 60.0)
-	ok(pivot.basis.get_scale().y > 1.1, "Stärkung macht größer")
-	eq(figure.boost, 3, "Stufe der Stärkung")
+	ok(pivot.basis.get_scale().y > 1.15 and pivot.basis.get_scale().y < 1.35, "Stärkung macht rund ein Viertel größer")
+	eq(figure.boost, 5, "Stufe der Stärkung")
 	figure.set_boost(9)
-	eq(figure.boost, 3, "höchstens 3")
+	eq(figure.boost, BattleSim.MAX_BOOST, "höchstens MAX_BOOST")
 	figure.free()
+
+
+## Die Oberfläche färbt für Silhouetten direkt nach dem Einhängen alle Teile um. Ein
+## Bodenschatten, den es da schon gibt, würde zum schwarzen Quadrat.
+func test_neue_figur_hat_noch_keine_bodenmarke() -> void:
+	for id: String in MonsterCatalog.ALL:
+		var figure := UnitFactory.monster(id, 1)
+		eq(figure.get_child_count(), 1, id + ": nur der Körper")
+		figure.free()
 
 
 func test_lebensbalken_nur_wenn_verletzt() -> void:
@@ -122,6 +142,71 @@ func test_porträtkamera_zeigt_die_ganze_figur() -> void:
 	ok(far.position.length() > near.position.length(), "größere Figur, weiter weg")
 	for node: Node in [small, big, near, far]:
 		node.free()
+
+
+func test_schild_betaeubung_und_phasen() -> void:
+	var figure := UnitFactory.enemy("schildwicht")
+	var before := figure.get_child_count()
+	figure.set_shield(1.0)
+	eq(figure.get_child_count(), before + 1, "voller Schild: nur die Kuppel")
+	figure.set_shield(0.4)
+	eq(figure.get_child_count(), before + 2, "angeschlagen: dazu der Balken")
+	figure.set_shield(0.0)
+	var dome := figure.get_child(before) as MeshInstance3D
+	ok(not dome.visible, "gebrochen: keine Kuppel")
+	figure.set_stun("wurzel")
+	figure.set_stun("betaeubt")
+	figure.advance(0.1)
+	eq(figure.stun_kind, "betaeubt", "betäubt")
+	figure.set_stun("")
+	figure.free()
+
+	var boss := UnitFactory.enemy("nebelfuerst")
+	var ward := boss.part_node("orbit_ward")
+	var blaze := boss.part_node("fury_l")
+	boss.set_phase(1)
+	ok(not ward.visible and not blaze.visible, "Phase 1: ohne Zusätze")
+	boss.set_phase(2)
+	ok(ward.visible and not blaze.visible, "Phase 2: Frostschilde")
+	boss.set_phase(3)
+	ok(ward.visible and blaze.visible, "Phase 3: Zornflammen")
+	ok(boss.triangle_count() <= BOSS_TRIANGLES, "Boss Dreiecke: %d" % boss.triangle_count())
+	boss.free()
+
+
+func test_treffer_wirkt_erst_beim_einschlag() -> void:
+	var sim := BattleSim.new(MapData.new(), {"moosling": {"stage": 1, "level": 1}})
+	var views := UnitViews.new()
+	views.bind(sim)
+	var monster := sim.place("moosling", 1)
+	sim.start_wave()
+	for i in 30:
+		sim.tick(1.0 / 30.0)
+	var enemy := sim.enemies[0]
+	var figure := views.figure_of(enemy)
+	views._process(0.0)
+	enemy.hp = enemy.max_hp * 0.5
+	enemy.last_kind = "treffer"
+	sim.enemy_damaged.emit(enemy, 1.0, monster)
+	eq(figure.health(), 1.0, "Geschoss fliegt noch")
+	views._process(0.1)
+	eq(figure.health(), 1.0, "immer noch unterwegs")
+	views._process(0.2)
+	ok(absf(figure.health() - 0.5) < 0.01, "eingeschlagen")
+	enemy.hp = enemy.max_hp * 0.4
+	enemy.last_kind = "brand"
+	sim.enemy_damaged.emit(enemy, 1.0, monster)
+	ok(absf(figure.health() - 0.4) < 0.01, "Brand wirkt sofort")
+	enemy.hp = enemy.max_hp * 0.9
+	views._process(0.1)
+	ok(absf(figure.health() - 0.9) < 0.01, "Heilung zieht den Balken nach")
+	views.tempo = 3.0
+	enemy.hp = enemy.max_hp * 0.2
+	enemy.last_kind = "treffer"
+	sim.enemy_damaged.emit(enemy, 1.0, monster)
+	views._process(0.1)
+	ok(absf(figure.health() - 0.2) < 0.01, "bei Tempo 3 schneller")
+	views.free()
 
 
 func test_ansicht_folgt_der_simulation() -> void:

@@ -1,21 +1,9 @@
 # Anschlüsse der Figuren-Session
 
-## 1. Reichweite beim Antippen zeigen (Integration, `scripts/main.gd`)
+`UnitViews.show_range` ist angeschlossen (`scripts/main.gd`). Für die zweite Runde ist an
+fremden Ordnern nichts nötig: Zustände, Flugzeit und Spielfeldgröße regelt `UnitViews` selbst.
 
-`UnitViews.show_range(slot)` zeichnet den Reichweitenkreis; -1 oder ein leerer Platz blendet ihn aus.
-
-```gdscript
-# bei den übrigen Feldern
-var units: UnitViews
-
-# in start_battle(): statt `var units := UnitViews.new()`
-units = UnitViews.new()
-
-# am Ende von tap(slot)
-units.show_range(slot)
-```
-
-## 2. Porträts (Oberfläche)
+## Porträts (Oberfläche)
 
 ```gdscript
 var view := SubViewport.new()
@@ -32,18 +20,39 @@ Die Figur atmet und blinzelt von selbst. Nach Verwandlung oder Levelaufstieg pas
 `figure.celebrate()`, zum Auftauchen `figure.appear()`. Viele gleichzeitige Porträts mit
 `UPDATE_ALWAYS` kosten Leistung: in Listen lieber `UPDATE_ONCE`.
 
-## 3. Einstellung "ruhige Bewegung" (Oberfläche oder Integration)
+Der Bodenschatten entsteht erst im ersten Bild nach dem Einhängen. Wer für Silhouetten alle
+Teile direkt nach `add_child` umfärbt (`TalPortrait`), trifft ihn deshalb nicht mehr.
 
-`UnitFigure.calm_motion = true` dämpft Blitzen und Zittern. Die Einstellung selbst und ihr
-Speicherplatz im `Profile` fehlen noch.
+## Was die Figur selbst zeigt (Effekt-Session: bitte nicht doppeln)
 
-## 4. Für die Effekt-Session
+| Zustand | Anzeige an der Figur |
+|---|---|
+| Leben | Balken, sobald verletzt; heller Streifen für den Restschild |
+| Schild | Kuppel, je weniger Schild desto blasser; weg, wenn gebrochen |
+| `stun_kind` "wurzel" / "betaeubt" | Wurzeln am Boden / Sterne über dem Kopf, Augen halb zu |
+| `daze_left` der Monster | Sterne wie bei "betaeubt" |
+| Boss-Phase 2 / 3 | Frostschilde kreisen / Zornflammen, rotes Glühen, kurzes Aufbäumen |
+| Stärkung | wächst 6 % je Stufe; ab 2 Ring und Funken, 4 Krone, 5 Lichtkranz und zweiter Ring |
+| Treffer, Verpuffen | Zucken beim Einschlag, Funken beim Verschwinden |
+
+Brand, Verlangsamung, Markierung, gebrochene Panzerung, Heilung, Teilung und Atem zeigt die
+Figur nicht eigens; dafür sind die Signale der Simulation da.
 
 `UnitViews.figure_at(slot)` und `figure_of(enemy)` liefern die Figur; `figure.height`,
-`figure.radius` und `figure.position` helfen beim Zielen. Verpuffen, Lebensbalken,
-Stärkungsring und Treffer-Aufblitzen erledigt die Figur selbst, das braucht kein FX doppelt.
+`figure.radius` und `figure.position` helfen beim Zielen.
 
-## 5. Größe auf dem Spielfeld (Welt-Session / Integration)
+## Trefferzeitpunkt
 
-`UnitViews.FIELD_SCALE` vergrößert Stufe 1 und 2 im Kampf (1,25 / 1,12 / 1,0). Rückt die
-Kamera näher an das Feld, kann alles auf 1,0 zurück.
+`UnitViews` wartet bei `last_kind == "treffer"` die Flugzeit `FxStyle.of(element).flight / tempo`
+ab. `tempo` liest es bei der `FxView` im selben Elternknoten; wer das anders will, setzt
+`UnitViews.tempo`.
+
+## Einstellung "ruhige Bewegung"
+
+`UnitFigure.calm_motion` dämpft Blitzen und Zittern, `scripts/main.gd` setzt es.
+
+## Größe auf dem Spielfeld
+
+`UnitViews.FIELD_SCALE` vergrößert die Monster im Kampf je Stufe (1,65 / 1,38 / 1,12), dazu
+kommen Umriss und hellerer Saum (`UnitFigure.set_field`). Rückt die Kamera näher an das Feld,
+kann die Vergrößerung kleiner werden.

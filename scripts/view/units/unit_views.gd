@@ -3,13 +3,21 @@ extends Node3D
 ## Hält zu jedem Monster und Gegner der Simulation eine Figur. Gehört der Figuren-Session.
 
 ## Anzeigegröße auf dem Spielfeld je Stufe: die Knirpse wären aus der Kampfkamera sonst
-## nur gut 30 Pixel hoch und ihre Silhouetten nicht zu unterscheiden.
-const FIELD_SCALE: Array[float] = [1.25, 1.12, 1.0]
+## nur gut 30 Pixel hoch und gingen im Tal unter. Die Stufen bleiben deutlich verschieden.
+const FIELD_SCALE: Array[float] = [1.65, 1.38, 1.12]
+
+## So stark zuckt ein Gegner bei Brandschaden, der alle halbe Sekunde kommt.
+const BURN_TWITCH := 0.3
 
 var sim: BattleSim
+## Spieltempo für die Flugzeit der Geschosse. 0: bei der Effektansicht daneben nachsehen.
+var tempo: float = 0.0
 var _monsters: Dictionary = {}
 var _enemies: Dictionary = {}
 var _range_slot: int = -1
+## Treffer, deren Geschoss noch fliegt: {"enemy", "left", "ratio"}.
+var _pending: Array[Dictionary] = []
+var _fx: FxView
 
 
 func bind(p_sim: BattleSim) -> void:
@@ -47,7 +55,11 @@ func show_range(slot: int) -> void:
 		figure.show_range(float(sim.monsters[slot].stats["range"]))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_land_hits(delta)
+	var flying := {}
+	for hit in _pending:
+		flying[hit["enemy"]] = true
 	for e: EnemyUnit in _enemies:
 		var figure: UnitFigure = _enemies[e]
 		var next := Vector3(e.pos.x, 0.0, e.pos.y)
@@ -55,6 +67,51 @@ func _process(_delta: float) -> void:
 		if step.length_squared() > 0.000001:
 			figure.face(_walk_yaw(step.x, step.z))
 		figure.position = next
+		_show_state(e, figure)
+		# Heilung und Nachwachsen melden keinen Treffer: Balken nachziehen, sobald nichts mehr fliegt.
+		if not flying.has(e):
+			var ratio := e.hp / e.max_hp
+			if absf(ratio - figure.health()) > 0.004:
+				figure.set_health(ratio)
+	for m: MonsterUnit in _monsters:
+		(_monsters[m] as UnitFigure).set_stun("betaeubt" if m.daze_left > 0.0 else "")
+
+
+## Schild, Betäubung und Boss-Phase stehen an der Figur, solange sie gelten.
+func _show_state(e: EnemyUnit, figure: UnitFigure) -> void:
+	figure.set_shield(e.shield / e.max_shield if e.max_shield > 0.0 else 0.0)
+	figure.set_stun(e.stun_kind if e.stun_left > 0.0 else "")
+	figure.set_phase(e.phase)
+
+
+## Spielschritte laufen im Tempo, die Wartezeit hier in echten Sekunden.
+func _flight_time(source: MonsterUnit) -> float:
+	return float(FxStyle.of(source.element()).flight) / maxf(_speed(), 1.0)
+
+
+func _speed() -> float:
+	if tempo > 0.0:
+		return tempo
+	if not is_instance_valid(_fx) and get_parent() != null:
+		for node in get_parent().get_children():
+			if node is FxView:
+				_fx = node
+	return _fx.tempo if is_instance_valid(_fx) else 1.0
+
+
+func _land_hits(delta: float) -> void:
+	var i := 0
+	while i < _pending.size():
+		var hit := _pending[i]
+		hit["left"] = float(hit["left"]) - delta
+		if float(hit["left"]) > 0.0:
+			i += 1
+			continue
+		_pending.remove_at(i)
+		var figure := figure_of(hit["enemy"])
+		if figure != null:
+			figure.hurt()
+			figure.set_health(hit["ratio"])
 
 
 ## Laufrichtung, ein Stück zur Kamera (+Z) gedreht, damit man die Gesichter sieht.
@@ -67,6 +124,7 @@ func _on_monster_placed(m: MonsterUnit) -> void:
 	figure.position = Vector3(m.pos.x, 0.0, m.pos.y)
 	figure.scale = Vector3.ONE * FIELD_SCALE[clampi(m.stage, 1, FIELD_SCALE.size()) - 1]
 	add_child(figure)
+	figure.set_field(true)
 	figure.set_boost(m.boost)
 	figure.appear()
 	_monsters[m] = figure
@@ -95,13 +153,21 @@ func _on_enemy_spawned(e: EnemyUnit) -> void:
 	add_child(figure)
 	figure.appear()
 	_enemies[e] = figure
+	_show_state(e, figure)
 
 
-func _on_enemy_damaged(e: EnemyUnit, _amount: float, _source: MonsterUnit) -> void:
-	if _enemies.has(e):
-		var figure: UnitFigure = _enemies[e]
-		figure.hurt()
-		figure.set_health(e.hp / e.max_hp)
+## Die Simulation meldet den Schaden beim Abschuss; gezuckt wird erst beim Einschlag.
+func _on_enemy_damaged(e: EnemyUnit, _amount: float, source: MonsterUnit) -> void:
+	if not _enemies.has(e):
+		return
+	var figure: UnitFigure = _enemies[e]
+	var ratio := e.hp / e.max_hp
+	var wait := _flight_time(source) if e.last_kind == "treffer" and source != null else 0.0
+	if wait > 0.0:
+		_pending.append({"enemy": e, "left": wait, "ratio": ratio})
+		return
+	figure.hurt(BURN_TWITCH if e.last_kind == "brand" else 1.0)
+	figure.set_health(ratio)
 
 
 func _on_enemy_gone(e: EnemyUnit) -> void:

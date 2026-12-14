@@ -4,6 +4,7 @@ extends SceneTree
 
 const LINES: Array[String] = ["moosling", "glutfunk", "troepfling", "kiesling", "zirpel", "pusteling"]
 const FOES: Array[String] = ["nebling", "huscher", "klotz", "motte", "panzer", "nebelfuerst"]
+const NEW_FOES: Array[String] = ["irrlicht", "schildwicht", "pflegerin", "blase", "fetzen"]
 
 var _dir := "user://figuren"
 var _mode := "alles"
@@ -32,6 +33,8 @@ func _run() -> void:
 		await _sheets()
 	if _mode in ["alles", "spiel"]:
 		await _game_view()
+	if _mode in ["alles", "zustand"]:
+		await _states()
 	if _mode in ["alles", "bewegung"]:
 		await _motion()
 	if _mode in ["alles", "portraets"]:
@@ -131,6 +134,14 @@ func _sheets() -> void:
 	await _save("gegner")
 	_look(Vector3(0, 1.6, -1.8), 18.0, 9.0, 30.0)
 	await _save("nebelfuerst")
+	_clear()
+	for i in NEW_FOES.size():
+		_put(UnitFactory.enemy(NEW_FOES[i]), Vector3((i - 2) * 1.6, 0, 0.6), 16.0)
+		_put(UnitFactory.enemy(FOES[i]), Vector3((i - 2) * 1.6, 0, -1.9), 16.0)
+	_look(Vector3(0, 0.6, -0.4), 27.0, 14.0, 30.0)
+	await _save("gegner_neu")
+	_look(Vector3(0, 0.6, 0.6), 24.0, 9.5, 36.0)
+	await _save("gegner_neu_nah")
 	# Nahaufnahme je Linie, um Details zu prüfen
 	for id in LINES:
 		_clear()
@@ -197,6 +208,40 @@ func _game_view() -> void:
 	await _save("spielansicht", 40)
 
 
+## Stärkungen 1 bis 5, Schild, Betäubung, Wurzeln und die Phasen des Nebelfürsten.
+func _states() -> void:
+	for id: String in ["moosling", "glutfunk", "zirpel"]:
+		_clear()
+		for level in BattleSim.MAX_BOOST:
+			_put(UnitFactory.monster(id, 1), Vector3((level - 2) * 1.9, 0, 1.3), 12.0).set_boost(level + 1)
+			_put(UnitFactory.monster(id, 3), Vector3((level - 2) * 2.7, 0, -2.0), 12.0).set_boost(level + 1)
+		_look(Vector3(0, 0.6, -0.2), 34.0, 15.5, 36.0)
+		await _save("staerke_" + id, 40)
+	_clear()
+	_put(UnitFactory.enemy("schildwicht"), Vector3(-4.2, 0, 0), 12.0).set_shield(1.0)
+	var half := _put(UnitFactory.enemy("schildwicht"), Vector3(-2.6, 0, 0), 12.0)
+	half.set_shield(0.35)
+	half.set_health(0.8)
+	var gone := _put(UnitFactory.enemy("nebling"), Vector3(-1.1, 0, 0), 12.0)
+	gone.set_shield(1.0)
+	gone.set_shield(0.0)
+	_put(UnitFactory.enemy("klotz"), Vector3(0.7, 0, 0), 12.0).set_stun("wurzel")
+	_put(UnitFactory.enemy("huscher"), Vector3(2.4, 0, 0), 12.0).set_stun("wurzel")
+	_put(UnitFactory.enemy("nebling"), Vector3(3.8, 0, 0), 12.0).set_stun("betaeubt")
+	_put(UnitFactory.monster("kiesling", 2), Vector3(5.4, 0, 0), 12.0).set_stun("betaeubt")
+	_look(Vector3(0.6, 0.6, 0), 30.0, 12.5, 40.0)
+	await _save("zustaende", 40)
+	_clear()
+	for i in 3:
+		var boss := _put(UnitFactory.enemy("nebelfuerst"), Vector3((i - 1) * 4.6, 0, 0), 8.0)
+		boss.set_phase(i + 1)
+		boss.set_health([1.0, 0.6, 0.3][i])
+		if i == 1:
+			boss.set_shield(0.8)
+	_look(Vector3(0, 1.7, 0), 24.0, 18.5, 34.0)
+	await _save("phasen", 90)
+
+
 ## Angriff, Treffer, Freude, Auftauchen und Verpuffen als Bildfolge.
 func _motion() -> void:
 	var ids := ["moosling", "glutfunk", "troepfling", "kiesling", "zirpel", "pusteling"]
@@ -257,7 +302,7 @@ func _load_test() -> void:
 	for id in LINES:
 		for stage in 3:
 			_count(UnitFactory.monster(id, stage + 1), "%s_%d" % [id, stage + 1])
-	for id in FOES:
+	for id in FOES + NEW_FOES:
 		_count(UnitFactory.enemy(id), id)
 	_clear()
 	_look(Vector3(0, 0, 0), 52.0, 30.7, 40.0)
@@ -265,13 +310,19 @@ func _load_test() -> void:
 	await _measure("leer")
 	var foes: Array[UnitFigure] = []
 	for i in 80:
-		var foe := _put(UnitFactory.enemy(FOES[i % 5]), Vector3(-12.0 + (i % 16) * 1.6, 0, -5.0 + floorf(i / 16.0) * 2.4), 90.0)
+		var kinds := FOES.slice(0, 5) + NEW_FOES
+		var foe := _put(UnitFactory.enemy(kinds[i % 10]), Vector3(-12.0 + (i % 16) * 1.6, 0, -5.0 + floorf(i / 16.0) * 2.4), 90.0)
 		foe.set_health(0.6)
+		if i % 10 == 6:
+			foe.set_shield(0.7)
+		if i % 7 == 0:
+			foe.set_stun("betaeubt" if i % 2 == 0 else "wurzel")
 		foes.append(foe)
-	_put(UnitFactory.enemy("nebelfuerst"), Vector3(12.5, 0, 7.0))
+	_put(UnitFactory.enemy("nebelfuerst"), Vector3(12.5, 0, 7.0)).set_phase(3)
 	for i in 10:
 		var m := _put(UnitFactory.monster(LINES[i % 6], 3), Vector3(-11.0 + i * 2.3, 0, 7.0))
-		m.set_boost(3)
+		m.set_field(true)
+		m.set_boost(BattleSim.MAX_BOOST)
 	await _measure("80_gegner", foes)
 	await _save("last", 2)
 
