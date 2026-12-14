@@ -78,6 +78,36 @@ hud.mend_requested.connect(func() -> void: sim.mend())
 sollte `disabled = not sim.can_start_wave()` nutzen und bei `can_call_early()` "+N Tau" zeigen.
 
 ## Balance
-`powershell -NoProfile -ExecutionPolicy Bypass -File tools/balance/run.ps1` druckt alle Tabellen.
-Die Zusagen stehen als Test in `tests/test_battle_balance.gd`. Die Strategie (`tools/balance/strategy.gd`)
-setzt auf die Plätze mit dem meisten Weg, stärkt laufend und hält beim Nebelfürsten auf den Stärksten.
+`powershell -NoProfile -ExecutionPolicy Bypass -File tools/balance/run.ps1` druckt die Kampftabellen.
+`-Nur stunde` protokolliert die erste Stunde, `-Nur woche` sieben Tage, beide mit echtem Kampf und den
+echten Regeln aus `scripts/logic/meta/` (`tools/balance/laufbahn.gd`).
+Die Zusagen stehen als Tests in `tests/test_battle_balance.gd` und `tests/test_battle_anfang.gd`. Die Strategie
+(`tools/balance/strategy.gd`) setzt auf die Plätze mit dem meisten Weg, stärkt laufend und hält beim
+Nebelfürsten auf den Stärksten.
+
+### Wellenkurve (`WaveCatalog`)
+- Lebensfaktor 1,12 je Welle, ab Welle 20 nur noch 1,10, ab Welle 11 einmalig mal 1,5.
+- Gruppen wachsen je Runde um 30 % (vorher um 4 Gegner je Gruppe).
+
+### Stand nach Runde 2
+| Erste Stunde (vernünftig gespielt) | Minute |
+|---|---|
+| Kampf 1 endet bei Welle 10 bis 14, erstes Level, erstes Beschwören | 5 bis 6 |
+| Erste Verwandlung | 11 bis 14 |
+| Erstes Gebäude | 19 bis 25 |
+| Welle 25 bis 28 | 19 bis 24 |
+| Welle 36 | 60 |
+
+Woche: Tag 2 Welle 39, Tag 3 Welle 55, Tag 4 bis 7 Stillstand bei 57 bis 58.
+
+## Kampf als Funktion (für Tests anderer Bereiche)
+
+```gdscript
+const KampfProbe := preload("res://tools/balance/kampf_probe.gd")
+var wellen: int = KampfProbe.waves(team, damage_factor, map_id, seed_value, step)
+```
+
+- `team`: `id -> {"stage": int, "level": int}`; `damage_factor` aus `Buildings.damage_factor(profile)`.
+- Nur `team` ist Pflicht. Vorgaben: Faktor 1.0, Standardkarte, Seed 0, Takt 1/20 s.
+- Deterministisch und je Eingabe zwischengespeichert. Spielweise: vernünftig (`Strategy.Style.SENSIBLE`), Deckel 80 Wellen.
+- Laufzeit auf dem Entwicklungs-PC: etwa 0,25 s je Kampf am Anfang, etwa 1 s bei Welle 55.
