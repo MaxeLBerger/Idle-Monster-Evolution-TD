@@ -1,6 +1,7 @@
 class_name BattleSim
 extends RefCounted
 ## Deterministische Kampfsimulation ohne Knoten. Darstellung und Klang hören nur auf die Signale.
+## Beschreibung aller Signale und Felder: docs/anschluesse/kampf.md
 
 signal monster_placed(monster: MonsterUnit)
 signal monster_upgraded(monster: MonsterUnit)
@@ -15,13 +16,39 @@ signal wave_cleared(wave: int, gold: int)
 signal battle_lost(wave: int)
 signal resources_changed
 
+signal wave_modified(wave: int, modifiers: Array)
+signal wave_called_early(wave: int, bonus: int)
+signal campaign_cleared(wave: int)
+signal priority_changed(monster: MonsterUnit)
+signal ability_ready(monster: MonsterUnit)
+## targets sind EnemyUnits, bei Segen MonsterUnits.
+signal ability_used(monster: MonsterUnit, ability: String, at: Vector2, targets: Array)
+## status: "wurzel", "betaeubt", "brand", "markiert", "panzerbruch", "rueckstoss"
+signal status_applied(enemy: EnemyUnit, status: String, seconds: float)
+signal shield_broken(enemy: EnemyUnit)
+signal shield_restored(enemy: EnemyUnit)
+signal enemy_healed(enemy: EnemyUnit, amount: float, healer: EnemyUnit)
+signal enemy_split(parent: EnemyUnit, children: Array)
+signal enemy_dashed(enemy: EnemyUnit, seconds: float)
+signal boss_phase_changed(boss: EnemyUnit, phase: int)
+signal boss_summoned(boss: EnemyUnit, minions: Array)
+signal boss_breath(boss: EnemyUnit, monsters: Array, seconds: float)
+signal life_restored(amount: int)
+
 const START_LIVES := 20
 const START_TAU := 240
-const MAX_BOOST := 3
-const BOOST_DAMAGE := 0.6
+const MAX_BOOST := 5
+const BOOST_DAMAGE := 0.5
 const SELL_SHARE := 0.6
 const SLOW_SECONDS := 1.6
 const CHAIN_RADIUS := 2.4
+## So viele Wellen dürfen durch vorzeitiges Rufen gleichzeitig laufen.
+const MAX_OPEN_WAVES := 3
+const SHIELD_PAUSE := 3.0
+const BURN_STEP := 0.5
+const PUSH_SPEED := 7.0
+const MEND_COST := 100
+const MEND_STEP := 60
 
 var map: MapData
 ## id -> {"stage": int, "level": int}
@@ -37,9 +64,18 @@ var gold_earned: int = 0
 var kills: int = 0
 var wave_active: bool = false
 var lost: bool = false
+## Bestimmt die Besonderheiten der Endloswellen. Vor der ersten Welle setzen.
+var modifier_seed: int = 0
+## Gestartete, noch nicht besiegte Wellen.
+var open_waves: Array[int] = []
+## Wie oft die Quelle schon mit Tau gestärkt wurde.
+var mends: int = 0
 
+## Einträge: [Zeitpunkt, Gegner-ID, Welle]
 var _queue: Array = []
 var _clock: float = 0.0
+var _healed_waves: Array[int] = []
+var _campaign_done: bool = false
 
 
 func _init(p_map: MapData, p_team: Dictionary, p_damage_bonus: float = 1.0) -> void:
@@ -47,6 +83,8 @@ func _init(p_map: MapData, p_team: Dictionary, p_damage_bonus: float = 1.0) -> v
 	team = p_team
 	damage_bonus = p_damage_bonus
 
+
+# --- Aufstellen ---------------------------------------------------------------
 
 func is_placed(id: String) -> bool:
 	return monsters.values().any(func(m: MonsterUnit) -> bool: return m.id == id)
@@ -69,6 +107,9 @@ func place(id: String, slot: int) -> MonsterUnit:
 	m.pos = map.slots[slot]
 	m.stats = MonsterCatalog.stats(id, m.stage, m.level)
 	m.spent = int(m.stats["cost"])
+	m.ability = AbilityCatalog.for_monster(id, m.stage)
+	if not m.ability.is_empty():
+		m.ability_left = float(AbilityCatalog.ALL[m.ability]["cooldown"]) * 0.5
 	tau -= m.spent
 	monsters[slot] = m
 	monster_placed.emit(m)
@@ -107,19 +148,121 @@ func sell(slot: int) -> bool:
 	return true
 
 
-func start_wave() -> bool:
-	if wave_active or lost:
+func set_priority(slot: int, priority: MonsterUnit.Priority) -> bool:
+	var m: MonsterUnit = monsters.get(slot)
+	if m == null:
 		return false
+	m.priority = priority
+	priority_changed.emit(m)
+	return true
+
+
+func cycle_priority(slot: int) -> bool:
+	var m: MonsterUnit = monsters.get(slot)
+	if m == null:
+		return false
+	return set_priority(slot, ((m.priority + 1) % MonsterUnit.Priority.size()) as MonsterUnit.Priority)
+
+
+func set_autocast(slot: int, on: bool) -> void:
+	var m: MonsterUnit = monsters.get(slot)
+	if m != null:
+		m.autocast = on
+
+
+func can_cast(slot: int) -> bool:
+	var m: MonsterUnit = monsters.get(slot)
+	return m != null and not lost and wave_active and not m.ability.is_empty() \
+		and m.ability_left <= 0.0 and m.daze_left <= 0.0
+
+
+## Fähigkeit von Hand auslösen. false, wenn nicht bereit oder kein lohnendes Ziel da ist.
+func cast_ability(slot: int) -> bool:
+	return can_cast(slot) and _cast(monsters[slot], false)
+
+
+## Tau-Preis für einen Lebenspunkt der Quelle, 0 wenn sie voll ist.
+func mend_cost() -> int:
+	return 0 if lives >= START_LIVES or lost else MEND_COST + MEND_STEP * mends
+
+
+func mend() -> bool:
+	var cost := mend_cost()
+	if cost <= 0 or tau < cost:
+		return false
+	tau -= cost
+	mends += 1
+	restore_life(1)
+	return true
+
+
+# --- Wellen -------------------------------------------------------------------
+
+## Auch während einer Welle erlaubt, sobald deren Gegner alle erschienen sind.
+func can_start_wave() -> bool:
+	if lost:
+		return false
+	return not wave_active or (_queue.is_empty() and open_waves.size() < MAX_OPEN_WAVES)
+
+
+func can_call_early() -> bool:
+	return wave_active and can_start_wave()
+
+
+## Tau, das der vorgezogene Start der nächsten Welle jetzt brächte.
+func early_bonus() -> int:
+	if not can_call_early():
+		return 0
+	return 10 + wave * 2 + mini(enemies.size(), 20) * 2
+
+
+func start_wave() -> bool:
+	if not can_start_wave():
+		return false
+	var early := wave_active
+	var bonus := early_bonus()
+	if not early:
+		_clock = 0.0
+		_queue.clear()
 	wave += 1
 	wave_active = true
-	_clock = 0.0
-	_queue.clear()
-	for g: Array in WaveCatalog.groups(wave):
+	open_waves.append(wave)
+	var mods := modifiers_for(wave)
+	for g: Array in _groups(wave):
 		for i in int(g[1]):
-			_queue.append([float(g[3]) + i * float(g[2]), String(g[0])])
+			_queue.append([_clock + float(g[3]) + i * float(g[2]), String(g[0]), wave])
 	_queue.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	wave_started.emit(wave)
+	if not mods.is_empty():
+		wave_modified.emit(wave, mods)
+	if early:
+		tau += bonus
+		wave_called_early.emit(wave, bonus)
+		resources_changed.emit()
 	return true
+
+
+func modifiers_for(wave_nr: int) -> Array[String]:
+	return ModifierCatalog.for_wave(wave_nr, modifier_seed)
+
+
+## Vorschau: je Gegnerart {"id", "count", "hp", "shield", "weak", "resist", "traits"}.
+func preview_wave(wave_nr: int) -> Array:
+	var mods := modifiers_for(wave_nr)
+	var out: Array = []
+	for g: Array in _groups(wave_nr):
+		var def: Dictionary = EnemyCatalog.ALL[g[0]]
+		var hp := float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * ModifierCatalog.factor(mods, "hp")
+		out.append({
+			"id": g[0], "count": int(g[1]), "hp": hp,
+			"shield": float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + hp * ModifierCatalog.total(mods, "shield"),
+			"weak": def.get("weak", []), "resist": def.get("resist", []), "traits": def.get("traits", []),
+		})
+	return out
+
+
+func next_wave_preview() -> Array:
+	return preview_wave(wave + 1)
 
 
 func tick(dt: float) -> void:
@@ -127,46 +270,342 @@ func tick(dt: float) -> void:
 		return
 	_clock += dt
 	while not _queue.is_empty() and float(_queue[0][0]) <= _clock:
-		_spawn(String(_queue.pop_front()[1]))
+		var entry: Array = _queue.pop_front()
+		_spawn(String(entry[1]), int(entry[2]))
 	_move_enemies(dt)
 	if lost:
 		return
-	_attack(dt)
-	if _queue.is_empty() and enemies.is_empty():
-		_clear_wave()
+	_act_monsters(dt)
+	_check_waves()
 
 
-func _spawn(id: String) -> void:
+# --- Wirkungen (auch von AbilityEffects benutzt) ------------------------------
+
+## Angriffsschaden mit Stärken, Forschung und Aura, noch ohne Element und Panzer.
+func attack_damage(m: MonsterUnit) -> float:
+	return float(m.stats["damage"]) * (1.0 + BOOST_DAMAGE * (m.boost - 1)) * damage_bonus * _aura_bonus(m)
+
+
+func enemies_within(at: Vector2, radius: float) -> Array:
+	return enemies.filter(func(e: EnemyUnit) -> bool: return e.pos.distance_to(at) <= radius)
+
+
+func monsters_within(at: Vector2, radius: float) -> Array:
+	return monsters.values().filter(func(m: MonsterUnit) -> bool: return m.pos.distance_to(at) <= radius)
+
+
+func pick_target(m: MonsterUnit) -> EnemyUnit:
+	var best: EnemyUnit = null
+	var best_score := 0.0
+	var reach := float(m.stats["range"])
+	for e in enemies:
+		if e.pos.distance_to(m.pos) > reach:
+			continue
+		var score := _score(m, e)
+		if best == null or score > best_score:
+			best = e
+			best_score = score
+	return best
+
+
+func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String = "treffer") -> void:
+	if not e.alive:
+		return
+	e.last_effect = ElementCatalog.effect(source.element(), e.weak, e.resist)
+	e.last_kind = kind
+	var rest := amount * ElementCatalog.factor(e.last_effect)
+	if e.mark_left > 0.0:
+		rest *= 1.0 + e.mark
+	var absorbed := 0.0
+	if e.shield > 0.0:
+		absorbed = minf(e.shield, rest)
+		e.shield -= absorbed
+		rest -= absorbed
+		if e.shield <= 0.0:
+			shield_broken.emit(e)
+	e.shield_wait = SHIELD_PAUSE
+	var dealt := 0.0
+	if rest > 0.0:
+		var armor := 0.0 if kind == "brand" or e.break_left > 0.0 else e.armor
+		dealt = maxf(rest - armor, rest * 0.15)
+	# Kein Treffer überspringt eine Phase des Nebelfürsten.
+	var limit := _phase_limit(e)
+	dealt = minf(dealt, e.hp - limit)
+	e.hp -= dealt
+	e.last_absorbed = absorbed
+	source.damage_dealt += dealt + absorbed
+	var slow := float(source.stats["slow"])
+	if kind == "treffer" and slow > 0.0:
+		slow_enemy(e, slow, SLOW_SECONDS)
+	enemy_damaged.emit(e, dealt + absorbed, source)
+	if e.hp <= 0.0:
+		_kill(e)
+	elif limit > 0.0 and e.hp <= limit + 0.001:
+		_enter_phase(e, e.phase + 1)
+
+
+func slow_enemy(e: EnemyUnit, amount: float, seconds: float) -> void:
+	var strength := amount * (1.0 - e.tenacity)
+	if strength >= e.slow or e.slow_left <= 0.0:
+		e.slow = strength
+		e.slow_left = seconds
+
+
+func stun_enemy(e: EnemyUnit, seconds: float, kind: String = "betaeubt") -> void:
+	if not e.alive:
+		return
+	var time := seconds * (1.0 - e.tenacity)
+	if time > e.stun_left:
+		e.stun_left = time
+		e.stun_kind = kind
+		status_applied.emit(e, kind, time)
+
+
+func burn_enemy(e: EnemyUnit, dps: float, seconds: float, source: MonsterUnit) -> void:
+	if not e.alive:
+		return
+	if e.burn_left <= 0.0:
+		e.burn_tick = BURN_STEP
+	e.burn_dps = maxf(dps, e.burn_dps if e.burn_left > 0.0 else 0.0)
+	e.burn_left = maxf(e.burn_left, seconds)
+	e.burn_source = source
+	status_applied.emit(e, "brand", seconds)
+
+
+func mark_enemy(e: EnemyUnit, bonus: float, seconds: float) -> void:
+	e.mark = maxf(bonus, e.mark if e.mark_left > 0.0 else 0.0)
+	e.mark_left = maxf(e.mark_left, seconds)
+	status_applied.emit(e, "markiert", seconds)
+
+
+func break_armor(e: EnemyUnit, seconds: float) -> void:
+	e.break_left = maxf(e.break_left, seconds)
+	status_applied.emit(e, "panzerbruch", seconds)
+
+
+func strip_shield(e: EnemyUnit) -> void:
+	if e.shield > 0.0:
+		e.shield = 0.0
+		e.shield_wait = SHIELD_PAUSE
+		shield_broken.emit(e)
+
+
+func push_enemy(e: EnemyUnit, meters: float) -> void:
+	var push := minf(meters * (1.0 - e.tenacity), e.distance)
+	if push > e.push_left:
+		e.push_left = push
+		status_applied.emit(e, "rueckstoss", push / PUSH_SPEED)
+
+
+func restore_life(amount: int) -> void:
+	var gain := mini(amount, START_LIVES - lives)
+	if gain <= 0:
+		return
+	lives += gain
+	life_restored.emit(gain)
+	resources_changed.emit()
+
+
+## Höchstens ein Lebenspunkt je Welle durch Fähigkeiten.
+func restore_life_once_per_wave(amount: int) -> void:
+	if lives < START_LIVES and not _healed_waves.has(wave):
+		_healed_waves.append(wave)
+		restore_life(amount)
+
+
+# --- Intern -------------------------------------------------------------------
+
+func _groups(wave_nr: int) -> Array:
+	var extra := ModifierCatalog.factor(modifiers_for(wave_nr), "count")
+	var out := WaveCatalog.groups(wave_nr)
+	for g: Array in out:
+		if g[0] != "nebelfuerst":
+			g[1] = int(round(int(g[1]) * extra))
+			g[2] = float(g[2]) / extra
+	return out
+
+
+func _spawn(id: String, wave_nr: int, distance: float = 0.0) -> EnemyUnit:
 	var def: Dictionary = EnemyCatalog.ALL[id]
+	var mods := modifiers_for(wave_nr)
 	var e := EnemyUnit.new()
 	e.id = id
-	e.max_hp = float(def["hp"]) * WaveCatalog.hp_factor(wave)
+	e.wave = wave_nr
+	e.max_hp = float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * ModifierCatalog.factor(mods, "hp")
 	e.hp = e.max_hp
-	e.speed = float(def["speed"])
-	e.armor = float(def["armor"])
-	e.pos = map.position_at(0.0)
+	e.speed = float(def["speed"]) * ModifierCatalog.factor(mods, "speed")
+	e.armor = float(def["armor"]) + ModifierCatalog.total(mods, "armor")
+	e.tau = int(round(int(def["tau"]) * ModifierCatalog.factor(mods, "tau")))
+	e.weak = def.get("weak", [])
+	e.resist = def.get("resist", [])
+	e.tenacity = float(def.get("tenacity", 0.0))
+	e.max_shield = float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + e.max_hp * ModifierCatalog.total(mods, "shield")
+	e.shield = e.max_shield
+	e.shield_regen = float(def.get("shield_regen", 0.0))
+	e.regen = ModifierCatalog.total(mods, "regen")
+	if def.has("dash"):
+		e.dash_wait = float(def["dash"]["every"]) * 0.5
+	if def.has("heal"):
+		e.heal_wait = float(def["heal"]["every"])
+	e.distance = distance
+	e.pos = map.position_at(distance)
+	if def.has("phases"):
+		_apply_phase(e, 1)
 	enemies.append(e)
 	enemy_spawned.emit(e)
+	return e
 
 
 func _move_enemies(dt: float) -> void:
 	var end := map.length()
 	for e: EnemyUnit in enemies.duplicate():
-		e.slow_left = maxf(e.slow_left - dt, 0.0)
-		var factor := 1.0 - e.slow if e.slow_left > 0.0 else 1.0
-		e.distance += e.speed * factor * dt
+		if not e.alive:
+			continue
+		_update_status(e, dt)
+		if not e.alive:
+			continue
+		_update_traits(e, dt)
+		if e.push_left > 0.0:
+			var step := minf(e.push_left, PUSH_SPEED * dt)
+			e.push_left -= step
+			e.distance = maxf(e.distance - step, 0.0)
+		else:
+			e.distance += e.current_speed() * dt
 		e.pos = map.position_at(e.distance)
 		if e.distance >= end:
-			e.alive = false
-			enemies.erase(e)
-			lives = maxi(lives - int(EnemyCatalog.ALL[e.id]["lives"]), 0)
-			enemy_leaked.emit(e)
-			resources_changed.emit()
-			if lives == 0:
-				lost = true
-				wave_active = false
-				battle_lost.emit(wave)
+			_leak(e)
+			if lost:
 				return
+
+
+func _leak(e: EnemyUnit) -> void:
+	e.alive = false
+	enemies.erase(e)
+	lives = maxi(lives - int(EnemyCatalog.ALL[e.id]["lives"]), 0)
+	enemy_leaked.emit(e)
+	resources_changed.emit()
+	if lives == 0:
+		lost = true
+		wave_active = false
+		battle_lost.emit(wave)
+
+
+func _update_status(e: EnemyUnit, dt: float) -> void:
+	e.slow_left = maxf(e.slow_left - dt, 0.0)
+	e.stun_left = maxf(e.stun_left - dt, 0.0)
+	e.mark_left = maxf(e.mark_left - dt, 0.0)
+	e.break_left = maxf(e.break_left - dt, 0.0)
+	if e.burn_left > 0.0:
+		e.burn_left -= dt
+		e.burn_tick -= dt
+		if e.burn_tick <= 0.0:
+			e.burn_tick += BURN_STEP
+			damage_enemy(e, e.burn_dps * BURN_STEP, e.burn_source, "brand")
+			if not e.alive:
+				return
+	if e.regen > 0.0:
+		e.hp = minf(e.hp + e.max_hp * e.regen * dt, e.max_hp)
+	if e.shield_regen > 0.0 and e.shield < e.max_shield:
+		e.shield_wait = maxf(e.shield_wait - dt, 0.0)
+		if e.shield_wait <= 0.0:
+			var was_gone := e.shield <= 0.0
+			e.shield = minf(e.shield + e.max_shield * e.shield_regen * dt, e.max_shield)
+			if was_gone:
+				shield_restored.emit(e)
+
+
+func _update_traits(e: EnemyUnit, dt: float) -> void:
+	var def: Dictionary = EnemyCatalog.ALL[e.id]
+	if e.dash_left > 0.0:
+		e.dash_left = maxf(e.dash_left - dt, 0.0)
+	if e.stun_left > 0.0:
+		return
+	if def.has("dash"):
+		e.dash_wait -= dt
+		if e.dash_wait <= 0.0:
+			e.dash_wait = float(def["dash"]["every"])
+			e.dash_left = float(def["dash"]["seconds"])
+			enemy_dashed.emit(e, e.dash_left)
+	if def.has("heal"):
+		e.heal_wait -= dt
+		if e.heal_wait <= 0.0:
+			e.heal_wait = float(def["heal"]["every"])
+			_heal_around(e, def["heal"])
+	if e.phase > 0:
+		_boss_actions(e, def["phases"][e.phase - 1], dt)
+
+
+func _heal_around(healer: EnemyUnit, rule: Dictionary) -> void:
+	var amount := float(rule["amount"]) * WaveCatalog.hp_factor(healer.wave)
+	for e: EnemyUnit in enemies_within(healer.pos, float(rule["radius"])):
+		if e == healer or e.hp >= e.max_hp:
+			continue
+		var gain := minf(amount, e.max_hp - e.hp)
+		e.hp += gain
+		enemy_healed.emit(e, gain, healer)
+
+
+func _boss_actions(boss: EnemyUnit, rule: Dictionary, dt: float) -> void:
+	boss.summon_wait -= dt
+	if boss.summon_wait <= 0.0:
+		var summon: Dictionary = rule["summon"]
+		boss.summon_wait = float(summon["every"])
+		var minions: Array = []
+		for i in int(summon["count"]):
+			var minion := _spawn(String(summon["id"]), boss.wave, maxf(boss.distance - 0.5 * i, 0.0))
+			minion.tau = 1
+			minions.append(minion)
+		boss_summoned.emit(boss, minions)
+	if rule.has("breath"):
+		boss.breath_wait -= dt
+		if boss.breath_wait <= 0.0:
+			var breath: Dictionary = rule["breath"]
+			boss.breath_wait = float(breath["every"])
+			var dazed := monsters_within(boss.pos, float(breath["radius"]))
+			for m: MonsterUnit in dazed:
+				m.daze_left = float(breath["seconds"])
+			if not dazed.is_empty():
+				boss_breath.emit(boss, dazed, float(breath["seconds"]))
+
+
+func _phase_limit(e: EnemyUnit) -> float:
+	if e.phase <= 0:
+		return 0.0
+	var phases: Array = EnemyCatalog.ALL[e.id]["phases"]
+	return e.max_hp * float(phases[e.phase]["at"]) if e.phase < phases.size() else 0.0
+
+
+func _enter_phase(boss: EnemyUnit, phase: int) -> void:
+	_apply_phase(boss, phase)
+	boss_phase_changed.emit(boss, phase)
+
+
+func _apply_phase(boss: EnemyUnit, phase: int) -> void:
+	var rule: Dictionary = EnemyCatalog.ALL[boss.id]["phases"][phase - 1]
+	boss.phase = phase
+	boss.weak = rule["weak"]
+	boss.resist = rule["resist"]
+	boss.summon_wait = float(rule["summon"]["every"]) * 0.5
+	if rule.has("breath"):
+		boss.breath_wait = float(rule["breath"]["every"]) * 0.4
+	if rule.has("shield"):
+		boss.max_shield = boss.max_hp * float(rule["shield"])
+		boss.shield = boss.max_shield
+
+
+func _kill(e: EnemyUnit) -> void:
+	e.alive = false
+	enemies.erase(e)
+	kills += 1
+	tau += e.tau
+	enemy_died.emit(e)
+	resources_changed.emit()
+	var def: Dictionary = EnemyCatalog.ALL[e.id]
+	if def.has("split"):
+		var children: Array = []
+		for i in int(def["split"]["count"]):
+			children.append(_spawn(String(def["split"]["into"]), e.wave, maxf(e.distance - 0.45 * i, 0.0)))
+		enemy_split.emit(e, children)
 
 
 func _aura_bonus(target: MonsterUnit) -> float:
@@ -178,28 +617,57 @@ func _aura_bonus(target: MonsterUnit) -> float:
 	return 1.0 + best
 
 
-func _attack(dt: float) -> void:
+func _act_monsters(dt: float) -> void:
 	for m: MonsterUnit in monsters.values():
-		m.cooldown = maxf(m.cooldown - dt, 0.0)
+		m.haste_left = maxf(m.haste_left - dt, 0.0)
+		if m.daze_left > 0.0:
+			m.daze_left = maxf(m.daze_left - dt, 0.0)
+			continue
+		if not m.ability.is_empty():
+			if m.ability_left > 0.0:
+				m.ability_left = maxf(m.ability_left - dt, 0.0)
+				if m.ability_left <= 0.0:
+					ability_ready.emit(m)
+			if m.ability_left <= 0.0 and m.autocast:
+				_cast(m, true)
+		var rate := 1.0 + m.haste if m.haste_left > 0.0 else 1.0
+		m.cooldown = maxf(m.cooldown - dt * rate, 0.0)
 		if m.cooldown > 0.0:
 			continue
-		var target := _pick_target(m)
+		var target := pick_target(m)
 		if target == null:
 			continue
 		m.cooldown = float(m.stats["interval"])
 		var victims: Array = _victims(m, target)
 		monster_attacked.emit(m, target, victims)
-		var damage := float(m.stats["damage"]) * (1.0 + BOOST_DAMAGE * (m.boost - 1)) * damage_bonus * _aura_bonus(m)
+		var damage := attack_damage(m)
 		for e: EnemyUnit in victims:
-			_damage(e, damage, m)
+			damage_enemy(e, damage, m)
 
 
-func _pick_target(m: MonsterUnit) -> EnemyUnit:
-	var best: EnemyUnit = null
-	for e in enemies:
-		if e.pos.distance_to(m.pos) <= float(m.stats["range"]) and (best == null or e.distance > best.distance):
-			best = e
-	return best
+func _cast(m: MonsterUnit, auto: bool) -> bool:
+	if not AbilityEffects.cast(self, m, auto):
+		return false
+	m.ability_left = float(AbilityCatalog.ALL[m.ability]["cooldown"])
+	return true
+
+
+func _score(m: MonsterUnit, e: EnemyUnit) -> float:
+	# Der Weg als Nachkommaanteil entscheidet Gleichstände zugunsten des Vordersten.
+	var ahead := e.distance * 0.0001
+	match m.priority:
+		MonsterUnit.Priority.LAST:
+			return -e.distance
+		MonsterUnit.Priority.STRONG:
+			return e.hp + e.shield + ahead
+		MonsterUnit.Priority.WEAK:
+			return -(e.hp + e.shield) + ahead
+		MonsterUnit.Priority.FAST:
+			return e.current_speed() + ahead
+		MonsterUnit.Priority.VULNERABLE:
+			return ElementCatalog.effect(m.element(), e.weak, e.resist) * 10000.0 + e.distance
+		_:
+			return e.distance
 
 
 func _victims(m: MonsterUnit, target: EnemyUnit) -> Array:
@@ -225,29 +693,23 @@ func _victims(m: MonsterUnit, target: EnemyUnit) -> Array:
 	return out
 
 
-func _damage(e: EnemyUnit, amount: float, source: MonsterUnit) -> void:
-	if not e.alive:
-		return
-	var dealt := maxf(amount - e.armor, amount * 0.15)
-	e.hp -= dealt
-	if float(source.stats["slow"]) > 0.0:
-		e.slow = float(source.stats["slow"])
-		e.slow_left = SLOW_SECONDS
-	enemy_damaged.emit(e, dealt, source)
-	if e.hp <= 0.0:
-		e.alive = false
-		enemies.erase(e)
-		kills += 1
-		tau += int(EnemyCatalog.ALL[e.id]["tau"])
-		enemy_died.emit(e)
-		resources_changed.emit()
+func _check_waves() -> void:
+	for w: int in open_waves.duplicate():
+		if _queue.any(func(entry: Array) -> bool: return entry[2] == w) \
+				or enemies.any(func(e: EnemyUnit) -> bool: return e.wave == w):
+			continue
+		open_waves.erase(w)
+		_clear_wave(w)
 
 
-func _clear_wave() -> void:
-	wave_active = false
-	waves_cleared = wave
-	var gold := 20 + wave * 8
+func _clear_wave(cleared: int) -> void:
+	wave_active = not open_waves.is_empty()
+	waves_cleared = wave if open_waves.is_empty() else int(open_waves.min()) - 1
+	var gold := 20 + cleared * 8
 	gold_earned += gold
-	tau += 30 + wave * 4
-	wave_cleared.emit(wave, gold)
+	tau += 30 + cleared * 4
+	wave_cleared.emit(cleared, gold)
 	resources_changed.emit()
+	if not _campaign_done and waves_cleared >= WaveCatalog.CAMPAIGN_WAVES:
+		_campaign_done = true
+		campaign_cleared.emit(waves_cleared)
