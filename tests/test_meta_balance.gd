@@ -85,7 +85,7 @@ class Player:
 		var m: Dictionary = p.monsters[id]
 		return int(m["stage"]) * 1000.0 + int(m["level"]) * 10.0 + int(MonsterCatalog.ALL[id]["rarity"])
 
-	## Kauft das Günstigste: Level oder Gebäude.
+	## Kauft das Günstigste: Level oder Forschung.
 	func _buy() -> bool:
 		var price := 1 << 60
 		var monster := ""
@@ -96,12 +96,12 @@ class Player:
 				if c < price:
 					price = c
 					monster = id
-		for id: String in Buildings.ALL:
-			if Buildings.can_upgrade(p, id) and int(Buildings.cost(p, id)["gold"]) < price:
-				price = Buildings.cost(p, id)["gold"]
+		for id: String in Research.ALL:
+			if Research.can_buy(p, id) and int(Research.cost(p, id)["gold"]) < price:
+				price = Research.cost(p, id)["gold"]
 				building = id
 		if building != "":
-			return Buildings.upgrade(p, building)
+			return Research.buy(p, building)
 		return monster != "" and Progression.level_up(p, monster)
 
 	func stage_count(stage: int) -> int:
@@ -172,3 +172,6 @@ func test_fortschritt_nach_stunde_tag_und_woche() -> void:
 	# Mit echtem Kampf sind es nach einer Woche schon 38 von 40: viel mehr Ziel bleibt nicht.
 	ok(Buildings.total_levels(s.p) < 10 * Buildings.ALL.size(), "Gebäude nicht fertig: %d" % Buildings.total_levels(s.p))
 	ok(s.top_level() < Progression.MAX_LEVEL - 10, "Level nicht ausgereizt: %d" % s.top_level())
+	# Die Knoten ohne Ende schlucken den Überschuss: nichts häuft sich an.
+	ok(s.p.essence < 1500, "Essenz bleibt klein: %d" % s.p.essence)
+	ok(s.p.gold < 40_000, "Gold bleibt klein: %d" % s.p.gold)

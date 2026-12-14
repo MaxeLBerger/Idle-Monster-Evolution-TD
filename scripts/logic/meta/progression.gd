@@ -146,14 +146,17 @@ static func apply_battle(p: Profile, waves_cleared: int, gold: int, extra: Dicti
 	var kills := maxi(int(extra.get("kills", enemies["kills"])), 0)
 	var bosses := maxi(int(extra.get("bosses", enemies["bosses"])), 0)
 	var new_waves := maxi(waves - p.best_wave, 0)
-	var essence := waves + bosses * ESSENCE_PER_BOSS
+	var essence := Research.battle_essence(p, waves + bosses * ESSENCE_PER_BOSS)
+	var earned := Research.battle_gold(p, gold)
 	var crystals := new_waves * CRYSTALS_PER_NEW_WAVE
-	p.gold += maxi(gold, 0)
+	p.gold += earned
 	p.essence += essence
 	p.crystals += crystals
 	p.best_wave = maxi(p.best_wave, waves)
 	@warning_ignore("integer_division")
-	var shards := give_shards(p, waves / WAVES_PER_SHARD)
+	var found := waves / WAVES_PER_SHARD
+	# Splitterkunde zählt nur, wenn der Kampf überhaupt Splitter gebracht hat.
+	var shards := give_shards(p, found + Research.battle_shards(p) if found > 0 else 0)
 	if waves > 0:
 		p.count("battles")
 		p.count("waves", waves)
@@ -164,7 +167,7 @@ static func apply_battle(p: Profile, waves_cleared: int, gold: int, extra: Dicti
 	Events.record_battle(p, waves, kills, at)
 	var rank := AccountLevel.add_xp(p, waves * AccountLevel.XP_PER_WAVE + new_waves * AccountLevel.XP_PER_NEW_BEST)
 	return {
-		"gold": maxi(gold, 0), "essence": essence, "crystals": crystals + int(rank["crystals"]),
+		"gold": earned, "essence": essence, "crystals": crystals + int(rank["crystals"]),
 		"shards": shards, "kills": kills, "bosses": bosses, "new_best": new_waves > 0,
 		"xp": rank["xp"], "level": rank["level"], "levels": rank["levels"], "unlocked": rank["unlocked"],
 	}

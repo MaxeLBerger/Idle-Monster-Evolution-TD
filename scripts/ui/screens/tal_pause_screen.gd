@@ -40,8 +40,13 @@ func _init(sim: BattleSim) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	list.add_child(row)
 	row.add_child(TalUi.amount("wave", "%d" % sim.waves_cleared))
-	row.add_child(TalUi.amount("gold", TalFormat.number(sim.gold_earned)))
-	row.add_child(TalUi.amount("essence", TalFormat.number(sim.waves_cleared)))
+	var gold := sim.gold_earned
+	var essence := sim.waves_cleared
+	if TalSession.profile != null:
+		gold = Research.battle_gold(TalSession.profile, gold)
+		essence = Research.battle_essence(TalSession.profile, essence)
+	row.add_child(TalUi.amount("gold", TalFormat.number(gold)))
+	row.add_child(TalUi.amount("essence", TalFormat.number(essence)))
 
 	leave_button = TalUi.button("Heimkehren", "home", "", Vector2(460, TalTheme.ZIEL))
 	leave_button.pressed.connect(func() -> void: leave_pressed.emit())

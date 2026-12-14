@@ -83,7 +83,15 @@ static func _lines(p: Profile, hours: float, gold: int, essence: int) -> Array:
 	]
 	var truhe := Buildings.level(p, "truhe")
 	if truhe > 0:
-		lines.append({"label": "Schatztruhe Stufe %d (+%d %%)" % [truhe, roundi(Buildings.TRUHE_RATE * truhe * 100)],
+		var share := Buildings.TRUHE_RATE * truhe
+		var rate_now := rate(p)
+		var base := float(rate_now["gold"]) / Buildings.idle_factor(p)
+		var base_essence := float(rate_now["essence"]) / Buildings.idle_factor(p)
+		lines.append({"label": "Schatztruhe Stufe %d (+%d %%)" % [truhe, roundi(share * 100)],
+			"gold": int(hours * base * share), "essence": int(hours * base_essence * share)})
+	var craft := Research.level(p, "sammelkunst")
+	if craft > 0:
+		lines.append({"label": "Sammelkunst Stufe %d (+%d %%)" % [craft, roundi(Research.idle_bonus(p) * 100)],
 			"gold": 0, "essence": 0})
 	var last: Dictionary = lines[lines.size() - 1]
 	for key: String in ["gold", "essence"]:

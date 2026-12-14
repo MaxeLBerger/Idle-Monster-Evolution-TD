@@ -25,7 +25,7 @@ func report(style: int, label: String, seed_value: int) -> void:
 		s.battle()
 		print("%5d %4d %5d %6d %5d %5d  %s  %s | %s" % [s.battles, s.minutes(), s.last_seconds, s.last_waves, s.last_gold,
 			AccountLevel.level(s.p), s.team_text(), ", ".join(s.news), s.last_leaks])
-	print("Meilensteine (Minute): %s, Monster %d, Gold %d, Essenz %d, Kristalle %d, Gebäude %s" % [
+	print("Meilensteine (Minute): %s, Monster %d, Gold %d, Essenz %d, Kristalle %d, Forschung %s" % [
 		s.firsts, s.p.monsters.size(), s.p.gold, s.p.essence, s.p.crystals, s.p.buildings])
 
 
@@ -46,6 +46,6 @@ func week() -> void:
 
 
 func _line(label: String, s: Laufbahn) -> void:
-	print("BALANCE %-8s Kämpfe %2d, Spielzeit %3d min, beste Welle %2d, letzter Kampf %2d min, Rang %2d, Monster %d, Stufe 2+ %d, Stufe 3 %d, Gebäude %d, Essenz %d, Gold %d | %s" % [
+	print("BALANCE %-8s Kämpfe %2d, Spielzeit %3d min, beste Welle %2d, letzter Kampf %2d min, Rang %2d, Monster %d, Stufe 2+ %d, Stufe 3 %d, Forschung %d, Essenz %d, Gold %d | %s" % [
 		label, s.battles, s.minutes(), s.p.best_wave, int(s.last_seconds / 60.0), AccountLevel.level(s.p), s.p.monsters.size(),
-		s.stages(2), s.stages(3), Buildings.total_levels(s.p), s.p.essence, s.p.gold, s.team_text()])
+		s.stages(2), s.stages(3), Research.total_levels(s.p), s.p.essence, s.p.gold, s.team_text()])
