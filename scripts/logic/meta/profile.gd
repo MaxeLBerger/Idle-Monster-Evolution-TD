@@ -39,6 +39,8 @@ var achievements: Dictionary = {}
 var tutorial: Dictionary = {"seen": [], "done": false}
 ## Bruchteile aus der Truhe, damit häufiges Leeren nichts verschluckt.
 var idle_carry: Dictionary = {}
+## Laufendes Wochenereignis, siehe Events.
+var event: Dictionary = {}
 
 ## Schlüssel und Monster, die dieser Stand kennt, das Spiel aber nicht: werden mitgeschrieben.
 var _unknown: Dictionary = {}
@@ -74,6 +76,7 @@ func to_dict() -> Dictionary:
 		"buildings": buildings.duplicate(), "stats": stats.duplicate(), "daily": daily.duplicate(true),
 		"quest_tiers": quest_tiers.duplicate(), "achievements": achievements.duplicate(),
 		"tutorial": tutorial.duplicate(true), "idle_carry": idle_carry.duplicate(),
+		"event": event.duplicate(true),
 	}, true)
 	return out
 
@@ -97,6 +100,7 @@ func from_dict(raw: Dictionary) -> void:
 	quest_tiers = _int_dict(data.get("quest_tiers"))
 	achievements = _int_dict(data.get("achievements"))
 	daily = _dict(data.get("daily")).duplicate(true)
+	event = Events.sanitize(data.get("event"))
 	var t := _dict(data.get("tutorial"))
 	var seen: Variant = t.get("seen")
 	tutorial = {"seen": (seen as Array).duplicate() if seen is Array else [], "done": t.get("done") == true}

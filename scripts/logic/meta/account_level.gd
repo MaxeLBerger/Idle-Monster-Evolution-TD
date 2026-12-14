@@ -17,6 +17,7 @@ const UNLOCKS: Dictionary = {
 	"aufgaben": {"level": 2, "name": "Aufgaben"},
 	"erfolge": {"level": 3, "name": "Erfolge"},
 	"team_platz_4": {"level": 4, "name": "Vierter Teamplatz"},
+	"ereignisse": {"level": 4, "name": "Wochenereignisse"},
 	"gebaeude_truhe": {"level": 5, "name": "Schatztruhe ausbauen"},
 	"gebaeude_forschung": {"level": 6, "name": "Forschung"},
 	"zehnfach": {"level": 7, "name": "Zehnfach beschwören"},

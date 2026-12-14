@@ -37,3 +37,12 @@ static func duration(seconds: int) -> String:
 	if minutes % 60 == 0:
 		return "%d h" % hours
 	return "%d h %d min" % [hours, minutes % 60]
+
+
+## Restzeit, die auch über Tage reicht: "3 Tage 4 h".
+static func remaining(seconds: int) -> String:
+	var days := int(seconds / float(GameClock.DAY))
+	if days < 1:
+		return duration(seconds)
+	var hours := int((seconds - days * GameClock.DAY) / 3600.0)
+	return ("1 Tag %d h" % hours) if days == 1 else ("%d Tage %d h" % [days, hours])

@@ -7,6 +7,7 @@ signal monster_chosen(id: String)
 signal settings_pressed
 signal quests_pressed
 signal map_pressed
+signal event_pressed
 
 ## Reihenfolge der Knöpfe von links nach rechts.
 const WAYS: Array[String] = ["monster", "beschwoeren", "kampf", "truhe", "forschung"]
@@ -22,6 +23,8 @@ var buttons: Dictionary = {}
 var resources: TalResources
 var quest_button: Button
 var map_button: Button
+## Banner des Wochenereignisses, ab dem passenden Rang sichtbar.
+var event_button: Button
 var top_bar: HBoxContainer
 var backdrop: TalBackdrop
 var _badges: Dictionary = {}
@@ -105,7 +108,18 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 	map_button.add_theme_constant_override("icon_max_width", 48)
 	map_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	map_button.pressed.connect(func() -> void: map_pressed.emit())
-	column.add_child(map_button)
+	var under := TalUi.hbox(12)
+	column.add_child(under)
+	under.add_child(map_button)
+	under.add_child(TalUi.stretch())
+	event_button = TalUi.button("", "event", "PergamentKnopf", Vector2(330, TalTheme.ZIEL))
+	event_button.tooltip_text = tr("Wochenereignis (Taste E)")
+	event_button.add_theme_constant_override("icon_max_width", 56)
+	event_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_TEXT)
+	event_button.visible = false
+	event_button.pressed.connect(func() -> void: event_pressed.emit())
+	_add_badge("ereignis", event_button, -18)
+	under.add_child(event_button)
 
 	column.add_child(TalUi.stretch())
 
@@ -190,6 +204,18 @@ func _refresh_badges() -> void:
 	set_badge("forschung", "")
 	var waiting := TalInfo.quest_badge(_profile, GameClock.now())
 	set_badge("aufgaben", str(waiting) if waiting > 0 else "")
+	_refresh_event()
+
+
+func _refresh_event() -> void:
+	var event := Events.current(_profile, GameClock.now())
+	event_button.visible = not event.is_empty()
+	if event.is_empty():
+		return
+	event_button.text = "%s\n%s" % [tr(String(event["name"])), tr("noch %s") % TalFormat.remaining(int(event["remaining"]))]
+	var open := Events.claimable_count(_profile, GameClock.now())
+	var carried := not (_profile.event.get("carried", {}) as Dictionary).is_empty()
+	set_badge("ereignis", str(open) if open > 0 else ("!" if carried else ""))
 
 
 func show_map(id: String) -> void:
@@ -266,6 +292,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key == KEY_K:
 		get_viewport().set_input_as_handled()
 		map_pressed.emit()
+	elif key == KEY_E and event_button.visible:
+		get_viewport().set_input_as_handled()
+		event_pressed.emit()
 	elif key >= KEY_1 and key <= KEY_5:
 		get_viewport().set_input_as_handled()
 		way_chosen.emit(WAYS[key - KEY_1])

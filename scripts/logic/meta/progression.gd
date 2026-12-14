@@ -140,6 +140,7 @@ static func summon(p: Profile, rng: RandomNumberGenerator) -> Dictionary:
 static func apply_battle(p: Profile, waves_cleared: int, gold: int, extra: Dictionary = {}) -> Dictionary:
 	var at := GameClock.observe(p, int(extra.get("now", GameClock.now())))
 	Quests.refresh(p, at)
+	Events.refresh(p, at)
 	var waves := maxi(waves_cleared, 0)
 	var enemies := _wave_enemies(waves)
 	var kills := maxi(int(extra.get("kills", enemies["kills"])), 0)
@@ -160,6 +161,7 @@ static func apply_battle(p: Profile, waves_cleared: int, gold: int, extra: Dicti
 		TutorialGuide.notify(p, "battle_ended")
 	p.count("kills", kills)
 	p.count("bosses", bosses)
+	Events.record_battle(p, waves, kills, at)
 	var rank := AccountLevel.add_xp(p, waves * AccountLevel.XP_PER_WAVE + new_waves * AccountLevel.XP_PER_NEW_BEST)
 	return {
 		"gold": maxi(gold, 0), "essence": essence, "crystals": crystals + int(rank["crystals"]),
