@@ -11,9 +11,12 @@ func _fresh_settings() -> void:
 	TalSession.sim = null
 
 
-## Stand mit offenem Rang und ohne Führung.
-func _profile(rank: int = 6) -> Profile:
+## Stand ohne Führung. Ohne Angabe ist alles freigeschaltet.
+func _profile(rank: int = 0) -> Profile:
 	var p := Profile.new()
+	if rank == 0:
+		for id: String in AccountLevel.UNLOCKS:
+			rank = maxi(rank, AccountLevel.required_level(id))
 	p.account_xp = AccountLevel.total_xp_for(rank)
 	p.tutorial = {"seen": [], "done": true}
 	return p
@@ -185,7 +188,8 @@ func test_neuer_stand_wird_gefuehrt() -> void:
 func test_neues_nach_dem_kampf() -> void:
 	eq(TalInfo.maps_between(7, 12), ["Wasserfallklamm"] as Array[String])
 	eq(TalInfo.maps_between(12, 12).size(), 0)
-	ok(TalInfo.unlocked_between(1, 2).size() > 0, "Rang 2 bringt etwas")
+	var rank := AccountLevel.required_level("beschwoeren")
+	ok(TalInfo.unlocked_between(rank - 1, rank).size() > 0, "der Aufstieg bringt etwas")
 	var p := _profile(1)
 	var before := TalInfo.snapshot(p)
 	var sim := BattleSim.new(MapData.new(), p.battle_team())
@@ -212,3 +216,13 @@ func test_blase_weicht_dem_platzfenster_aus() -> void:
 	var at := TalGuide.bubble_position(area, Vector2(460, 180), aim, panel)
 	ok(not Rect2(at, Vector2(460, 180)).intersects(panel), "frei vom Fenster")
 	ok(not Rect2(at, Vector2(460, 180)).intersects(aim), "Ziel bleibt sichtbar")
+
+
+func test_verwandlungspreis_kommt_aus_den_regeln() -> void:
+	var p := _profile()
+	p.monsters["glutfunk"]["stage"] = 2
+	var wanted := Progression.evolve_requirements(p, "moosling")
+	var needs := TalMeta.evolve_needs(p, "moosling")
+	eq(needs.size(), 3, "Level, Essenz, Splitter")
+	eq(needs[1]["need"], int(wanted["essence"]["need"]), "Essenzpreis")
+

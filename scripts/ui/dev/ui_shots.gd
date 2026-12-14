@@ -224,8 +224,11 @@ func _write_profile() -> void:
 	p.best_wave = 7
 	p.last_collect = int(Time.get_unix_time_from_system()) - 3 * 3600 - 720
 	p.summons_since_rare = 6
-	# Rang 6: alles offen. Die Führung bekommt ihren eigenen Durchlauf.
-	p.account_xp = AccountLevel.total_xp_for(6) + 80
+	# Alles offen. Die Führung bekommt ihren eigenen Durchlauf.
+	var rank := 1
+	for id: String in AccountLevel.UNLOCKS:
+		rank = maxi(rank, AccountLevel.required_level(id))
+	p.account_xp = AccountLevel.total_xp_for(rank) + 80
 	p.tutorial = {"seen": [], "done": true}
 	p.stats = {"waves": 34, "kills": 640, "battles": 6, "level_ups": 40, "summons": 7}
 	p.monsters["moosling"] = {"level": 12, "stage": 1, "shards": 20}
