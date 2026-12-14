@@ -3,6 +3,14 @@ extends SubViewportContainer
 ## Porträt einer Figur aus der UnitFactory in einer eigenen kleinen 3D-Welt.
 ## Lebende Porträts rendern laufend, Karten nur ein Standbild.
 
+signal tapped
+
+const BASE_PITCH := 0.2165503
+const MIN_PITCH := -0.24
+const MAX_PITCH := 0.68
+const YAW_SPEED := 0.012
+const PITCH_SPEED := 0.0075
+
 ## Höhe in Metern, die das Bild fasst. 0 passt die Kamera an die Figur an.
 var reference_height: float = 0.0
 ## Mit fester Höhe: Figuren stehen auf derselben Linie, damit man Wachstum sieht.
@@ -10,15 +18,28 @@ var align_feet: bool = false
 var live: bool = false
 ## Grunddrehung, damit man die Figur leicht von der Seite sieht.
 var turn: float = -0.38
-## Ziehen dreht die Figur, Antippen lässt sie jubeln.
-var interactive: bool = false
+## Aktuelle Kameraneigung in Bogenmaß für die 3D-Ansicht.
+var pitch: float = BASE_PITCH
+## Lässt die Figur beim kurzen Antippen automatisch jubeln.
+var tap_celebrates: bool = true
+## Ziehen dreht und neigt die Figur in 3D, Antippen lässt sie jubeln.
+var interactive: bool = false:
+	set(v):
+		interactive = v
+		if v:
+			live = true
+		_apply_interactivity()
 var figure: UnitFigure
 
 var _viewport: SubViewport
 var _camera: Camera3D
 var _holder: Node3D
+var _focus_center: Vector3 = Vector3.ZERO
+var _distance: float = 3.0
 var _dragged: float = 0.0
 var _pressed: bool = false
+var _vel_yaw: float = 0.0
+var _vel_pitch: float = 0.0
 var _stills: int = 0
 
 
@@ -59,11 +80,16 @@ func _init(p_size: Vector2 = Vector2(160, 160), p_live: bool = false) -> void:
 
 
 func _ready() -> void:
-	if interactive:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_apply_interactivity()
 	set_process(false)
 	_refresh()
+
+
+func _apply_interactivity() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if interactive else Control.CURSOR_ARROW
+	if _viewport != null:
+		_refresh()
 
 
 ## Zeigt eine Linie in einer Stufe. silhouette verbirgt Unbekanntes als dunklen Umriss.
@@ -83,6 +109,11 @@ func celebrate() -> void:
 func _replace(next: UnitFigure, silhouette: bool) -> void:
 	TalUi.clear(_holder)
 	figure = next
+	_pressed = false
+	_dragged = 0.0
+	_vel_yaw = 0.0
+	_vel_pitch = 0.0
+	pitch = BASE_PITCH
 	if figure == null:
 		return
 	figure.rotation.y = turn
@@ -138,7 +169,16 @@ func _frame() -> void:
 	var view_h_at_foot := 2.0 * distance * slope
 	var target_cy := foot_c.y + (0.37 if align_feet or reference_height <= 0.0 else 0.42) * view_h_at_foot
 	var center := cam_basis * Vector3(mid_x, target_cy, foot_c.z)
-	_camera.look_at_from_position(center + direction * distance, center, Vector3.UP)
+	_focus_center = center
+	_distance = distance
+	_apply_camera()
+
+
+func _apply_camera() -> void:
+	if _camera == null:
+		return
+	var dir := Vector3(0.0, sin(pitch), cos(pitch))
+	_camera.look_at_from_position(_focus_center + dir * _distance, _focus_center, Vector3.UP)
 
 
 ## Umriss aller sichtbaren Teile im Raum der Figur; braucht keinen Szenenbaum.
@@ -181,13 +221,39 @@ func _refresh() -> void:
 		set_process(true)
 
 
-func _process(_delta: float) -> void:
-	if live or not is_visible_in_tree():
+func _process(delta: float) -> void:
+	if not live:
+		if not is_visible_in_tree():
+			return
+		_stills -= 1
+		if _stills <= 0:
+			_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			set_process(false)
 		return
-	_stills -= 1
-	if _stills <= 0:
-		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if figure == null or TalSettings.calm():
+		_vel_yaw = 0.0
+		_vel_pitch = 0.0
 		set_process(false)
+		return
+	if _pressed:
+		var hold_damp := exp(-18.0 * delta)
+		_vel_yaw *= hold_damp
+		_vel_pitch *= hold_damp
+		return
+	if absf(_vel_yaw) < 0.02 and absf(_vel_pitch) < 0.01:
+		_vel_yaw = 0.0
+		_vel_pitch = 0.0
+		set_process(false)
+		return
+	figure.rotation.y += _vel_yaw * delta
+	var next_pitch := clampf(pitch + _vel_pitch * delta, MIN_PITCH, MAX_PITCH)
+	if is_equal_approx(next_pitch, MIN_PITCH) or is_equal_approx(next_pitch, MAX_PITCH):
+		_vel_pitch = 0.0
+	pitch = next_pitch
+	_apply_camera()
+	var damp := exp(-6.5 * delta)
+	_vel_yaw *= damp
+	_vel_pitch *= damp
 
 
 func _notification(what: int) -> void:
@@ -196,19 +262,48 @@ func _notification(what: int) -> void:
 		_refresh()
 
 
-func _gui_input(event: InputEvent) -> void:
+## Verarbeitet Zieh- und Tipp-Gesten in 3D, auch weitergeleitet von einer Bühne.
+func forward_input(event: InputEvent) -> bool:
 	if not interactive or figure == null:
-		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
+		return false
+	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) or event is InputEventScreenTouch:
+		var down: bool = event.pressed
+		if down:
 			_pressed = true
 			_dragged = 0.0
+			_vel_yaw = 0.0
+			_vel_pitch = 0.0
+			if is_inside_tree():
+				set_process(true)
 		else:
 			if _pressed and _dragged < 8.0:
-				celebrate()
+				_vel_yaw = 0.0
+				_vel_pitch = 0.0
+				if tap_celebrates:
+					celebrate()
+				tapped.emit()
 			_pressed = false
-		accept_event()
-	elif event is InputEventMouseMotion and _pressed:
-		_dragged += absf(event.relative.x)
-		figure.rotation.y += event.relative.x * 0.012
+			if TalSettings.calm():
+				_vel_yaw = 0.0
+				_vel_pitch = 0.0
+		return true
+	if (event is InputEventMouseMotion or event is InputEventScreenDrag) and _pressed:
+		var rel: Vector2 = event.relative
+		_dragged += rel.length()
+		var dyaw := rel.x * YAW_SPEED
+		var dpitch := rel.y * PITCH_SPEED
+		figure.rotation.y += dyaw
+		pitch = clampf(pitch + dpitch, MIN_PITCH, MAX_PITCH)
+		_apply_camera()
+		if not TalSettings.calm():
+			_vel_yaw = clampf(lerpf(_vel_yaw, dyaw * 60.0, 0.55), -14.0, 14.0)
+			_vel_pitch = clampf(lerpf(_vel_pitch, dpitch * 60.0, 0.55), -6.0, 6.0)
+			if is_inside_tree():
+				set_process(true)
+		return true
+	return false
+
+
+func _gui_input(event: InputEvent) -> void:
+	if forward_input(event):
 		accept_event()

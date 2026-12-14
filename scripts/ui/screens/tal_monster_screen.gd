@@ -206,7 +206,7 @@ func _build_detail(detail: PanelContainer) -> void:
 	left.add_child(stage_box)
 	_portrait = TalPortrait.new(Vector2(320, 318), true)
 	_portrait.interactive = true
-	_portrait.tooltip_text = "Ziehen dreht, Antippen freut."
+	_portrait.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
 	stage_box.add_child(_portrait)
 	team_button = TalUi.button("Ins Team", "plus", "", Vector2(0, TalTheme.ZIEL))
 	team_button.pressed.connect(func() -> void: toggle_team())
@@ -321,18 +321,22 @@ func _build_evolve_box(parent: Control) -> void:
 	var pair := TalUi.hbox(4)
 	pictures.add_child(pair)
 	var from := TalUi.vbox(0)
-	_before = TalPortrait.new(Vector2(138, 166))
+	_before = TalPortrait.new(Vector2(138, 166), true)
 	_before.reference_height = 1.95
 	_before.align_feet = true
+	_before.interactive = true
+	_before.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
 	from.add_child(_before)
 	_before_name = TalUi.centered("", "Leise", TalTheme.SCHRIFT_KLEIN)
 	from.add_child(_before_name)
 	pair.add_child(from)
 	pair.add_child(TalUi.icon("arrow_right", 38))
 	var to := TalUi.vbox(0)
-	_after = TalPortrait.new(Vector2(166, 166))
+	_after = TalPortrait.new(Vector2(166, 166), true)
 	_after.reference_height = 1.95
 	_after.align_feet = true
+	_after.interactive = true
+	_after.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
 	to.add_child(_after)
 	_after_name = TalUi.centered("", "Titel", TalTheme.SCHRIFT_KLEIN)
 	to.add_child(_after_name)

@@ -284,3 +284,81 @@ func test_verwandlungspreis_kommt_aus_den_regeln() -> void:
 	var needs := TalInfo.evolve_needs(p, "moosling")
 	eq(needs.size(), 3, "Level, Essenz, Splitter")
 	eq(needs[1]["need"], int(wanted["essence"]["need"]), "Essenzpreis")
+
+
+func _simulate_3d_drag(target: TalPortrait, delta: Vector2) -> void:
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	target.forward_input(down)
+	var move := InputEventMouseMotion.new()
+	move.relative = delta
+	target.forward_input(move)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	target.forward_input(up)
+
+
+func test_3d_drehen_beim_beschwoeren_und_in_vorschauen() -> void:
+	var p := _profile()
+	p.crystals = Summoning.TEN_COST + Progression.SUMMON_COST
+	var hub := _hub(p)
+	hub.rng.seed = 11
+	var screen: TalSummonScreen = hub.open_way("beschwoeren")
+	ok(not screen.preview_portrait.visible, "ohne Wunschruf nur der Altar")
+	ok(screen.focus_monster("flammling"), "Wunschruf gesetzt")
+	ok(screen.preview_portrait.visible and screen.preview_portrait.interactive, "3D-Vorschau am Altar aktiv")
+	var yaw0 := screen.preview_portrait.figure.rotation.y
+	var pitch0 := screen.preview_portrait.pitch
+	_simulate_3d_drag(screen.preview_portrait, Vector2(45.0, -28.0))
+	ok(not is_equal_approx(screen.preview_portrait.figure.rotation.y, yaw0), "Vorschau dreht horizontal")
+	ok(not is_equal_approx(screen.preview_portrait.pitch, pitch0), "Vorschau neigt vertikal in 3D")
+
+	# Einzelruf: 3D-Bewegung direkt in der Enthüllung.
+	screen.summon()
+	ok(screen.reveal_portrait != null and screen.reveal_portrait.interactive, "Einzelruf hat 3D-Steuerung")
+	var rev_yaw := screen.reveal_portrait.figure.rotation.y
+	var rev_pitch := screen.reveal_portrait.pitch
+	_simulate_3d_drag(screen.reveal_portrait, Vector2(-50.0, 24.0))
+	ok(not is_equal_approx(screen.reveal_portrait.figure.rotation.y, rev_yaw), "Einzelruf dreht in 3D")
+	ok(not is_equal_approx(screen.reveal_portrait.pitch, rev_pitch), "Einzelruf neigt in 3D")
+	screen.close_reveal()
+
+	# Zehnfach-Ruf: jede Kachel ist in 3D drehbar, Antippen öffnet die große 3D-Nahansicht.
+	screen.summon_ten()
+	eq(screen.ten_portraits.size(), 10, "alle zehn Porträts bereit")
+	var tile_portrait := screen.ten_portraits[0]
+	ok(tile_portrait.interactive and tile_portrait.live, "Zehnfach-Kachel lebt und reagiert")
+	var tile_yaw := tile_portrait.figure.rotation.y
+	_simulate_3d_drag(tile_portrait, Vector2(36.0, 18.0))
+	ok(not is_equal_approx(tile_portrait.figure.rotation.y, tile_yaw), "Zehnfach-Kachel dreht direkt in 3D")
+	_simulate_3d_drag(tile_portrait, Vector2.ZERO)
+	ok(screen.inspect_portrait != null and screen.inspect_portrait.interactive, "Antippen öffnet große 3D-Nahansicht")
+	var insp_yaw := screen.inspect_portrait.figure.rotation.y
+	_simulate_3d_drag(screen.inspect_portrait, Vector2(60.0, -22.0))
+	ok(not is_equal_approx(screen.inspect_portrait.figure.rotation.y, insp_yaw), "Nahansicht dreht frei in 3D")
+	screen.close_inspect()
+	ok(screen.inspect_portrait == null and screen.ten_portraits.size() == 10, "zurück zur Zehner-Übersicht")
+	screen.close_reveal()
+	hub.close_screens()
+
+	# Verwandlungs-Vorschau und Verwandlungs-Szene: ebenfalls in 3D beweglich.
+	p.monsters["moosling"]["level"] = 10
+	p.monsters["moosling"]["shards"] = 999
+	p.essence = 100
+	var monsters := hub.open_monsters("moosling")
+	ok(monsters._before.interactive and monsters._after.interactive, "Vorher/Nachher-Vorschau in 3D drehbar")
+	var after_yaw := monsters._after.figure.rotation.y
+	_simulate_3d_drag(monsters._after, Vector2(40.0, 20.0))
+	ok(not is_equal_approx(monsters._after.figure.rotation.y, after_yaw), "kommende Entwicklungsstufe dreht in 3D")
+	monsters.evolve_button.pressed.emit()
+	var evo := hub.current_screen() as TalEvolution
+	ok(evo != null, "Verwandlung läuft")
+	evo.reveal()
+	ok(evo._portrait.interactive and evo._portrait.mouse_filter == Control.MOUSE_FILTER_STOP, "enthüllte Gestalt nimmt 3D-Ziehen an")
+	var evo_yaw := evo._portrait.figure.rotation.y
+	_simulate_3d_drag(evo._portrait, Vector2(-44.0, 22.0))
+	ok(not is_equal_approx(evo._portrait.figure.rotation.y, evo_yaw), "verwandeltes Monster dreht in 3D")
+	evo.close()
+	hub.free()

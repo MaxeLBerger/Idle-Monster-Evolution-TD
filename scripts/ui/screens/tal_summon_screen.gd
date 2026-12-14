@@ -14,6 +14,11 @@ var pity_label: Label
 var last_result: Dictionary = {}
 ## Ergebnisse des letzten Zehnfach-Rufs.
 var last_results: Array = []
+## Interaktive 3D-Porträts für Vorschau, Einzelruf und Zehnfach-Ruf.
+var preview_portrait: TalPortrait
+var reveal_portrait: TalPortrait
+var inspect_portrait: TalPortrait
+var ten_portraits: Array[TalPortrait] = []
 
 var _pips: HBoxContainer
 var _odds: VBoxContainer
@@ -21,8 +26,13 @@ var _odds_title: Label
 var _focus_note: Label
 var _burst: TalBurst
 var _altar: TextureRect
+var _preview_caption: Label
+var _preview_key: String = ""
 var _hint: Label
 var _reveal: Control
+var _ten_holder: Control
+var _inspect: Control
+var _ten_done: Button
 var _busy: bool = false
 var _time: float = 0.0
 
@@ -42,7 +52,7 @@ func _init(p_profile: Profile, p_rng: RandomNumberGenerator) -> void:
 	row.add_child(left)
 	var stage := Control.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.mouse_filter = Control.MOUSE_FILTER_PASS
 	left.add_child(stage)
 	_burst = TalBurst.new()
 	_burst.color = Color("b99bff")
@@ -59,6 +69,25 @@ func _init(p_profile: Profile, p_rng: RandomNumberGenerator) -> void:
 	_altar.offset_right = 170
 	_altar.offset_bottom = 170
 	stage.add_child(_altar)
+	preview_portrait = TalPortrait.new(Vector2(360, 320), true)
+	preview_portrait.interactive = true
+	preview_portrait.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
+	preview_portrait.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	preview_portrait.offset_left = -180
+	preview_portrait.offset_top = -186
+	preview_portrait.offset_right = 180
+	preview_portrait.offset_bottom = 134
+	preview_portrait.visible = false
+	stage.add_child(preview_portrait)
+	_preview_caption = TalUi.centered("", "Frei", TalTheme.SCHRIFT_KLEIN)
+	_preview_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_preview_caption.offset_top = -30
+	_preview_caption.offset_bottom = -2
+	_preview_caption.visible = false
+	stage.add_child(_preview_caption)
+	stage.gui_input.connect(func(ev: InputEvent) -> void:
+		if preview_portrait.visible and preview_portrait.forward_input(ev):
+			stage.accept_event())
 
 	var pity_plate := TalUi.panel("Plakette")
 	pity_plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -150,7 +179,33 @@ func refresh(animate: bool = true) -> void:
 	ten_button.text = "Zehn Rufe  ·  %d" % Summoning.TEN_COST if ten_open else "Zehnfach ab Rang %d" % AccountLevel.required_level("zehnfach")
 	ten_button.icon = null if ten_open else TalUi.icon_texture("lock")
 	ten_button.disabled = _busy or not ten_open or not Summoning.can_summon_ten(profile)
+	_refresh_preview()
 	_refresh_odds(left <= 1)
+
+
+func _refresh_preview() -> void:
+	var focus_id := profile.summon_focus
+	if focus_id.is_empty() or not MonsterCatalog.ALL.has(focus_id):
+		_preview_key = ""
+		preview_portrait.visible = false
+		_preview_caption.visible = false
+		_altar.offset_top = -170
+		_altar.offset_bottom = 170
+		_altar.modulate.a = 1.0
+		return
+	var known := profile.monsters.has(focus_id)
+	var focus_stage := int(profile.monsters[focus_id]["stage"]) if known else 1
+	var key := "%s:%d:%d" % [focus_id, focus_stage, 1 if known else 0]
+	if key != _preview_key:
+		_preview_key = key
+		preview_portrait.show_monster(focus_id, focus_stage, not known)
+	preview_portrait.visible = not _busy
+	_preview_caption.visible = not _busy
+	var display_name := MonsterCatalog.stage_name(focus_id, focus_stage) if known else "%s (Umriss)" % MonsterCatalog.stage_name(focus_id, 1)
+	_preview_caption.text = "%s  ·  Ziehen bewegt in 3D, Antippen freut" % display_name
+	_altar.offset_top = -24
+	_altar.offset_bottom = 206
+	_altar.modulate.a = 0.48
 
 
 func focus_monster(id: String) -> bool:
@@ -165,9 +220,9 @@ func _refresh_odds(guaranteed: bool) -> void:
 	var minimum := 1 if guaranteed else 0
 	_odds_title.text = "Chancen: nächster Ruf (Garantie)" if guaranteed else "Chancen je Ruf"
 	if profile.summon_focus.is_empty() or not MonsterCatalog.ALL.has(profile.summon_focus):
-		_focus_note.text = "Tippe auf ein Monster als Wunschruf. Doppelte schenken 10 Splitter und 5 Essenz."
+		_focus_note.text = "Tippe auf ein Monster für Wunschruf und 3D-Vorschau. Doppelte schenken 10 Splitter und 5 Essenz."
 	else:
-		_focus_note.text = "Wunschruf: %s (erneut tippen hebt auf). Doppelte schenken 10 Splitter und 5 Essenz." % MonsterCatalog.stage_name(profile.summon_focus, 1)
+		_focus_note.text = "Wunschruf & 3D-Vorschau: %s (erneut tippen hebt auf). Doppelte schenken 10 Splitter und 5 Essenz." % MonsterCatalog.stage_name(profile.summon_focus, 1)
 	TalUi.clear(_odds)
 	var by_rarity := TalInfo.odds_by_rarity(profile, minimum)
 	var by_monster := TalInfo.odds_by_monster(profile, minimum)
@@ -197,7 +252,7 @@ func _refresh_odds(guaranteed: bool) -> void:
 		for id: String in names:
 			var focused := profile.summon_focus == id
 			var entry := TalUi.button("", "", "GoldKnopf" if focused else "", Vector2(188, 72))
-			entry.tooltip_text = "Als Wunschruf abwählen" if focused else "Als Wunschruf wählen (höhere Chance in dieser Stufe)"
+			entry.tooltip_text = "Wunschruf und 3D-Vorschau abwählen" if focused else "Als Wunschruf und 3D-Vorschau zeigen (höhere Chance in dieser Stufe)"
 			entry.pressed.connect(func() -> void: focus_monster(id))
 			var inner := TalUi.hbox(4)
 			TalUi.full(inner)
@@ -261,6 +316,11 @@ func summon_ten() -> Array:
 func _start_ritual(rarity: int, then: Callable) -> void:
 	summon_button.disabled = true
 	ten_button.disabled = true
+	preview_portrait.visible = false
+	_preview_caption.visible = false
+	_altar.offset_top = -170
+	_altar.offset_bottom = 170
+	_altar.modulate.a = 1.0
 	if not is_inside_tree():
 		then.call()
 		return
@@ -297,13 +357,18 @@ func show_reveal() -> void:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	holder.add_child(column)
 	column.add_child(TalUi.centered("Neu im Tal!" if is_new else "Ein alter Freund!", "Titel", TalTheme.SCHRIFT_TITEL))
-	var portrait := TalPortrait.new(Vector2(460, 400), true)
-	portrait.interactive = true
-	portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	reveal_portrait = TalPortrait.new(Vector2(460, 384), true)
+	reveal_portrait.interactive = true
+	reveal_portrait.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
+	reveal_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var stage := int(profile.monsters[id]["stage"])
-	portrait.show_monster(id, stage)
-	column.add_child(portrait)
-	portrait.celebrate()
+	reveal_portrait.show_monster(id, stage)
+	column.add_child(reveal_portrait)
+	reveal_portrait.celebrate()
+	_reveal.gui_input.connect(func(ev: InputEvent) -> void:
+		if reveal_portrait != null and reveal_portrait.forward_input(ev):
+			_reveal.accept_event())
+	column.add_child(TalUi.centered("Ziehen bewegt in 3D  ·  Antippen freut", "Leise", TalTheme.SCHRIFT_KLEIN))
 	column.add_child(TalUi.centered(MonsterCatalog.stage_name(id, stage), "Titel", TalTheme.SCHRIFT_TITEL))
 	var kind := TalUi.centered("%s · %s" % [TalInfo.RARITY_NAMES[rarity], TalInfo.element_name(MonsterCatalog.ALL[id]["element"])], "Frei", TalTheme.SCHRIFT_KNOPF)
 	kind.add_theme_color_override("font_color", TalInfo.RARITY_COLORS[rarity])
@@ -332,7 +397,7 @@ func show_reveal() -> void:
 	buttons.add_child(done)
 	add_child(_reveal)
 	TalUi.appear(_reveal)
-	TalUi.pop(portrait, 0.3)
+	TalUi.pop(reveal_portrait, 0.3)
 	TalUi.focus(done)
 
 
@@ -340,6 +405,7 @@ func show_reveal() -> void:
 func show_ten() -> void:
 	if _reveal != null or last_results.is_empty():
 		return
+	ten_portraits.clear()
 	_reveal = Control.new()
 	TalUi.full(_reveal)
 	_reveal.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -347,15 +413,17 @@ func show_ten() -> void:
 	shade.color = Color(0.085, 0.05, 0.15)
 	_reveal.add_child(shade)
 	var holder := TalSafeArea.new()
+	_ten_holder = holder
 	_reveal.add_child(holder)
-	var column := TalUi.vbox(14)
+	var column := TalUi.vbox(10)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	holder.add_child(column)
 	column.add_child(TalUi.centered("Zehn Rufe!", "Titel", TalTheme.SCHRIFT_TITEL))
+	column.add_child(TalUi.centered("Ziehen bewegt jedes Monster in 3D  ·  Antippen öffnet die Nahansicht", "Leise", TalTheme.SCHRIFT_KLEIN))
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(grid)
 	var essence := 0
@@ -378,6 +446,7 @@ func show_ten() -> void:
 	buttons.add_child(again)
 	var done := TalUi.button("Weiter", "check", "GoldKnopf", Vector2(260, TalTheme.ZIEL))
 	done.pressed.connect(close_reveal)
+	_ten_done = done
 	buttons.add_child(done)
 	add_child(_reveal)
 	TalUi.appear(_reveal)
@@ -389,22 +458,113 @@ func _ten_tile(entry: Dictionary) -> Control:
 	var rarity := int(entry["rarity"])
 	var tile := TalUi.panel("Plakette")
 	tile.custom_minimum_size = Vector2(216, 0)
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.tooltip_text = "Ziehen bewegt in 3D, Antippen öffnet die Nahansicht."
 	var column := TalUi.vbox(0)
 	tile.add_child(column)
-	var portrait := TalPortrait.new(Vector2(190, 150))
+	var portrait := TalPortrait.new(Vector2(190, 142), true)
+	portrait.interactive = true
+	portrait.tap_celebrates = false
+	portrait.tooltip_text = tile.tooltip_text
 	portrait.show_monster(id, int(profile.monsters[id]["stage"]))
+	portrait.tapped.connect(func() -> void: show_inspect(entry))
+	ten_portraits.append(portrait)
 	column.add_child(portrait)
 	column.add_child(TalUi.centered(MonsterCatalog.stage_name(id, int(profile.monsters[id]["stage"])), "Zahl", TalTheme.SCHRIFT_TEXT))
 	var kind := TalUi.centered(TalInfo.RARITY_NAMES[rarity], "Label", TalTheme.SCHRIFT_KLEIN)
 	kind.add_theme_color_override("font_color", TalInfo.RARITY_COLORS[rarity])
 	column.add_child(kind)
 	column.add_child(TalUi.centered("Neu!" if entry["new"] else "+%d Splitter" % int(entry["shards"]), "Titel" if entry["new"] else "Leise", TalTheme.SCHRIFT_KLEIN))
+	tile.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+			tile.accept_event()
+			show_inspect(entry))
 	return tile
+
+
+## Große 3D-Nahansicht eines gezogenen Monsters aus dem Zehnfach-Ruf.
+func show_inspect(entry: Dictionary) -> void:
+	if _reveal == null or entry.is_empty():
+		return
+	close_inspect()
+	if _ten_holder != null:
+		_ten_holder.visible = false
+	var id: String = entry["id"]
+	var is_new := bool(entry.get("new", false))
+	var rarity := TalInfo.rarity(id)
+	var stage := int(profile.monsters[id]["stage"])
+	_inspect = Control.new()
+	TalUi.full(_inspect)
+	_inspect.mouse_filter = Control.MOUSE_FILTER_STOP
+	var burst := TalBurst.new()
+	burst.color = TalInfo.RARITY_COLORS[rarity]
+	burst.radius = 460.0
+	burst.center = Vector2(0.5, 0.4)
+	_inspect.add_child(burst)
+	var holder := TalSafeArea.new()
+	_inspect.add_child(holder)
+	var column := TalUi.vbox(6)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	holder.add_child(column)
+	column.add_child(TalUi.centered("Neu im Tal!" if is_new else "Nahansicht", "Titel", TalTheme.SCHRIFT_TITEL))
+	inspect_portrait = TalPortrait.new(Vector2(460, 384), true)
+	inspect_portrait.interactive = true
+	inspect_portrait.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
+	inspect_portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	inspect_portrait.show_monster(id, stage)
+	column.add_child(inspect_portrait)
+	inspect_portrait.celebrate()
+	_inspect.gui_input.connect(func(ev: InputEvent) -> void:
+		if inspect_portrait != null and inspect_portrait.forward_input(ev):
+			_inspect.accept_event())
+	column.add_child(TalUi.centered("Ziehen bewegt in 3D  ·  Antippen freut", "Leise", TalTheme.SCHRIFT_KLEIN))
+	column.add_child(TalUi.centered(MonsterCatalog.stage_name(id, stage), "Titel", TalTheme.SCHRIFT_TITEL))
+	var kind := TalUi.centered("%s · %s" % [TalInfo.RARITY_NAMES[rarity], TalInfo.element_name(MonsterCatalog.ALL[id]["element"])], "Frei", TalTheme.SCHRIFT_KNOPF)
+	kind.add_theme_color_override("font_color", TalInfo.RARITY_COLORS[rarity])
+	column.add_child(kind)
+	if not is_new:
+		var gains := TalUi.hbox(20)
+		gains.alignment = BoxContainer.ALIGNMENT_CENTER
+		gains.add_child(TalUi.amount("star", "+%d Splitter" % int(entry.get("shards", 0))))
+		gains.add_child(TalUi.amount("essence", "+%d Essenz" % int(entry.get("essence", 5))))
+		column.add_child(gains)
+	else:
+		var joined := "Kämpft ab jetzt in deinem Team." if profile.team.has(id) else "Wartet im Lager auf einen Platz im Team."
+		column.add_child(TalUi.centered(joined, "Frei", TalTheme.SCHRIFT_TEXT))
+	column.add_child(TalUi.space(0, 8))
+	var back := TalUi.button("Zurück zu den 10 Rufen", "check", "GoldKnopf", Vector2(360, 84))
+	back.pressed.connect(close_inspect)
+	column.add_child(back)
+	_reveal.add_child(_inspect)
+	TalUi.appear(_inspect)
+	TalUi.pop(inspect_portrait, 0.24)
+	TalUi.focus(back)
+
+
+func close_inspect() -> void:
+	if _inspect == null:
+		return
+	if _reveal != null:
+		_reveal.remove_child(_inspect)
+	_inspect.queue_free()
+	_inspect = null
+	inspect_portrait = null
+	if _ten_holder != null:
+		_ten_holder.visible = true
+	if _ten_done != null:
+		TalUi.focus(_ten_done)
 
 
 func close_reveal() -> void:
 	if _reveal == null:
 		return
+	_inspect = null
+	inspect_portrait = null
+	reveal_portrait = null
+	_ten_holder = null
+	_ten_done = null
+	ten_portraits.clear()
 	remove_child(_reveal)
 	_reveal.queue_free()
 	_reveal = null
@@ -418,6 +578,10 @@ func close_reveal() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _inspect != null and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_inspect()
+		return
 	if _reveal != null and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_reveal()
