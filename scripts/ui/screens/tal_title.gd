@@ -82,7 +82,7 @@ func _leave() -> void:
 	if not is_inside_tree():
 		return
 	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.35)
+	tween.tween_property(self, "modulate:a", 0.0, 0.22)
 	tween.tween_callback(queue_free)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 

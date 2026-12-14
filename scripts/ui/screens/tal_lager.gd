@@ -5,6 +5,8 @@ extends Control
 signal way_chosen(way: String)
 signal monster_chosen(id: String)
 signal settings_pressed
+signal quests_pressed
+signal map_pressed
 
 ## Reihenfolge der Knöpfe von links nach rechts.
 const WAYS: Array[String] = ["monster", "beschwoeren", "kampf", "truhe", "forschung"]
@@ -18,11 +20,17 @@ const WAY_ICONS: Dictionary = {
 
 var buttons: Dictionary = {}
 var resources: TalResources
+var quest_button: Button
+var map_button: Button
 var backdrop: TalBackdrop
 var _badges: Dictionary = {}
 var _tags: Dictionary = {}
 var _tag_layer: Control
 var _record: Label
+var _rank: Label
+var _rank_bar: TalBar
+var _rank_next: Label
+var _rank_plate: PanelContainer
 var _toast: PanelContainer
 var _toast_label: Label
 var _profile: Profile
@@ -46,6 +54,21 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 
 	var top := TalUi.hbox(12)
 	column.add_child(top)
+	_rank_plate = TalUi.panel("Plakette")
+	var rank_column := TalUi.vbox(0)
+	rank_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	_rank_plate.add_child(rank_column)
+	var rank_row := TalUi.hbox(10)
+	rank_column.add_child(rank_row)
+	_rank = TalUi.label("", "Zahl", TalTheme.SCHRIFT_TEXT)
+	rank_row.add_child(_rank)
+	_rank_bar = TalBar.new(18, 150)
+	_rank_bar.set_colors(Color("8d8fd6"))
+	_rank_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rank_row.add_child(_rank_bar)
+	_rank_next = TalUi.label("", "Leise", 16)
+	rank_column.add_child(_rank_next)
+	top.add_child(_rank_plate)
 	var record_plate := TalUi.panel("Plakette")
 	record_plate.tooltip_text = "Höchste geschaffte Welle"
 	var record_row := TalUi.hbox(8)
@@ -57,6 +80,10 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 	top.add_child(TalUi.stretch())
 	resources = TalResources.new()
 	top.add_child(resources)
+	quest_button = TalUi.icon_button("quest", "Aufgaben und Erfolge (Taste A)")
+	quest_button.pressed.connect(func() -> void: quests_pressed.emit())
+	_add_badge("aufgaben", quest_button, -12)
+	top.add_child(quest_button)
 	var gear := TalUi.icon_button("gear", "Einstellungen")
 	gear.pressed.connect(func() -> void: settings_pressed.emit())
 	top.add_child(gear)
@@ -69,6 +96,14 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 	_toast_label = TalUi.label("", "Tinte", TalTheme.SCHRIFT_KNOPF)
 	_toast.add_child(_toast_label)
 	toast_row.add_child(_toast)
+
+	# Unter Rang und Rekord, damit die Wiese mit dem Team frei bleibt.
+	map_button = TalUi.button("", "map", "PergamentKnopf", Vector2(300, TalTheme.ZIEL))
+	map_button.tooltip_text = "Karte wählen (Taste K)"
+	map_button.add_theme_constant_override("icon_max_width", 48)
+	map_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	map_button.pressed.connect(func() -> void: map_pressed.emit())
+	column.add_child(map_button)
 
 	column.add_child(TalUi.stretch())
 
@@ -90,7 +125,12 @@ func _way_button(way: String) -> Button:
 	b.size_flags_vertical = Control.SIZE_SHRINK_END
 	b.pressed.connect(func() -> void: way_chosen.emit(way))
 	buttons[way] = b
+	_add_badge(way, b, -34)
+	return b
 
+
+## Rote Marke mittig über einem Knopf.
+func _add_badge(key: String, b: Button, top: float) -> void:
 	var badge := PanelContainer.new()
 	var style := TalStyle.new()
 	style.radius = 22.0
@@ -110,12 +150,11 @@ func _way_button(way: String) -> Button:
 	badge.add_child(text)
 	badge.anchor_left = 0.5
 	badge.anchor_right = 0.5
-	badge.offset_top = -34
+	badge.offset_top = top
 	badge.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	b.add_child(badge)
-	_badges[way] = badge
+	_badges[key] = badge
 	badge.visible = false
-	return b
 
 
 func set_badge(way: String, text: String) -> void:
@@ -133,6 +172,7 @@ func refresh(p: Profile, animate: bool = true) -> void:
 	_profile = p
 	resources.refresh(p, animate)
 	_record.text = "Beste Welle %d" % p.best_wave
+	_refresh_rank()
 	_refresh_badges()
 	_rebuild_tags()
 
@@ -146,6 +186,22 @@ func _refresh_badges() -> void:
 	var gold := int(b["chest_gold"])
 	set_badge("truhe", "Voll!" if bool(b["chest_full"]) else ("+" + TalFormat.number(gold) if gold >= 10 else ""))
 	set_badge("forschung", "")
+	var waiting := TalInfo.quest_badge(_profile, TalMeta.now())
+	set_badge("aufgaben", str(waiting) if waiting > 0 else "")
+
+
+func show_map(id: String) -> void:
+	map_button.text = "Karte: %s" % MapData.MAPS[id]["name"]
+
+
+func _refresh_rank() -> void:
+	var progress := AccountLevel.progress(_profile)
+	_rank.text = "Rang %d" % int(progress["level"])
+	_rank_bar.value = float(progress["ratio"])
+	var next := AccountLevel.next_unlock(_profile)
+	_rank_next.text = "" if next.is_empty() else "Rang %d: %s" % [int(next["level"]), next["name"]]
+	_rank_next.visible = not next.is_empty()
+	_rank_plate.tooltip_text = "Erfahrung %d / %d" % [int(progress["xp"]), int(progress["need"])]
 
 
 ## Namensschilder über den Figuren; Antippen öffnet das Monster.
@@ -202,6 +258,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not event.is_pressed() or event.is_echo():
 		return
 	var key := (event as InputEventKey).keycode
-	if key >= KEY_1 and key <= KEY_5:
+	if key == KEY_A:
+		get_viewport().set_input_as_handled()
+		quests_pressed.emit()
+	elif key == KEY_K:
+		get_viewport().set_input_as_handled()
+		map_pressed.emit()
+	elif key >= KEY_1 and key <= KEY_5:
 		get_viewport().set_input_as_handled()
 		way_chosen.emit(WAYS[key - KEY_1])

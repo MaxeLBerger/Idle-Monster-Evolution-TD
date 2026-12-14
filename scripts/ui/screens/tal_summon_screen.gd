@@ -8,9 +8,12 @@ var profile: Profile
 var rng: RandomNumberGenerator
 var resources: TalResources
 var summon_button: Button
+var ten_button: Button
 var pity_label: Label
 ## Ergebnis des letzten Rufs, solange die Enthüllung offen ist.
 var last_result: Dictionary = {}
+## Ergebnisse des letzten Zehnfach-Rufs.
+var last_results: Array = []
 
 var _pips: HBoxContainer
 var _odds: VBoxContainer
@@ -67,12 +70,18 @@ func _init(p_profile: Profile, p_rng: RandomNumberGenerator) -> void:
 	_pips.alignment = BoxContainer.ALIGNMENT_CENTER
 	pity_column.add_child(_pips)
 
-	summon_button = TalUi.button("Ruf an die Quelle  ·  %d" % Progression.SUMMON_COST, "crystal", "GoldKnopf", Vector2(470, 104))
-	summon_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
+	var calls := TalUi.hbox(12)
+	calls.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_child(calls)
+	summon_button = TalUi.button("Ruf an die Quelle  ·  %d" % Progression.SUMMON_COST, "crystal", "GoldKnopf", Vector2(440, 104))
+	summon_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_KNOPF)
 	summon_button.add_theme_constant_override("icon_max_width", 52)
-	summon_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	summon_button.pressed.connect(func() -> void: summon())
-	left.add_child(summon_button)
+	calls.add_child(summon_button)
+	ten_button = TalUi.button("", "", "", Vector2(260, 104))
+	ten_button.add_theme_constant_override("icon_max_width", 34)
+	ten_button.pressed.connect(func() -> void: summon_ten())
+	calls.add_child(ten_button)
 	_hint = TalUi.centered("", "Frei", TalTheme.SCHRIFT_KLEIN)
 	left.add_child(_hint)
 
@@ -129,6 +138,10 @@ func refresh(animate: bool = true) -> void:
 	_hint.text = "Noch %d Kristalle. Neue Rekordwellen bringen Kristalle." % missing if missing > 0 else ""
 	if not open:
 		_hint.text = "Die Quelle antwortet ab Rang %d." % TalMeta.required_rank("beschwoeren")
+	var ten_open := open and AccountLevel.is_unlocked(profile, "zehnfach")
+	ten_button.text = "Zehn Rufe  ·  %d" % Summoning.TEN_COST if ten_open else "Zehnfach ab Rang %d" % AccountLevel.required_level("zehnfach")
+	ten_button.icon = null if ten_open else TalUi.icon_texture("lock")
+	ten_button.disabled = _busy or not ten_open or not Summoning.can_summon_ten(profile)
 	_refresh_odds(left <= 1)
 
 
@@ -183,19 +196,42 @@ func summon() -> Dictionary:
 	_busy = true
 	changed.emit()
 	resources.refresh(profile, true)
+	_start_ritual(TalInfo.rarity(result["id"]), show_reveal)
+	return result
+
+
+## Zehn Rufe auf einmal; leer wenn gesperrt, zu teuer oder schon ein Ritual läuft.
+func summon_ten() -> Array:
+	if _busy:
+		return []
+	var results := Summoning.summon_ten(profile, rng)
+	if results.is_empty():
+		return []
+	last_results = results
+	_busy = true
+	changed.emit()
+	resources.refresh(profile, true)
+	var best := 0
+	for entry: Dictionary in results:
+		best = maxi(best, int(entry["rarity"]))
+	_start_ritual(best, show_ten)
+	return results
+
+
+func _start_ritual(rarity: int, then: Callable) -> void:
 	summon_button.disabled = true
+	ten_button.disabled = true
 	if not is_inside_tree():
-		show_reveal()
-		return result
-	var tint: Color = TalInfo.RARITY_COLORS[TalInfo.rarity(result["id"])]
+		then.call()
+		return
+	var tint: Color = TalInfo.RARITY_COLORS[rarity]
 	var tween := create_tween()
 	tween.tween_property(_burst, "strength", 1.6, 0.9).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(_burst, "color", tint, 0.9)
 	tween.parallel().tween_property(_burst, "radius", 520.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if not TalSettings.calm():
 		tween.parallel().tween_property(_altar, "self_modulate", Color(1.9, 1.8, 2.2), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(show_reveal)
-	return result
+	tween.tween_callback(then)
 
 
 func show_reveal() -> void:
@@ -258,6 +294,72 @@ func show_reveal() -> void:
 	TalUi.appear(_reveal)
 	TalUi.pop(portrait, 0.3)
 	TalUi.focus(done)
+
+
+## Alle zehn Ergebnisse auf einen Blick.
+func show_ten() -> void:
+	if _reveal != null or last_results.is_empty():
+		return
+	_reveal = Control.new()
+	TalUi.full(_reveal)
+	_reveal.mouse_filter = Control.MOUSE_FILTER_STOP
+	var shade := TalUi.dimmer(1.0)
+	shade.color = Color(0.085, 0.05, 0.15)
+	_reveal.add_child(shade)
+	var holder := TalSafeArea.new()
+	_reveal.add_child(holder)
+	var column := TalUi.vbox(14)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	holder.add_child(column)
+	column.add_child(TalUi.centered("Zehn Rufe!", "Titel", TalTheme.SCHRIFT_TITEL))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(grid)
+	var essence := 0
+	for i in last_results.size():
+		var entry: Dictionary = last_results[i]
+		essence += int(entry["essence"])
+		var tile := _ten_tile(entry)
+		grid.add_child(tile)
+		TalUi.appear(tile, 0.0 if TalSettings.calm() else i * 0.08)
+	var note := "+%d Essenz für bekannte Gesichter" % essence if essence > 0 else "Lauter neue Freunde!"
+	column.add_child(TalUi.centered(note, "Frei", TalTheme.SCHRIFT_TEXT))
+	var buttons := TalUi.hbox(18)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(buttons)
+	var again := TalUi.button("Noch zehn  ·  %d" % Summoning.TEN_COST, "crystal", "", Vector2(320, TalTheme.ZIEL))
+	again.disabled = not Summoning.can_summon_ten(profile)
+	again.pressed.connect(func() -> void:
+		close_reveal()
+		summon_ten())
+	buttons.add_child(again)
+	var done := TalUi.button("Weiter", "check", "GoldKnopf", Vector2(260, TalTheme.ZIEL))
+	done.pressed.connect(close_reveal)
+	buttons.add_child(done)
+	add_child(_reveal)
+	TalUi.appear(_reveal)
+	TalUi.focus(done)
+
+
+func _ten_tile(entry: Dictionary) -> Control:
+	var id: String = entry["id"]
+	var rarity := int(entry["rarity"])
+	var tile := TalUi.panel("Plakette")
+	tile.custom_minimum_size = Vector2(216, 0)
+	var column := TalUi.vbox(0)
+	tile.add_child(column)
+	var portrait := TalPortrait.new(Vector2(190, 150))
+	portrait.show_monster(id, int(profile.monsters[id]["stage"]))
+	column.add_child(portrait)
+	column.add_child(TalUi.centered(MonsterCatalog.stage_name(id, int(profile.monsters[id]["stage"])), "Zahl", TalTheme.SCHRIFT_TEXT))
+	var kind := TalUi.centered(TalInfo.RARITY_NAMES[rarity], "Label", TalTheme.SCHRIFT_KLEIN)
+	kind.add_theme_color_override("font_color", TalInfo.RARITY_COLORS[rarity])
+	column.add_child(kind)
+	column.add_child(TalUi.centered("Neu!" if entry["new"] else "+%d Splitter" % int(entry["shards"]), "Titel" if entry["new"] else "Leise", TalTheme.SCHRIFT_KLEIN))
+	return tile
 
 
 func close_reveal() -> void:

@@ -26,6 +26,7 @@ var _level: Label
 var _stat_rows: Dictionary = {}
 var _special: HBoxContainer
 var _shards: Label
+var _ability: Label
 var _level_cost: Label
 var _evolve_box: VBoxContainer
 var _before: TalPortrait
@@ -249,6 +250,10 @@ func _build_detail(detail: PanelContainer) -> void:
 
 	_special = TalUi.hbox(10)
 	right.add_child(_special)
+	_ability = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TEXT)
+	_ability.clip_text = true
+	_ability.mouse_filter = Control.MOUSE_FILTER_PASS
+	right.add_child(_ability)
 	_shards = TalUi.label("", "TinteLeise", TalTheme.SCHRIFT_KLEIN)
 	right.add_child(_shards)
 
@@ -398,6 +403,7 @@ func _refresh_detail(animate: bool) -> void:
 		_special.add_child(TalUi.label(special["text"], "TinteLeise"))
 	var shards := int(m["shards"])
 	_shards.text = "Splitter aus Beschwörungen: %d" % shards if shards > 0 else ""
+	_show_ability(selected, int(profile.monsters[selected]["stage"]))
 
 	var maxed_level := TalMeta.max_level() > 0 and level >= TalMeta.max_level()
 	_level_cost.text = "Höchstlevel" if maxed_level else TalFormat.number(TalMeta.level_cost(profile, level))
@@ -456,3 +462,13 @@ func _refresh_pictures(stage: int) -> void:
 		var after := TalUi.label(TalFormat.decimal(next[entry[1]]), "Label", TalTheme.SCHRIFT_KLEIN)
 		after.add_theme_color_override("font_color", TalTheme.GRUEN)
 		_compare.add_child(after)
+
+
+func _show_ability(id: String, stage: int) -> void:
+	var info := TalInfo.ability_info(id, stage)
+	_ability.visible = not info.is_empty()
+	if info.is_empty():
+		return
+	var from := int(info["from"])
+	_ability.text = "Fähigkeit: %s" % info["name"] if from == 0 else "Fähigkeit ab %s: %s" % [MonsterCatalog.stage_name(id, from), info["name"]]
+	_ability.tooltip_text = info["desc"]

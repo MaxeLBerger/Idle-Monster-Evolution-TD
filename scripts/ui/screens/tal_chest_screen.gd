@@ -15,6 +15,7 @@ var _essence: Label
 var _fill: TalBar
 var _time_label: Label
 var _rate: Label
+var _lines: GridContainer
 var _floating: Label
 var _tick: float = 0.0
 var _time: float = 0.0
@@ -31,7 +32,7 @@ func _init(p_profile: Profile) -> void:
 	body.add_child(column)
 
 	var stage := Control.new()
-	stage.custom_minimum_size = Vector2(0, 330)
+	stage.custom_minimum_size = Vector2(0, 250)
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(stage)
@@ -72,6 +73,13 @@ func _init(p_profile: Profile) -> void:
 	info.add_child(_fill)
 	_time_label = TalUi.centered("", "Label", TalTheme.SCHRIFT_TEXT)
 	info.add_child(_time_label)
+	_lines = GridContainer.new()
+	_lines.columns = 3
+	_lines.add_theme_constant_override("h_separation", 34)
+	_lines.add_theme_constant_override("v_separation", 0)
+	_lines.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(_lines)
 	_rate = TalUi.centered("", "Leise", TalTheme.SCHRIFT_KLEIN)
 	info.add_child(_rate)
 
@@ -97,6 +105,7 @@ func refresh() -> void:
 	_essence.text = TalFormat.number(int(reward["essence"]))
 	var cap := TalMeta.chest_cap(profile)
 	_fill.value = float(seconds) / cap
+	_show_lines(reward)
 	var shards := TalMeta.shard_count(reward)
 	if bool(reward.get("clock_warning", false)):
 		_time_label.text = "Die Uhr deines Geräts geht zurück. Die Truhe wartet, bis die Zeit aufgeholt hat."
@@ -107,11 +116,29 @@ func refresh() -> void:
 	else:
 		_time_label.text = "Gesammelt seit %s (fasst %s)" % [TalFormat.duration(seconds), TalFormat.duration(cap)]
 	if shards > 0:
-		_time_label.text += "  ·  %d Splitter" % shards
+		var names: Array[String] = []
+		var parts: Dictionary = reward["shards"]
+		for id: String in parts:
+			names.append("%s %d" % [MonsterCatalog.stage_name(id, int(profile.monsters[id]["stage"])), int(parts[id])])
+		_time_label.text += "\nSplitter: " + ", ".join(names)
 	var rates := TalMeta.chest_rates(profile)
 	_rate.text = "Je Stunde %s Gold und %s Essenz. Höhere Rekordwellen füllen schneller." % [TalFormat.number(int(rates["gold"])), TalFormat.number(int(rates["essence"]))]
 	collect_button.disabled = int(reward["gold"]) <= 0 and int(reward["essence"]) <= 0
 	collect_button.text = "Noch leer" if collect_button.disabled else "Truhe leeren"
+
+
+## Woraus sich die Ausbeute zusammensetzt.
+func _show_lines(reward: Dictionary) -> void:
+	TalUi.clear(_lines)
+	if int(reward.get("gold", 0)) <= 0:
+		return
+	for line: Dictionary in reward.get("lines", []):
+		_lines.add_child(TalUi.label(line["label"], "Leise", TalTheme.SCHRIFT_KLEIN))
+		for key: String in ["gold", "essence"]:
+			var value := int(line[key])
+			var part := TalUi.label("%s %s" % ["+" + TalFormat.number(value), "Gold" if key == "gold" else "Essenz"] if value != 0 else "", "Label", TalTheme.SCHRIFT_KLEIN)
+			part.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_lines.add_child(part)
 
 
 func collect() -> Dictionary:

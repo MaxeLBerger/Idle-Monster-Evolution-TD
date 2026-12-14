@@ -25,6 +25,8 @@ var pause_button: Button
 var auto_button: Button
 var speed_buttons: Dictionary = {}
 var slot_panel: TalSlotPanel
+var mend_button: Button
+var guide: TalGuide
 var speed: int = 1
 var picked: String = ""
 var paused: bool = false
@@ -39,9 +41,12 @@ var _tau_icon: TextureRect
 var _wave_title: Label
 var _wave_bar: TalBar
 var _wave_left: Label
+var _wave_mods: Label
+var _guide_tick: float = 0.0
+var _card_row: HBoxContainer
 var _preview: PanelContainer
 var _preview_title: Label
-var _preview_row: HBoxContainer
+var _preview_row: VBoxContainer
 var _hint: PanelContainer
 var _hint_label: Label
 var _cancel: Button
@@ -72,6 +77,12 @@ func bind(p_sim: BattleSim) -> void:
 	sim.wave_cleared.connect(_on_wave_cleared)
 	sim.enemy_died.connect(func(_e: EnemyUnit) -> void: _enemy_gone(false))
 	sim.enemy_leaked.connect(func(_e: EnemyUnit) -> void: _enemy_gone(true))
+	sim.priority_changed.connect(func(_m: MonsterUnit) -> void: _refresh())
+	sim.wave_modified.connect(_on_wave_modified)
+	sim.wave_called_early.connect(func(_w: int, bonus: int) -> void: _say("Vorgezogen: +%d Tau!" % bonus))
+	sim.boss_phase_changed.connect(_on_boss_phase)
+	sim.boss_breath.connect(func(_b: EnemyUnit, _m: Array, _s: float) -> void: _say("Nebelhauch! Die Monster sind kurz benommen."))
+	sim.campaign_cleared.connect(func(_w: int) -> void: _announce("Das Tal atmet auf!", "Ab jetzt zieht der Nebel endlos weiter."))
 	_refresh()
 	_show_preview()
 	show_slot(-1)
@@ -188,7 +199,12 @@ func _build() -> void:
 	_build_messages(area)
 
 	slot_panel = TalSlotPanel.new()
-	slot_panel.offset_top = 168
+	slot_panel.offset_top = 150
+	slot_panel.ability_pressed.connect(func() -> void: cast(_selected_slot))
+	slot_panel.priority_pressed.connect(func() -> void: priority_requested.emit(_selected_slot))
+	slot_panel.autocast_pressed.connect(func(on: bool) -> void:
+		autocast_requested.emit(_selected_slot, on)
+		_refresh())
 	slot_panel.upgrade_pressed.connect(func() -> void: upgrade_requested.emit(_selected_slot))
 	slot_panel.sell_pressed.connect(func() -> void: sell_requested.emit(_selected_slot))
 	slot_panel.close_pressed.connect(func() -> void: show_slot(-1))
@@ -199,13 +215,32 @@ func _build() -> void:
 	TalUi.full(_pause_holder)
 	_root.add_child(_pause_holder)
 
+	guide = TalGuide.new()
+	guide.skip_button.focus_mode = Control.FOCUS_NONE
+	guide.avoid = slot_panel
+	guide.skipped.connect(func() -> void:
+		TutorialGuide.skip(TalSession.profile)
+		refresh_guide())
+	_root.add_child(guide)
+
 
 func _build_status(area: Control) -> void:
 	var column := TalUi.vbox(8)
 	area.add_child(column)
+	var top := TalUi.hbox(10)
+	column.add_child(top)
 	var status := TalUi.panel("Plakette")
 	status.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(status)
+	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(status)
+	mend_button = TalUi.button("", "heart", "GruenKnopf", Vector2(0, TalTheme.ZIEL))
+	mend_button.focus_mode = Control.FOCUS_NONE
+	mend_button.tooltip_text = "Quelle stärken: ein Leben gegen Tau (Taste H)"
+	mend_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_KLEIN)
+	mend_button.add_theme_constant_override("icon_max_width", 34)
+	mend_button.visible = false
+	mend_button.pressed.connect(func() -> void: mend_requested.emit())
+	top.add_child(mend_button)
 	var row := TalUi.hbox(10)
 	status.add_child(row)
 	_heart = TalUi.icon("spring", 48)
@@ -228,8 +263,10 @@ func _build_status(area: Control) -> void:
 	var wave := TalUi.panel("Plakette")
 	wave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(wave)
+	var wave_column := TalUi.vbox(0)
+	wave.add_child(wave_column)
 	var wave_row := TalUi.hbox(10)
-	wave.add_child(wave_row)
+	wave_column.add_child(wave_row)
 	wave_row.add_child(TalUi.icon("wave", 36))
 	_wave_title = TalUi.label("", "Zahl", TalTheme.SCHRIFT_TEXT)
 	_wave_title.custom_minimum_size.x = 100
@@ -240,6 +277,10 @@ func _build_status(area: Control) -> void:
 	_wave_left = TalUi.label("", "Leise", TalTheme.SCHRIFT_KLEIN)
 	_wave_left.custom_minimum_size.x = 58
 	wave_row.add_child(_wave_left)
+	_wave_mods = TalUi.label("", "Leise", TalTheme.SCHRIFT_KLEIN)
+	_wave_mods.add_theme_color_override("font_color", Color("cdb6ff"))
+	_wave_mods.visible = false
+	wave_column.add_child(_wave_mods)
 
 	_preview = TalUi.panel("Plakette")
 	_preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -249,7 +290,7 @@ func _build_status(area: Control) -> void:
 	_preview.add_child(list)
 	_preview_title = TalUi.label("Als Nächstes", "Leise", TalTheme.SCHRIFT_KLEIN)
 	list.add_child(_preview_title)
-	_preview_row = TalUi.hbox(14)
+	_preview_row = TalUi.vbox(3)
 	list.add_child(_preview_row)
 
 
@@ -287,6 +328,7 @@ func _build_bottom(area: Control) -> void:
 	row.anchor_bottom = 1.0
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	area.add_child(row)
+	_card_row = row
 	var index := 0
 	for id: String in sim.team:
 		index += 1
@@ -360,11 +402,41 @@ func _refresh() -> void:
 		picked = ""
 	for id: String in cards:
 		(cards[id] as TalMonsterCard).update_state(sim.tau, sim.is_placed(id), picked == id)
+	var cost := sim.mend_cost()
+	mend_button.visible = cost > 0
+	mend_button.text = "+1 Leben\n%d Tau" % cost
+	mend_button.disabled = sim.tau < cost
+	var next := sim.preview_wave(sim.wave + 1) if not sim.wave_active else []
+	for id: String in cards:
+		(cards[id] as TalMonsterCard).set_advantage(TalInfo.advantage(MonsterCatalog.ALL[id]["element"], next))
 	if _selected_slot >= 0:
 		if sim.monsters.has(_selected_slot):
 			slot_panel.show_monster(sim, _selected_slot)
 		else:
 			show_slot(-1)
+
+
+## Fähigkeit des Monsters auf diesem Platz von Hand auslösen.
+func cast(slot: int) -> void:
+	var m: MonsterUnit = sim.monsters.get(slot)
+	if m == null or m.ability.is_empty():
+		return
+	if not sim.can_cast(slot):
+		_say("Die Fähigkeit lädt noch." if sim.wave_active else "Fähigkeiten wirken nur während einer Welle.")
+		return
+	ability_requested.emit(slot)
+	# main.gd wirkt sofort; blieb sie geladen, gab es kein lohnendes Ziel.
+	if m.ability_left <= 0.0:
+		_say("Gerade kein lohnendes Ziel in Reichweite.")
+	_refresh()
+
+
+func _on_wave_modified(_wave: int, modifiers: Array) -> void:
+	_banner_sub.text = TalInfo.modifier_names(modifiers)
+
+
+func _on_boss_phase(boss: EnemyUnit, _phase: int) -> void:
+	_announce("Der Nebelfürst wandelt sich!", "Jetzt anfällig: " + TalInfo.element_list(boss.weak))
 
 
 func _on_placed(monster: MonsterUnit) -> void:
@@ -376,11 +448,18 @@ func _on_placed(monster: MonsterUnit) -> void:
 
 
 func _on_wave_started(wave: int) -> void:
-	_wave_total = TalInfo.wave_total(wave, sim)
-	_wave_gone = 0
+	# Vorgezogene Wellen laufen nebeneinander, dann zählt alles zusammen.
+	if sim.open_waves.size() > 1:
+		_wave_total += TalInfo.wave_total(wave, sim)
+	else:
+		_wave_total = TalInfo.wave_total(wave, sim)
+		_wave_gone = 0
 	_auto_left = -1.0
-	_wave_bar.value = 0.0
-	_wave_left.text = "noch %d" % _wave_total
+	_wave_bar.value = float(_wave_gone) / maxi(_wave_total, 1)
+	_wave_left.text = "noch %d" % (_wave_total - _wave_gone)
+	var mods := sim.modifiers_for(wave)
+	_wave_mods.text = TalInfo.modifier_names(mods)
+	_wave_mods.visible = not mods.is_empty()
 	_preview.visible = false
 	_refresh()
 	var boss := TalInfo.wave_preview(wave, sim).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
@@ -388,10 +467,12 @@ func _on_wave_started(wave: int) -> void:
 
 
 func _on_wave_cleared(wave: int, gold: int) -> void:
-	_wave_bar.glide(1.0)
-	_wave_left.text = "frei"
 	_announce("Welle %d geschafft!" % wave, "+%d Gold für die Heimkehr" % gold)
-	_show_preview()
+	if not sim.wave_active:
+		_wave_bar.glide(1.0)
+		_wave_left.text = "frei"
+		_wave_mods.visible = false
+		_show_preview()
 	_refresh()
 
 
@@ -413,14 +494,43 @@ func _show_preview() -> void:
 	_preview.visible = true
 	_preview_title.text = "Als Nächstes: Welle %d" % next
 	TalUi.clear(_preview_row)
+	var elements := false
 	for entry: Dictionary in TalInfo.wave_preview(next, sim):
 		var def: Dictionary = EnemyCatalog.ALL[entry["id"]]
-		var item := TalUi.hbox(4)
-		var orb := TalUi.icon("skull_mist", 34)
+		var item := TalUi.hbox(6)
+		var orb := TalUi.icon("skull_mist", 38)
 		orb.self_modulate = (def["color"] as Color).lightened(0.35)
 		item.add_child(orb)
-		item.add_child(TalUi.label("%d× %s" % [int(entry["count"]), def["name"]], "Label", TalTheme.SCHRIFT_KLEIN))
+		var names := TalUi.vbox(-4)
+		names.custom_minimum_size.x = 176
+		names.add_child(TalUi.label("%d× %s" % [int(entry["count"]), def["name"]], "Label", TalTheme.SCHRIFT_KLEIN))
+		var traits := TalInfo.trait_names(entry["id"])
+		if not traits.is_empty():
+			names.add_child(TalUi.label(traits, "Leise", 15))
+		item.add_child(names)
+		for group: Array in [["arrow_up", def.get("weak", [])], ["shield", def.get("resist", [])]]:
+			var part := TalUi.hbox(1)
+			part.custom_minimum_size.x = 90
+			if not (group[1] as Array).is_empty():
+				elements = true
+				part.add_child(TalUi.icon(group[0], 26))
+				for element: String in group[1]:
+					part.add_child(TalUi.icon(TalInfo.element_icon(element), 32))
+			item.add_child(part)
 		_preview_row.add_child(item)
+	for id: String in sim.modifiers_for(next):
+		var mod: Dictionary = ModifierCatalog.ALL[id]
+		var line := TalUi.label("%s: %s" % [mod["name"], mod["desc"]], "Label", TalTheme.SCHRIFT_KLEIN)
+		line.add_theme_color_override("font_color", Color("cdb6ff"))
+		_preview_row.add_child(line)
+	if elements:
+		var legend := TalUi.hbox(4)
+		legend.add_child(TalUi.icon("arrow_up", 18))
+		legend.add_child(TalUi.label("anfällig", "Leise", 15))
+		legend.add_child(TalUi.space(10))
+		legend.add_child(TalUi.icon("shield", 18))
+		legend.add_child(TalUi.label("hält stand", "Leise", 15))
+		_preview_row.add_child(legend)
 
 
 func _announce(text: String, sub: String) -> void:
@@ -463,12 +573,54 @@ func _process(delta: float) -> void:
 	var text := _hint_override
 	if text.is_empty() and not picked.is_empty():
 		text = "Tippe auf einen freien Bauplatz für %s." % MonsterCatalog.stage_name(picked, int(sim.team[picked]["stage"]))
-	elif text.is_empty() and sim.wave == 0 and sim.monsters.is_empty():
+	elif text.is_empty() and sim.wave == 0 and sim.monsters.is_empty() and not guide.visible:
 		text = "Wähle unten ein Monster und stelle es auf einen Bauplatz."
 	_hint.visible = not text.is_empty() and _banner.modulate.a <= 0.01
 	_hint_label.text = text
 	_cancel.visible = not picked.is_empty()
 	_update_wave_button(delta)
+	if _selected_slot >= 0 and slot_panel.visible:
+		slot_panel.tick(sim, _selected_slot)
+	_update_ready_marks()
+	_guide_tick -= delta
+	if _guide_tick <= 0.0:
+		_guide_tick = 0.2
+		refresh_guide()
+
+
+## Karte zeigt, wenn eine Fähigkeit auf den Finger wartet (Selbstauslöser aus).
+func _update_ready_marks() -> void:
+	var ready: Dictionary = {}
+	for slot: int in sim.monsters:
+		var m: MonsterUnit = sim.monsters[slot]
+		if not m.autocast and sim.can_cast(slot):
+			ready[m.id] = true
+	for id: String in cards:
+		(cards[id] as TalMonsterCard).set_ready(ready.has(id))
+
+
+## Der fällige Schritt der Führung im Kampf.
+func refresh_guide() -> void:
+	var p := TalSession.profile
+	if p == null or sim.lost:
+		guide.show_step({})
+		return
+	var step := TutorialGuide.current(p, "kampf")
+	var target: Control = null
+	match String(step.get("focus", "")):
+		"monster_leiste":
+			target = _card_row
+		"knopf_welle":
+			target = wave_button
+		"knopf_lager":
+			target = pause_button
+	if paused:
+		var pause := _pause_holder.get_child(_pause_holder.get_child_count() - 1) if _pause_holder.get_child_count() > 0 else null
+		if String(step.get("focus", "")) == "knopf_lager" and pause is TalPauseScreen:
+			target = (pause as TalPauseScreen).leave_button
+		else:
+			step = {}
+	guide.show_step(step, target)
 
 
 func _update_wave_button(delta: float) -> void:
@@ -476,7 +628,7 @@ func _update_wave_button(delta: float) -> void:
 	if sim.wave_active:
 		_auto_left = -1.0
 		wave_button.disabled = not sim.can_call_early()
-		wave_button.text = "Vorziehen +%d" % sim.early_bonus() if sim.can_call_early() else "Welle läuft"
+		wave_button.text = "Vorziehen +%d Tau" % sim.early_bonus() if sim.can_call_early() else "Welle läuft"
 		return
 	wave_button.disabled = sim.lost
 	wave_button.text = "Welle %d starten" % next
@@ -526,6 +678,20 @@ func _hotkey(key: int) -> bool:
 			set_speed(SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()])
 		KEY_P:
 			open_pause()
+		KEY_Q:
+			if _selected_slot >= 0:
+				cast(_selected_slot)
+		KEY_E:
+			var m: MonsterUnit = sim.monsters.get(_selected_slot)
+			if m != null:
+				autocast_requested.emit(_selected_slot, not m.autocast)
+				_refresh()
+		KEY_T:
+			if _selected_slot >= 0:
+				priority_requested.emit(_selected_slot)
+		KEY_H:
+			if sim.mend_cost() > 0:
+				mend_requested.emit()
 		KEY_U:
 			if _selected_slot >= 0:
 				upgrade_requested.emit(_selected_slot)
