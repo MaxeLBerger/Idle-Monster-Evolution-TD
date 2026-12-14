@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Dieser Name ist der Statusname für den Branch-Schutz.
+    name: CI - Godot Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_FILE: Godot_v4.7.2-stable_linux.x86_64
+      GODOT_URL: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+      GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Godot holen und Prüfsumme vergleichen
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o godot.zip "$GODOT_URL/$GODOT_FILE.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum --check
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          rm godot.zip
+          echo "GODOT=$RUNNER_TEMP/godot/$GODOT_FILE" >> "$GITHUB_ENV"
+
+      - name: Import, Unit-Tests, Autotest, Export-Rauchtest
+        run: bash tools/test.sh --export
+
+      - name: Pakete aufheben
+        uses: actions/upload-artifact@v4
+        with:
+          name: quelltal-pakete
+          path: export/smoke-*.pck
+          retention-days: 7

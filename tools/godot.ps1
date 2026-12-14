@@ -19,9 +19,10 @@ function Exit-GodotTurn {
 }
 
 # Startet Godot mit Zeitlimit. Rueckgabe: @{ code; lines }. Bei Zeitlimit wird nur der eigene Prozessbaum beendet.
-function Invoke-GodotRun([string]$ArgLine, [int]$TimeoutS, [string]$Exe = $script:Godot) {
+function Invoke-GodotRun([string]$ArgLine, [int]$TimeoutS, [string]$Exe = $script:Godot, [string]$WorkDir = '') {
   $tmp = Join-Path $env:TEMP ('quelltal-run-{0}-{1}' -f $PID, [IO.Path]::GetRandomFileName())
-  $p = Start-Process -FilePath $Exe -ArgumentList $ArgLine -NoNewWindow -PassThru -RedirectStandardOutput "$tmp.out" -RedirectStandardError "$tmp.err"
+  if (-not $WorkDir) { $WorkDir = (Get-Location).ProviderPath }
+  $p = Start-Process -FilePath $Exe -ArgumentList $ArgLine -WorkingDirectory $WorkDir -NoNewWindow -PassThru -RedirectStandardOutput "$tmp.out" -RedirectStandardError "$tmp.err"
   $null = $p.Handle
   $code = 2
   try {
@@ -29,7 +30,8 @@ function Invoke-GodotRun([string]$ArgLine, [int]$TimeoutS, [string]$Exe = $scrip
   } finally {
     if (-not $p.HasExited) { & taskkill.exe /T /F /PID $p.Id | Out-Null }
   }
-  $lines = @(Get-Content "$tmp.out", "$tmp.err" -Encoding utf8 -ErrorAction SilentlyContinue)
+  # Godot setzt auch umgeleitet Farbcodes vor Zeilen: weg damit, sonst greifen "^ERROR:" und Co. nicht.
+  $lines = @(Get-Content "$tmp.out", "$tmp.err" -Encoding utf8 -ErrorAction SilentlyContinue | ForEach-Object { $_ -replace '\x1b\[[0-9;]*m', '' })
   Remove-Item "$tmp.out", "$tmp.err" -Force -ErrorAction SilentlyContinue
   return @{ code = $code; lines = $lines }
 }
