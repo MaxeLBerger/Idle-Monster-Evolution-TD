@@ -1,0 +1,103 @@
+extends TestCase
+
+
+func _rng(value: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = value
+	return rng
+
+
+func test_verwandlung_braucht_alles() -> void:
+	var p := Profile.new()
+	var m: Dictionary = p.monsters["moosling"]
+	m["level"] = 10
+	m["shards"] = 9
+	p.essence = 30
+	ok(not Progression.can_evolve(p, "moosling"), "Splitter fehlt")
+	eq(Progression.evolve_requirements(p, "moosling")["shards"], {"need": 10, "have": 9}, "Anzeige")
+	m["shards"] = 12
+	ok(Progression.evolve(p, "moosling"), "verwandelt")
+	eq([m["stage"], m["shards"], p.essence, p.stat("evolutions")], [2, 2, 0, 1], "Kosten")
+	ok(not Progression.evolve(p, "moosling"), "Stufe 3 braucht mehr")
+	m["stage"] = 3
+	eq(Progression.evolve_requirements(p, "moosling"), {}, "voll entwickelt")
+
+
+func test_level_hat_deckel() -> void:
+	var p := Profile.new()
+	p.gold = 2_000_000_000
+	p.monsters["moosling"]["level"] = Progression.MAX_LEVEL
+	ok(not Progression.level_up(p, "moosling"), "Höchststufe")
+
+
+func test_quoten_sind_offen_und_vollstaendig() -> void:
+	var p := Profile.new()
+	var sum := 0.0
+	for entry: Dictionary in Summoning.odds(p):
+		sum += float(entry["chance"])
+	ok(is_equal_approx(sum, 1.0), "Summe")
+	eq(Summoning.odds(p).size(), MonsterCatalog.ALL.size(), "jedes Monster")
+	eq(Summoning.pity(p), {"rare_in": 10, "legendary_in": 60}, "Garantie")
+
+
+func test_quoten_stimmen_mit_den_wuerfen() -> void:
+	var p := Profile.new()
+	var rng := _rng(3)
+	var common := 0
+	var n := 4000
+	for i in n:
+		p.summons_since_rare = 0
+		p.summons_since_legendary = 0
+		p.crystals = Progression.SUMMON_COST
+		if Summoning.summon(p, rng)["rarity"] == 0:
+			common += 1
+	ok(absf(common / float(n) - Summoning.rarity_odds(Profile.new())[0]) < 0.03, "Anteil Gewöhnliche %d" % common)
+
+
+func test_garantie_haelt_ueber_tausend_wuerfe() -> void:
+	var p := Profile.new()
+	var rng := _rng(11)
+	var since_rare := 0
+	var since_legend := 0
+	var broken := 0
+	for i in 1000:
+		p.crystals = Progression.SUMMON_COST
+		var rarity: int = Summoning.summon(p, rng)["rarity"]
+		since_rare = 0 if rarity > 0 else since_rare + 1
+		since_legend = 0 if rarity >= Summoning.LEGENDARY else since_legend + 1
+		if since_rare >= Progression.PITY or since_legend >= Summoning.PITY_LEGENDARY:
+			broken += 1
+	eq(broken, 0, "Verstöße")
+
+
+func test_zehnfach() -> void:
+	var p := Profile.new()
+	p.crystals = 1000
+	eq(Summoning.summon_ten(p, _rng(5)), [], "gesperrt")
+	p.account_xp = AccountLevel.total_xp_for(4)
+	var results := Summoning.summon_ten(p, _rng(5))
+	eq(results.size(), 10, "zehn")
+	eq(p.stat("summons"), 10, "gezählt")
+	ok(results.any(func(r: Dictionary) -> bool: return r["rarity"] > 0), "mindestens eins selten")
+	var level_crystals := (AccountLevel.level(p) - 4) * AccountLevel.CRYSTALS_PER_LEVEL
+	eq(p.crystals, 1000 - Summoning.TEN_COST + level_crystals, "Preis")
+	ok(p.team.size() <= AccountLevel.team_size(p), "Teamgrenze")
+
+
+func test_doppelte_geben_splitter() -> void:
+	var p := Profile.new()
+	p.buildings = {"brutstaette": 2}
+	var rng := _rng(1)
+	var result := {}
+	while result.get("new", true):
+		p.crystals = Progression.SUMMON_COST
+		result = Summoning.summon(p, rng)
+	eq(result["shards"], 12, "mit Brutstätte")
+	eq(result["essence"], Summoning.DUPLICATE_ESSENCE, "Essenz")
+
+
+func test_zu_teuer() -> void:
+	var p := Profile.new()
+	p.crystals = Progression.SUMMON_COST - 1
+	eq(Summoning.summon(p, _rng(1)), {}, "nichts")
+	eq(p.crystals, Progression.SUMMON_COST - 1, "unverändert")

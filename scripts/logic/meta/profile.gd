@@ -1,17 +1,23 @@
 class_name Profile
 extends RefCounted
 ## Dauerhafter Spielerstand. Reine Daten plus Laden und Speichern.
+## Neue Felder immer mit Vorgabewert, damit alte Stände ladbar bleiben (siehe SaveMigration).
 
-const VERSION := 1
+const VERSION := 2
 const DEFAULT_PATH := "user://spielstand.json"
 const TEAM_SIZE := 5
+const START_MONSTERS: Array[String] = ["moosling", "glutfunk", "troepfling"]
 
 var gold: int = 150
 var essence: int = 0
 var crystals: int = 100
 var best_wave: int = 0
 var last_collect: int = 0
+## Höchster je gesehener Zeitpunkt (Schutz gegen Zurückstellen der Uhr, siehe GameClock).
+var last_seen: int = 0
 var summons_since_rare: int = 0
+var summons_since_legendary: int = 0
+var account_xp: int = 0
 ## id -> {"level": int, "stage": int, "shards": int}
 var monsters: Dictionary = {
 	"moosling": {"level": 1, "stage": 1, "shards": 0},
@@ -21,6 +27,22 @@ var monsters: Dictionary = {
 var team: Array = ["moosling", "glutfunk", "troepfling"]
 ## id -> Stufe
 var buildings: Dictionary = {}
+## Zähler über die ganze Spielzeit, id -> int (Aufgaben und Erfolge lesen sie).
+var stats: Dictionary = {}
+## Tagesaufgaben, siehe Quests.
+var daily: Dictionary = {}
+## Fortlaufende Aufgaben: id -> abgeholte Ränge
+var quest_tiers: Dictionary = {}
+## Erfolge: id -> abgeholte Ränge
+var achievements: Dictionary = {}
+## Führung, siehe TutorialGuide: {"seen": Array, "done": bool}
+var tutorial: Dictionary = {"seen": [], "done": false}
+## Bruchteile aus der Truhe, damit häufiges Leeren nichts verschluckt.
+var idle_carry: Dictionary = {}
+
+## Schlüssel und Monster, die dieser Stand kennt, das Spiel aber nicht: werden mitgeschrieben.
+var _unknown: Dictionary = {}
+var _unknown_monsters: Dictionary = {}
 
 
 func battle_team() -> Dictionary:
@@ -31,48 +53,119 @@ func battle_team() -> Dictionary:
 	return out
 
 
+func stat(key: String) -> int:
+	return int(stats.get(key, 0))
+
+
+func count(key: String, amount: int = 1) -> void:
+	if amount > 0:
+		stats[key] = stat(key) + amount
+
+
 func to_dict() -> Dictionary:
-	return {
+	var out: Dictionary = _unknown.duplicate(true)
+	var all_monsters: Dictionary = _unknown_monsters.duplicate(true)
+	all_monsters.merge(monsters.duplicate(true), true)
+	out.merge({
 		"version": VERSION, "gold": gold, "essence": essence, "crystals": crystals,
-		"best_wave": best_wave, "last_collect": last_collect, "summons_since_rare": summons_since_rare,
-		"monsters": monsters.duplicate(true), "team": team.duplicate(), "buildings": buildings.duplicate(),
-	}
+		"best_wave": best_wave, "last_collect": last_collect, "last_seen": last_seen,
+		"summons_since_rare": summons_since_rare, "summons_since_legendary": summons_since_legendary,
+		"account_xp": account_xp, "monsters": all_monsters, "team": team.duplicate(),
+		"buildings": buildings.duplicate(), "stats": stats.duplicate(), "daily": daily.duplicate(true),
+		"quest_tiers": quest_tiers.duplicate(), "achievements": achievements.duplicate(),
+		"tutorial": tutorial.duplicate(true), "idle_carry": idle_carry.duplicate(),
+	}, true)
+	return out
 
 
-func from_dict(data: Dictionary) -> void:
-	gold = int(data.get("gold", gold))
-	essence = int(data.get("essence", essence))
-	crystals = int(data.get("crystals", crystals))
-	best_wave = int(data.get("best_wave", best_wave))
-	last_collect = int(data.get("last_collect", last_collect))
-	summons_since_rare = int(data.get("summons_since_rare", summons_since_rare))
-	var saved: Dictionary = data.get("monsters", {})
-	for id: String in saved:
-		if MonsterCatalog.ALL.has(id):
-			var m: Dictionary = saved[id]
-			monsters[id] = {"level": int(m.get("level", 1)), "stage": int(m.get("stage", 1)), "shards": int(m.get("shards", 0))}
-	team = (data.get("team", team) as Array).filter(func(id: String) -> bool: return monsters.has(id)).slice(0, TEAM_SIZE)
-	buildings = {}
-	var b: Dictionary = data.get("buildings", {})
-	for id: String in b:
-		buildings[id] = int(b[id])
+## Liest einen Stand beliebiger Version. Fehlende oder kaputte Werte behalten die Vorgabe.
+func from_dict(raw: Dictionary) -> void:
+	var data := SaveMigration.migrate(raw)
+	gold = maxi(_int(data.get("gold"), gold), 0)
+	essence = maxi(_int(data.get("essence"), essence), 0)
+	crystals = maxi(_int(data.get("crystals"), crystals), 0)
+	best_wave = maxi(_int(data.get("best_wave"), best_wave), 0)
+	last_collect = maxi(_int(data.get("last_collect"), last_collect), 0)
+	last_seen = maxi(_int(data.get("last_seen"), last_seen), 0)
+	summons_since_rare = maxi(_int(data.get("summons_since_rare"), summons_since_rare), 0)
+	summons_since_legendary = maxi(_int(data.get("summons_since_legendary"), summons_since_legendary), 0)
+	account_xp = maxi(_int(data.get("account_xp"), account_xp), 0)
+	_read_monsters(_dict(data.get("monsters")))
+	_read_team(data.get("team"))
+	buildings = _int_dict(data.get("buildings"))
+	stats = _int_dict(data.get("stats"))
+	quest_tiers = _int_dict(data.get("quest_tiers"))
+	achievements = _int_dict(data.get("achievements"))
+	daily = _dict(data.get("daily")).duplicate(true)
+	var t := _dict(data.get("tutorial"))
+	var seen: Variant = t.get("seen")
+	tutorial = {"seen": (seen as Array).duplicate() if seen is Array else [], "done": t.get("done") == true}
+	idle_carry = {}
+	var carry := _dict(data.get("idle_carry"))
+	for key: Variant in carry:
+		if carry[key] is float or carry[key] is int:
+			idle_carry[str(key)] = clampf(float(carry[key]), 0.0, 1.0)
+	_unknown = {}
+	var known := Profile.new().to_dict()
+	for key: Variant in data:
+		if not known.has(key):
+			_unknown[key] = data[key]
 
 
+func _read_monsters(saved: Dictionary) -> void:
+	_unknown_monsters = {}
+	for id: Variant in saved:
+		if not MonsterCatalog.ALL.has(id):
+			_unknown_monsters[id] = saved[id]
+			continue
+		var m := _dict(saved[id])
+		monsters[str(id)] = {
+			"level": clampi(_int(m.get("level"), 1), 1, Progression.MAX_LEVEL),
+			"stage": clampi(_int(m.get("stage"), 1), 1, MonsterCatalog.MAX_STAGE),
+			"shards": maxi(_int(m.get("shards"), 0), 0),
+		}
+
+
+func _read_team(saved: Variant) -> void:
+	if not saved is Array:
+		return
+	var out: Array = []
+	for id: Variant in saved:
+		if id is String and monsters.has(id) and not out.has(id) and out.size() < TEAM_SIZE:
+			out.append(id)
+	if not out.is_empty():
+		team = out
+
+
+## Sichert vorher den letzten guten Stand als .bak.
 func save(path: String = DEFAULT_PATH) -> bool:
-	var file := FileAccess.open(path + ".neu", FileAccess.WRITE)
-	if file == null:
-		return false
-	file.store_string(JSON.stringify(to_dict(), "\t"))
-	file.close()
-	return DirAccess.rename_absolute(path + ".neu", path) == OK
+	return SaveStore.write_json(path, to_dict())
 
 
 static func load_from(path: String = DEFAULT_PATH) -> Profile:
 	var p := Profile.new()
-	if FileAccess.file_exists(path):
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if data is Dictionary:
-			p.from_dict(data)
-		else:
-			DirAccess.copy_absolute(path, path + ".defekt")
+	var data := SaveStore.read_json(path)
+	if not data.is_empty():
+		# Stand aus einer neueren Spielversion: Original aufheben, bevor wir darüber schreiben.
+		var version := _int(data.get("version"), 1)
+		if version > VERSION and not FileAccess.file_exists(path + ".v%d" % version):
+			DirAccess.copy_absolute(path, path + ".v%d" % version)
+		p.from_dict(data)
 	return p
+
+
+static func _int(value: Variant, fallback: int) -> int:
+	return int(value) if value is int or value is float else fallback
+
+
+static func _dict(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
+
+
+static func _int_dict(value: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	var source := _dict(value)
+	for key: Variant in source:
+		if source[key] is int or source[key] is float:
+			out[str(key)] = int(source[key])
+	return out

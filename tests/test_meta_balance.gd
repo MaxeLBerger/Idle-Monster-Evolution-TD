@@ -1,0 +1,162 @@
+extends TestCase
+@warning_ignore_start("integer_division")
+## Spielt eine Woche mit den echten Meta-Regeln durch: erste Stunde am Stück, danach drei
+## Besuche am Tag mit je zwei Kämpfen. Nur der Kampf ist ein Modell, abgeleitet aus
+## Messungen am BattleSim (Stand 10ffd82): Wellen = a + b * ln(Teamstärke), mit
+## 3 Monstern 8 Wellen am Start, mit 5 voll entwickelten rund 37.
+## Bei Änderungen am Kampf neu messen. Bericht: `test.ps1` zeigt ihn nur bei Fehlern;
+## `run_tests.gd -- --filter=balance` immer.
+
+const START := 20_800 * 86400 + 9 * 3600
+const HOUR := 3600
+
+
+class Player:
+	var p := Profile.new()
+	var rng := RandomNumberGenerator.new()
+	var time: int = START
+	var battles: int = 0
+	var active: int = 0
+
+	func _init() -> void:
+		rng.seed = 2026
+		p.last_collect = time
+		Quests.refresh(p, time)
+
+	func waves() -> int:
+		var power := 0.0
+		for id: String in p.team:
+			var m: Dictionary = p.monsters[id]
+			power += MonsterCatalog.STAGE_DAMAGE[int(m["stage"]) - 1] * (1.0 + 0.08 * (int(m["level"]) - 1))
+		power *= Buildings.damage_factor(p)
+		var extra := p.team.size() - 3
+		return maxi(int(1.2 + 0.6 * extra + (6.2 + 0.5 * extra) * log(power)), 1)
+
+	func battle() -> void:
+		var n := waves()
+		# 2x Tempo plus Aufstellen und Lager.
+		var seconds := (200 + 22 * n) / 2 + 45
+		time += seconds
+		active += seconds
+		battles += 1
+		Progression.apply_battle(p, n, 20 * n + 4 * n * (n + 1), {"now": time})
+		spend()
+
+	func visit() -> void:
+		Progression.collect_idle(p, time)
+		spend()
+
+	func spend() -> void:
+		_claim()
+		while Summoning.can_summon_ten(p):
+			Summoning.summon_ten(p, rng)
+		while p.crystals >= Progression.SUMMON_COST and not AccountLevel.is_unlocked(p, "zehnfach"):
+			Progression.summon(p, rng)
+		_arrange()
+		while _buy():
+			pass
+		for id: String in p.team:
+			Progression.evolve(p, id)
+
+	func _claim() -> void:
+		for q: Dictionary in Quests.daily(p, time)["quests"]:
+			Quests.claim_daily(p, q["id"], time)
+		Quests.claim_bonus(p, time)
+		for id: String in Quests.ONGOING:
+			while not Quests.claim_ongoing(p, id).is_empty():
+				pass
+		for id: String in Achievements.ALL:
+			while not Achievements.claim(p, id).is_empty():
+				pass
+
+	## Die stärksten Monster spielen.
+	func _arrange() -> void:
+		var ids: Array = p.monsters.keys()
+		ids.sort_custom(func(a: String, b: String) -> bool: return _value(a) > _value(b))
+		Progression.set_team(p, ids.slice(0, AccountLevel.team_size(p)))
+
+	func _value(id: String) -> float:
+		var m: Dictionary = p.monsters[id]
+		return int(m["stage"]) * 1000.0 + int(m["level"]) * 10.0 + int(MonsterCatalog.ALL[id]["rarity"])
+
+	## Kauft das Günstigste: Level oder Gebäude.
+	func _buy() -> bool:
+		var price := 1 << 60
+		var monster := ""
+		var building := ""
+		for id: String in p.team:
+			if Progression.can_level_up(p, id):
+				var c := Progression.level_cost(int(p.monsters[id]["level"]), p)
+				if c < price:
+					price = c
+					monster = id
+		for id: String in Buildings.ALL:
+			if Buildings.can_upgrade(p, id) and int(Buildings.cost(p, id)["gold"]) < price:
+				price = Buildings.cost(p, id)["gold"]
+				building = id
+		if building != "":
+			return Buildings.upgrade(p, building)
+		return monster != "" and Progression.level_up(p, monster)
+
+	func stage_count(stage: int) -> int:
+		return p.monsters.values().filter(func(m: Dictionary) -> bool: return int(m["stage"]) >= stage).size()
+
+	func top_level() -> int:
+		var best := 1
+		for m: Dictionary in p.monsters.values():
+			best = maxi(best, int(m["level"]))
+		return best
+
+	func report(label: String) -> String:
+		return "%s: Kämpfe %d, Spielzeit %d min, Welle %d, Rang %d, Monster %d, Stufe2+ %d, Stufe3 %d, Level max %d, Gebäude %s, Gold %d, Essenz %d, Kristalle %d" % [
+			label, battles, active / 60, p.best_wave, AccountLevel.level(p), p.monsters.size(), stage_count(2), stage_count(3),
+			top_level(), p.buildings, p.gold, p.essence, p.crystals]
+
+
+func test_fortschritt_nach_stunde_tag_und_woche() -> void:
+	var s := Player.new()
+	s.spend()
+	var first_evolution := 0
+	var first_unlock := 0
+	while s.active < HOUR:
+		s.battle()
+		s.visit()
+		if first_evolution == 0 and s.stage_count(2) > 0:
+			first_evolution = s.active / 60
+		if first_unlock == 0 and AccountLevel.level(s.p) >= 2:
+			first_unlock = s.active / 60
+	var hour := s.p.to_dict()
+	print("  BALANCE ", s.report("1 h"), ", erste Verwandlung nach %d min" % first_evolution)
+
+	ok(first_unlock <= 5, "erste Freischaltung in Minuten: %d" % first_unlock)
+	ok(first_evolution >= 8 and first_evolution <= 45, "erste Verwandlung: %d min" % first_evolution)
+	ok(s.p.best_wave >= 16 and s.p.best_wave <= 28, "Welle nach 1 h: %d" % s.p.best_wave)
+	ok(AccountLevel.level(s.p) >= 6 and AccountLevel.level(s.p) <= 12, "Rang nach 1 h: %d" % AccountLevel.level(s.p))
+	ok(s.stage_count(3) == 0, "Stufe 3 nicht in der ersten Stunde")
+
+	for visit in 3:
+		s.time += 4 * HOUR
+		s.visit()
+		s.battle()
+		s.battle()
+	print("  BALANCE ", s.report("1 Tag"))
+	var day_wave := s.p.best_wave
+	ok(day_wave > int(hour["best_wave"]), "Tag bringt weiter: %d" % day_wave)
+	ok(day_wave <= 34, "Tag nicht durchgespielt: %d" % day_wave)
+	ok(s.stage_count(3) <= 2, "Stufe 3 bleibt ein Ziel: %d" % s.stage_count(3))
+	ok(Buildings.total_levels(s.p) >= 6 and Buildings.total_levels(s.p) <= 24, "Gebäude: %d" % Buildings.total_levels(s.p))
+
+	for day in range(1, 7):
+		s.time = START + day * 86400
+		for visit in 3:
+			s.visit()
+			s.battle()
+			s.battle()
+			s.time += 5 * HOUR
+	print("  BALANCE ", s.report("1 Woche"))
+	ok(s.p.best_wave > day_wave and s.p.best_wave <= 45, "Welle nach 1 Woche: %d" % s.p.best_wave)
+	ok(s.stage_count(3) >= 3, "Stufe 3 erreicht: %d" % s.stage_count(3))
+	ok(s.p.monsters.size() >= mini(MonsterCatalog.ALL.size(), 6), "Sammlung: %d" % s.p.monsters.size())
+	ok(AccountLevel.level(s.p) >= 14 and AccountLevel.level(s.p) < AccountLevel.MAX_LEVEL, "Rang: %d" % AccountLevel.level(s.p))
+	ok(Buildings.total_levels(s.p) < 36, "Gebäude nicht fertig: %d" % Buildings.total_levels(s.p))
+	ok(s.top_level() < Progression.MAX_LEVEL - 10, "Level nicht ausgereizt: %d" % s.top_level())
