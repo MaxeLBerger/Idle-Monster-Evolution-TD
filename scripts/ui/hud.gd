@@ -1,6 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## Kampfanzeige. Platzhalter, gehört der Oberflächen-Session. Signale sind Vertrag mit main.gd.
+## Kampfanzeige: Quelle, Tau, Wellen, Monsterkarten, Tempo und Pause.
+## Sie liest den Kampf nur; Befehle gehen als Signale an main.gd.
 
 signal monster_picked(id: String)
 signal wave_requested
@@ -9,60 +10,511 @@ signal upgrade_requested(slot: int)
 signal sell_requested(slot: int)
 signal leave_requested
 
+const SPEEDS: Array[int] = [1, 2, 4]
+const AUTO_DELAY := 4.0
+
 var sim: BattleSim
-var _info: Label
-var _wave_button: Button
-var _slot_bar: HBoxContainer
+var cards: Dictionary = {}
+var wave_button: Button
+var pause_button: Button
+var auto_button: Button
+var speed_buttons: Dictionary = {}
+var slot_panel: TalSlotPanel
+var speed: int = 1
+var picked: String = ""
+var paused: bool = false
+
 var _selected_slot: int = -1
-var _speed: float = 1.0
+var _root: Control
+var _lives: Label
+var _lives_bar: TalBar
+var _heart: TextureRect
+var _tau: Label
+var _tau_icon: TextureRect
+var _wave_title: Label
+var _wave_bar: TalBar
+var _wave_left: Label
+var _preview: PanelContainer
+var _preview_title: Label
+var _preview_row: HBoxContainer
+var _hint: PanelContainer
+var _hint_label: Label
+var _cancel: Button
+var _banner: Label
+var _banner_sub: Label
+var _flash: ColorRect
+var _pause_holder: Control
+var _wave_total: int = 0
+var _wave_gone: int = 0
+var _auto_left: float = -1.0
+var _hint_override: String = ""
+var _hint_time: float = 0.0
+
+
+func _init() -> void:
+	layer = 5
 
 
 func bind(p_sim: BattleSim) -> void:
 	sim = p_sim
-	var top := HBoxContainer.new()
-	top.position = Vector2(20, 20)
-	top.add_theme_constant_override("separation", 16)
-	add_child(top)
-	_info = Label.new()
-	_info.add_theme_font_size_override("font_size", 26)
-	top.add_child(_info)
-	_wave_button = _button(top, "Welle starten", func() -> void: wave_requested.emit())
-	_button(top, "Tempo", func() -> void:
-		_speed = 1.0 if _speed >= 4.0 else _speed * 2.0
-		speed_changed.emit(_speed))
-	_button(top, "Zum Lager", func() -> void: leave_requested.emit())
-	var bottom := HBoxContainer.new()
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 20)
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(bottom)
-	for id: String in sim.team:
-		var label := "%s  %d" % [MonsterCatalog.stage_name(id, int(sim.team[id]["stage"])), int(MonsterCatalog.ALL[id]["cost"])]
-		_button(bottom, label, func() -> void: monster_picked.emit(id))
-	_slot_bar = HBoxContainer.new()
-	bottom.add_child(_slot_bar)
-	_button(_slot_bar, "Stärken", func() -> void: upgrade_requested.emit(_selected_slot))
-	_button(_slot_bar, "Zurückrufen", func() -> void: sell_requested.emit(_selected_slot))
+	TalSession.begin(sim)
+	_build()
+	sim.resources_changed.connect(_refresh)
+	sim.monster_placed.connect(_on_placed)
+	sim.monster_upgraded.connect(func(_m: MonsterUnit) -> void: _refresh())
+	sim.monster_removed.connect(func(_m: MonsterUnit) -> void: _refresh())
+	sim.wave_started.connect(_on_wave_started)
+	sim.wave_cleared.connect(_on_wave_cleared)
+	sim.enemy_died.connect(func(_e: EnemyUnit) -> void: _enemy_gone(false))
+	sim.enemy_leaked.connect(func(_e: EnemyUnit) -> void: _enemy_gone(true))
+	_refresh()
+	_show_preview()
 	show_slot(-1)
 
 
 ## -1 blendet die Aktionen für ein gesetztes Monster aus.
 func show_slot(slot: int) -> void:
-	_selected_slot = slot
-	_slot_bar.visible = slot >= 0 and sim.monsters.has(slot)
+	_selected_slot = slot if sim.monsters.has(slot) else -1
+	slot_panel.visible = _selected_slot >= 0
+	if slot_panel.visible:
+		# Auf die freie Seite, damit das Monster sichtbar bleibt.
+		var right := sim.map.slots[slot].x <= sim.map.bounds.get_center().x
+		slot_panel.anchor_left = 1.0 if right else 0.0
+		slot_panel.anchor_right = slot_panel.anchor_left
+		slot_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN if right else Control.GROW_DIRECTION_END
+		slot_panel.offset_left = 0
+		slot_panel.offset_right = 0
+		slot_panel.show_monster(sim, slot)
+		TalUi.appear(slot_panel)
+		if not right:
+			_preview.visible = false
+	elif slot >= 0 and picked.is_empty() and sim.monsters.size() < sim.team.size():
+		_say("Wähle zuerst unten ein Monster.")
+	if not slot_panel.visible:
+		_preview.visible = not sim.wave_active
 
 
-func _process(_delta: float) -> void:
+func selected_slot() -> int:
+	return _selected_slot
+
+
+## Karte angetippt oder Zifferntaste.
+func pick(id: String) -> void:
+	if not sim.team.has(id):
+		return
+	if sim.is_placed(id):
+		for slot: int in sim.monsters:
+			if (sim.monsters[slot] as MonsterUnit).id == id:
+				_cancel_pick()
+				show_slot(slot)
+		return
+	if picked == id:
+		_cancel_pick()
+		return
+	if sim.tau < TalInfo.price(id):
+		_say("Noch nicht genug Tau. Nebelwesen und Wellen bringen mehr.")
+		TalUi.pop(_tau_icon, 0.5)
+		return
+	picked = id
+	monster_picked.emit(id)
+	_refresh()
+
+
+func set_speed(factor: int) -> void:
+	speed = factor if SPEEDS.has(factor) else 1
+	for f: int in speed_buttons:
+		(speed_buttons[f] as Button).theme_type_variation = "GoldKnopf" if f == speed else ""
+	if not paused:
+		speed_changed.emit(float(speed))
+
+
+func open_pause() -> void:
+	if paused:
+		return
+	paused = true
+	speed_changed.emit(0.0)
+	var screen := TalPauseScreen.new(sim)
+	screen.closed.connect(_resume)
+	screen.leave_pressed.connect(func() -> void: leave_requested.emit())
+	screen.settings_pressed.connect(func() -> void:
+		var settings := TalSettingsScreen.new()
+		settings.closed.connect(_sync_auto)
+		_pause_holder.add_child(settings))
+	_pause_holder.add_child(screen)
+
+
+func _resume() -> void:
+	paused = false
+	speed_changed.emit(float(speed))
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.theme = TalTheme.theme()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TalUi.full(_root)
+	add_child(_root)
+
+	_flash = ColorRect.new()
+	_flash.color = Color(0.8, 0.12, 0.08, 0.0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TalUi.full(_flash)
+	_root.add_child(_flash)
+
+	var safe := TalSafeArea.new()
+	_root.add_child(safe)
+	var area := Control.new()
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(area)
+
+	_build_status(area)
+	_build_controls(area)
+	_build_bottom(area)
+	_build_messages(area)
+
+	slot_panel = TalSlotPanel.new()
+	slot_panel.offset_top = 168
+	slot_panel.upgrade_pressed.connect(func() -> void: upgrade_requested.emit(_selected_slot))
+	slot_panel.sell_pressed.connect(func() -> void: sell_requested.emit(_selected_slot))
+	slot_panel.close_pressed.connect(func() -> void: show_slot(-1))
+	area.add_child(slot_panel)
+
+	_pause_holder = Control.new()
+	_pause_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TalUi.full(_pause_holder)
+	_root.add_child(_pause_holder)
+
+
+func _build_status(area: Control) -> void:
+	var column := TalUi.vbox(8)
+	area.add_child(column)
+	var status := TalUi.panel("Plakette")
+	status.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(status)
+	var row := TalUi.hbox(10)
+	status.add_child(row)
+	_heart = TalUi.icon("spring", 48)
+	row.add_child(_heart)
+	var life := TalUi.vbox(2)
+	life.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(life)
+	_lives = TalUi.label("", "Zahl", TalTheme.SCHRIFT_TEXT)
+	life.add_child(_lives)
+	_lives_bar = TalBar.new(16, 170)
+	life.add_child(_lives_bar)
+	row.add_child(TalUi.space(10))
+	_tau_icon = TalUi.icon("tau", 46)
+	row.add_child(_tau_icon)
+	_tau = TalUi.label("", "Titel", TalTheme.SCHRIFT_GROSS)
+	_tau.custom_minimum_size.x = 84
+	row.add_child(_tau)
+	status.tooltip_text = "Leben der Quelle und dein Tau zum Aufstellen"
+
+	var wave := TalUi.panel("Plakette")
+	wave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(wave)
+	var wave_row := TalUi.hbox(10)
+	wave.add_child(wave_row)
+	wave_row.add_child(TalUi.icon("wave", 36))
+	_wave_title = TalUi.label("", "Zahl", TalTheme.SCHRIFT_TEXT)
+	_wave_title.custom_minimum_size.x = 100
+	wave_row.add_child(_wave_title)
+	_wave_bar = TalBar.new(18, 150)
+	_wave_bar.set_colors(Color("8d8fd6"))
+	wave_row.add_child(_wave_bar)
+	_wave_left = TalUi.label("", "Leise", TalTheme.SCHRIFT_KLEIN)
+	_wave_left.custom_minimum_size.x = 58
+	wave_row.add_child(_wave_left)
+
+	_preview = TalUi.panel("Plakette")
+	_preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_preview)
+	var list := TalUi.vbox(2)
+	_preview.add_child(list)
+	_preview_title = TalUi.label("Als Nächstes", "Leise", TalTheme.SCHRIFT_KLEIN)
+	list.add_child(_preview_title)
+	_preview_row = TalUi.hbox(14)
+	list.add_child(_preview_row)
+
+
+func _build_controls(area: Control) -> void:
+	var row := TalUi.hbox(10)
+	row.anchor_left = 1.0
+	row.anchor_right = 1.0
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	area.add_child(row)
+	for factor: int in SPEEDS:
+		var b := TalUi.button("%d×" % factor, "", "GoldKnopf" if factor == 1 else "", Vector2(TalTheme.ZIEL, TalTheme.ZIEL))
+		b.focus_mode = Control.FOCUS_NONE
+		b.tooltip_text = "Tempo %d (Taste F)" % factor
+		b.pressed.connect(func() -> void: set_speed(factor))
+		speed_buttons[factor] = b
+		row.add_child(b)
+	row.add_child(TalUi.space(8))
+	auto_button = TalUi.icon_button("auto", "Wellen von selbst starten")
+	auto_button.focus_mode = Control.FOCUS_NONE
+	auto_button.pressed.connect(func() -> void:
+		TalSettings.set_value("auto_wellen", not TalSettings.auto_waves())
+		_sync_auto()
+		_say("Wellen starten von selbst." if TalSettings.auto_waves() else "Wellen startest du selbst."))
+	row.add_child(auto_button)
+	_sync_auto()
+	pause_button = TalUi.icon_button("pause", "Pause (Taste P oder Esc)")
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.pressed.connect(open_pause)
+	row.add_child(pause_button)
+
+
+func _build_bottom(area: Control) -> void:
+	var row := TalUi.hbox(12)
+	row.anchor_top = 1.0
+	row.anchor_bottom = 1.0
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	area.add_child(row)
+	var index := 0
+	for id: String in sim.team:
+		index += 1
+		var card := TalMonsterCard.new(id, int(sim.team[id]["stage"]), index)
+		card.pressed.connect(func() -> void: pick(id))
+		cards[id] = card
+		row.add_child(card)
+
+	wave_button = TalUi.button("", "swords", "GoldKnopf", Vector2(270, 112))
+	wave_button.anchor_left = 1.0
+	wave_button.anchor_right = 1.0
+	wave_button.anchor_top = 1.0
+	wave_button.anchor_bottom = 1.0
+	wave_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	wave_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	wave_button.focus_mode = Control.FOCUS_NONE
+	wave_button.tooltip_text = "Leertaste"
+	wave_button.add_theme_constant_override("icon_max_width", 56)
+	wave_button.pressed.connect(_request_wave)
+	area.add_child(wave_button)
+
+
+func _build_messages(area: Control) -> void:
+	var top := TalUi.vbox(6)
+	top.anchor_left = 0.5
+	top.anchor_right = 0.5
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	top.offset_top = 96
+	area.add_child(top)
+	_hint = TalUi.panel("Pergament")
+	_hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_hint)
+	var row := TalUi.hbox(14)
+	_hint.add_child(row)
+	_hint_label = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TEXT)
+	row.add_child(_hint_label)
+	_cancel = TalUi.button("Abbrechen", "", "", Vector2(170, TalTheme.ZIEL))
+	_cancel.focus_mode = Control.FOCUS_NONE
+	_cancel.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_KLEIN)
+	_cancel.pressed.connect(_cancel_pick)
+	row.add_child(_cancel)
+	_banner = TalUi.centered("", "Titel", 64)
+	_banner.modulate.a = 0.0
+	top.add_child(_banner)
+	_banner_sub = TalUi.centered("", "Frei", TalTheme.SCHRIFT_KNOPF)
+	_banner_sub.modulate.a = 0.0
+	top.add_child(_banner_sub)
+
+
+func _sync_auto() -> void:
+	auto_button.modulate = Color.WHITE if TalSettings.auto_waves() else Color(0.72, 0.68, 0.66)
+	for state: String in ["normal", "hover"]:
+		var style := TalTheme.button_style(TalTheme.Knopf.GRUEN if TalSettings.auto_waves() else TalTheme.Knopf.HOLZ, state)
+		style.content_margin_left = 12
+		style.content_margin_right = 12
+		style.content_margin_top = 9
+		style.content_margin_bottom = 16
+		auto_button.add_theme_stylebox_override(state, style)
+
+
+func _refresh() -> void:
+	_lives.text = "Quelle %d / %d" % [sim.lives, BattleSim.START_LIVES]
+	var share := float(sim.lives) / BattleSim.START_LIVES
+	_lives_bar.glide(share)
+	_lives_bar.set_colors(Color("7fc94a") if share > 0.5 else (Color("e9a52c") if share > 0.25 else Color("d9503a")))
+	if _tau.text != str(sim.tau):
+		_tau.text = str(sim.tau)
+	_wave_title.text = "Welle %d" % maxi(sim.wave, 1)
+	if picked != "" and sim.is_placed(picked):
+		picked = ""
+	for id: String in cards:
+		(cards[id] as TalMonsterCard).update_state(sim.tau, sim.is_placed(id), picked == id)
+	if _selected_slot >= 0:
+		if sim.monsters.has(_selected_slot):
+			slot_panel.show_monster(sim, _selected_slot)
+		else:
+			show_slot(-1)
+
+
+func _on_placed(monster: MonsterUnit) -> void:
+	picked = ""
+	_hint_override = ""
+	_refresh()
+	if cards.has(monster.id):
+		TalUi.pop(cards[monster.id], 0.1)
+
+
+func _on_wave_started(wave: int) -> void:
+	_wave_total = TalInfo.wave_total(wave)
+	_wave_gone = 0
+	_auto_left = -1.0
+	_wave_bar.value = 0.0
+	_wave_left.text = "noch %d" % _wave_total
+	_preview.visible = false
+	_refresh()
+	var boss := TalInfo.wave_preview(wave).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
+	_announce("Welle %d" % wave, "Der Nebelfürst naht!" if boss else "Der Nebel zieht heran.")
+
+
+func _on_wave_cleared(wave: int, gold: int) -> void:
+	_wave_bar.glide(1.0)
+	_wave_left.text = "frei"
+	_announce("Welle %d geschafft!" % wave, "+%d Gold für die Heimkehr" % gold)
+	_show_preview()
+	_refresh()
+
+
+func _enemy_gone(leaked: bool) -> void:
+	_wave_gone += 1
+	if _wave_total > 0:
+		_wave_bar.value = float(_wave_gone) / _wave_total
+		_wave_left.text = "noch %d" % maxi(_wave_total - _wave_gone, 0)
+	if leaked:
+		TalUi.pop(_heart, 0.6)
+		if is_inside_tree() and not TalSettings.calm():
+			_flash.color.a = 0.28
+			_flash.create_tween().tween_property(_flash, "color:a", 0.0, 0.5)
+
+
+func _show_preview() -> void:
+	var next := sim.wave + 1
+	_preview.visible = true
+	_preview_title.text = "Als Nächstes: Welle %d" % next
+	TalUi.clear(_preview_row)
+	for entry: Dictionary in TalInfo.wave_preview(next):
+		var def: Dictionary = EnemyCatalog.ALL[entry["id"]]
+		var item := TalUi.hbox(4)
+		var orb := TalUi.icon("skull_mist", 34)
+		orb.self_modulate = (def["color"] as Color).lightened(0.35)
+		item.add_child(orb)
+		item.add_child(TalUi.label("%d× %s" % [int(entry["count"]), def["name"]], "Label", TalTheme.SCHRIFT_KLEIN))
+		_preview_row.add_child(item)
+
+
+func _announce(text: String, sub: String) -> void:
+	_banner.text = text
+	_banner_sub.text = sub
+	if not is_inside_tree():
+		return
+	for l: Label in [_banner, _banner_sub]:
+		l.modulate.a = 1.0
+		var tween := l.create_tween()
+		tween.tween_interval(1.5)
+		tween.tween_property(l, "modulate:a", 0.0, 0.6)
+
+
+func _say(text: String) -> void:
+	_hint_override = text
+	_hint_time = 2.6
+
+
+func _cancel_pick() -> void:
+	if picked.is_empty():
+		return
+	picked = ""
+	monster_picked.emit("")
+	_refresh()
+
+
+func _request_wave() -> void:
+	if not sim.wave_active and not sim.lost:
+		_auto_left = -1.0
+		wave_requested.emit()
+
+
+func _process(delta: float) -> void:
 	if sim == null:
 		return
-	_info.text = "Welle %d   Quelle %d/%d   Tau %d" % [sim.wave, sim.lives, BattleSim.START_LIVES, sim.tau]
-	_wave_button.disabled = sim.wave_active or sim.lost
+	_hint_time -= delta
+	if _hint_time <= 0.0:
+		_hint_override = ""
+	var text := _hint_override
+	if text.is_empty() and not picked.is_empty():
+		text = "Tippe auf einen freien Bauplatz für %s." % MonsterCatalog.stage_name(picked, int(sim.team[picked]["stage"]))
+	elif text.is_empty() and sim.wave == 0 and sim.monsters.is_empty():
+		text = "Wähle unten ein Monster und stelle es auf einen Bauplatz."
+	_hint.visible = not text.is_empty() and _banner.modulate.a <= 0.01
+	_hint_label.text = text
+	_cancel.visible = not picked.is_empty()
+	_update_wave_button(delta)
 
 
-func _button(parent: Control, text: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(150, 64)
-	b.add_theme_font_size_override("font_size", 22)
-	b.pressed.connect(action)
-	parent.add_child(b)
-	return b
+func _update_wave_button(delta: float) -> void:
+	var next := sim.wave + 1
+	if sim.wave_active:
+		wave_button.disabled = true
+		wave_button.text = "Welle läuft"
+		return
+	wave_button.disabled = sim.lost
+	wave_button.text = "Welle %d starten" % next
+	# Die erste Welle beginnt immer von Hand, damit in Ruhe aufgestellt werden kann.
+	if not TalSettings.auto_waves() or sim.lost or sim.wave == 0 or paused:
+		_auto_left = -1.0
+		return
+	_auto_left = AUTO_DELAY if _auto_left < 0.0 else _auto_left - delta
+	if _auto_left <= 0.0:
+		_request_wave()
+	else:
+		wave_button.text = "Welle %d in %d" % [next, ceili(_auto_left)]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if sim == null:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		_cancel_pick()
+		show_slot(-1)
+		return
+	if not event.is_pressed() or event.is_echo() or paused:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		if not picked.is_empty():
+			_cancel_pick()
+		elif _selected_slot >= 0:
+			show_slot(-1)
+		else:
+			open_pause()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey:
+		if _hotkey((event as InputEventKey).keycode):
+			get_viewport().set_input_as_handled()
+
+
+func _hotkey(key: int) -> bool:
+	if key >= KEY_1 and key <= KEY_5:
+		var ids := cards.keys()
+		if key - KEY_1 < ids.size():
+			pick(ids[key - KEY_1])
+		return true
+	match key:
+		KEY_SPACE, KEY_ENTER:
+			_request_wave()
+		KEY_F:
+			set_speed(SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()])
+		KEY_P:
+			open_pause()
+		KEY_U:
+			if _selected_slot >= 0:
+				upgrade_requested.emit(_selected_slot)
+		KEY_R:
+			if _selected_slot >= 0:
+				sell_requested.emit(_selected_slot)
+		_:
+			return false
+	return true

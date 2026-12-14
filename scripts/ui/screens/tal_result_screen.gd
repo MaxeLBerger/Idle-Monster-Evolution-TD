@@ -1,0 +1,130 @@
+class_name TalResultScreen
+extends Control
+## Heimkehr: was der Kampf gebracht hat.
+
+signal continue_pressed
+signal again_pressed
+
+var result: Dictionary
+var continue_button: Button
+var again_button: Button
+## Zählstände je Belohnung: id -> Label.
+var rewards: Dictionary = {}
+
+
+func _init(p_result: Dictionary) -> void:
+	result = p_result
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var lost: bool = result.get("lost", false)
+	var waves := int(result.get("waves", 0))
+	var shade := TalUi.dimmer(0.7)
+	shade.color = Color(0.08, 0.07, 0.17, 0.82) if lost else Color(0.13, 0.07, 0.03, 0.72)
+	add_child(shade)
+	var burst := TalBurst.new()
+	burst.color = Color("9fb3e0") if lost else Color("ffd45a")
+	burst.radius = 560.0
+	burst.center = Vector2(0.5, 0.24)
+	burst.strength = 0.5 if lost or waves == 0 else 0.9
+	add_child(burst)
+	var safe := TalSafeArea.new()
+	add_child(safe)
+	var column := TalUi.vbox(12)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	safe.add_child(column)
+
+	var title := "Die Quelle ist getrübt" if lost else ("Heimgekehrt!" if waves == 0 else "Gut gehütet!")
+	column.add_child(TalUi.centered(title, "Titel", 60))
+	var note := "Der Nebel war diesmal stärker. Stärke deine Monster und kehre zurück." if lost else "Das Tal atmet auf."
+	column.add_child(TalUi.centered(note, "Frei", TalTheme.SCHRIFT_KNOPF))
+
+	var sheet := TalUi.panel("Pergament")
+	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(sheet)
+	var list := TalUi.vbox(10)
+	list.custom_minimum_size.x = 620
+	sheet.add_child(list)
+	var headline := TalUi.hbox(12)
+	headline.alignment = BoxContainer.ALIGNMENT_CENTER
+	headline.add_child(TalUi.icon("wave", 56))
+	var count := TalUi.label("1 Welle geschafft" if waves == 1 else "%d Wellen geschafft" % waves, "Tinte", 40)
+	count.add_theme_font_override("font", TalTheme.font(0.9))
+	headline.add_child(count)
+	list.add_child(headline)
+	if bool(result.get("record", false)):
+		var ribbon := TalUi.panel("Plakette")
+		ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var row := TalUi.hbox(10)
+		ribbon.add_child(row)
+		row.add_child(TalUi.icon("star", 36))
+		row.add_child(TalUi.label("Neue beste Welle: %d" % int(result["best_wave"]), "Titel", TalTheme.SCHRIFT_KNOPF))
+		row.add_child(TalUi.icon("star", 36))
+		list.add_child(ribbon)
+	if int(result.get("rank_up", 0)) > 0:
+		list.add_child(TalUi.centered("Rang %d erreicht!" % int(result["rank_up"]), "Tinte", TalTheme.SCHRIFT_KNOPF))
+
+	var gains := TalUi.hbox(14)
+	gains.alignment = BoxContainer.ALIGNMENT_CENTER
+	list.add_child(gains)
+	for entry: Array in [["gold", "gold", "Gold"], ["essence", "essence", "Essenz"], ["crystals", "crystal", "Kristalle"], ["shards", "star", "Splitter"]]:
+		if entry[0] == "shards" and int(result.get("shards", 0)) <= 0:
+			continue
+		var tile := TalUi.panel("Plakette")
+		tile.custom_minimum_size.x = 150
+		var inner := TalUi.vbox(2)
+		tile.add_child(inner)
+		inner.add_child(TalUi.icon(entry[1], 62))
+		var value := TalUi.centered("+%s" % TalFormat.number(int(result.get(entry[0], 0))), "Titel", TalTheme.SCHRIFT_GROSS)
+		inner.add_child(value)
+		inner.add_child(TalUi.centered(entry[2], "Leise", TalTheme.SCHRIFT_KLEIN))
+		gains.add_child(tile)
+		rewards[entry[0]] = value
+	var stats := "%s Nebelwesen vertrieben  ·  Quelle %d von %d" % [TalFormat.number(int(result.get("kills", 0))), int(result.get("lives", 0)), BattleSim.START_LIVES]
+	list.add_child(TalUi.centered(stats, "TinteLeise", TalTheme.SCHRIFT_TEXT))
+
+	var buttons := TalUi.hbox(20)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(TalUi.space(0, 6))
+	column.add_child(buttons)
+	again_button = TalUi.button("Noch einmal", "swords", "", Vector2(280, 92))
+	again_button.pressed.connect(func() -> void:
+		close()
+		again_pressed.emit())
+	buttons.add_child(again_button)
+	continue_button = TalUi.button("Ins Lager", "home", "GoldKnopf", Vector2(320, 92))
+	continue_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
+	continue_button.pressed.connect(func() -> void:
+		close()
+		continue_pressed.emit())
+	buttons.add_child(continue_button)
+
+
+func _ready() -> void:
+	TalUi.appear(self)
+	TalUi.focus(continue_button)
+	if TalSettings.calm():
+		return
+	var delay := 0.35
+	for key: String in rewards:
+		var label: Label = rewards[key]
+		var target := float(result.get(key, 0))
+		label.text = "+0"
+		var tween := label.create_tween()
+		tween.tween_interval(delay)
+		tween.tween_method(func(v: float) -> void: label.text = "+%s" % TalFormat.number(roundi(v)), 0.0, target, 0.7)
+		delay += 0.3
+
+
+func close() -> void:
+	if is_queued_for_deletion():
+		return
+	if get_parent() != null:
+		get_parent().remove_child(self)
+	queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+		continue_pressed.emit()

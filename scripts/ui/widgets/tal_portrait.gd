@@ -1,0 +1,178 @@
+class_name TalPortrait
+extends SubViewportContainer
+## Porträt einer Figur aus der UnitFactory in einer eigenen kleinen 3D-Welt.
+## Lebende Porträts rendern laufend, Karten nur ein Standbild.
+
+## Höhe in Metern, die das Bild fasst. 0 passt die Kamera an die Figur an.
+var reference_height: float = 0.0
+## Mit fester Höhe: Figuren stehen auf derselben Linie, damit man Wachstum sieht.
+var align_feet: bool = false
+var live: bool = false
+## Grunddrehung, damit man die Figur leicht von der Seite sieht.
+var turn: float = -0.38
+## Ziehen dreht die Figur, Antippen lässt sie jubeln.
+var interactive: bool = false
+var figure: UnitFigure
+
+var _viewport: SubViewport
+var _camera: Camera3D
+var _holder: Node3D
+var _dragged: float = 0.0
+var _pressed: bool = false
+var _stills: int = 0
+
+
+func _init(p_size: Vector2 = Vector2(160, 160), p_live: bool = false) -> void:
+	live = p_live
+	custom_minimum_size = p_size
+	stretch = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.transparent_bg = true
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.gui_disable_input = true
+	_viewport.size = Vector2i(p_size)
+	add_child(_viewport)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_CLEAR_COLOR
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("d9d2ff")
+	env.environment.ambient_light_energy = 0.55
+	_viewport.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, -32, 0)
+	sun.light_color = Color("ffe8bd")
+	sun.light_energy = 1.15
+	_viewport.add_child(sun)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-18, 140, 0)
+	rim.light_color = Color("a9c6ff")
+	rim.light_energy = 0.6
+	_viewport.add_child(rim)
+	_camera = Camera3D.new()
+	_camera.fov = 28.0
+	_viewport.add_child(_camera)
+	_holder = Node3D.new()
+	_viewport.add_child(_holder)
+
+
+func _ready() -> void:
+	if interactive:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	set_process(false)
+	_refresh()
+
+
+## Zeigt eine Linie in einer Stufe. silhouette verbirgt Unbekanntes als dunklen Umriss.
+func show_monster(id: String, stage: int, silhouette: bool = false) -> void:
+	_replace(UnitFactory.monster(id, stage) if MonsterCatalog.ALL.has(id) else null, silhouette)
+
+
+func show_enemy(id: String) -> void:
+	_replace(UnitFactory.enemy(id) if EnemyCatalog.ALL.has(id) else null, false)
+
+
+func celebrate() -> void:
+	if figure != null:
+		figure.celebrate()
+
+
+func _replace(next: UnitFigure, silhouette: bool) -> void:
+	TalUi.clear(_holder)
+	figure = next
+	if figure == null:
+		return
+	figure.rotation.y = turn
+	_holder.add_child(figure)
+	if silhouette:
+		var dark := StandardMaterial3D.new()
+		dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dark.albedo_color = Color(0.11, 0.07, 0.05)
+		for node: Node in figure.find_children("*", "GeometryInstance3D", true, false):
+			(node as GeometryInstance3D).material_override = dark
+	_frame()
+	_refresh()
+
+
+## Stellt die Kamera so, dass die Figur das Bild füllt.
+func _frame() -> void:
+	var box := bounds_of(figure)
+	var height := reference_height if reference_height > 0.0 else maxf(box.size.y, 0.4) * 1.18
+	var width := maxf(box.size.x, box.size.z)
+	var aspect := custom_minimum_size.x / maxf(custom_minimum_size.y, 1.0)
+	if reference_height <= 0.0:
+		height = maxf(height, width * 1.15 / maxf(aspect, 0.2))
+	var center := Vector3(0, height * 0.43 if reference_height > 0.0 and align_feet else box.get_center().y, 0)
+	var distance := height * 0.5 / tan(deg_to_rad(_camera.fov * 0.5)) + width * 0.5
+	var direction := Vector3(0, 0.22, 1).normalized()
+	_camera.look_at_from_position(center + direction * distance, center, Vector3.UP)
+
+
+## Umriss aller sichtbaren Teile im Raum der Figur; braucht keinen Szenenbaum.
+static func bounds_of(root: Node3D) -> AABB:
+	var found: Array[AABB] = []
+	_collect(root, Transform3D.IDENTITY, found)
+	if found.is_empty():
+		return AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))
+	var total := found[0]
+	for i in range(1, found.size()):
+		total = total.merge(found[i])
+	return total
+
+
+static func _collect(node: Node, to_root: Transform3D, found: Array[AABB]) -> void:
+	for child in node.get_children():
+		var transform := to_root
+		if child is Node3D:
+			transform = to_root * (child as Node3D).transform
+			if not (child as Node3D).visible:
+				continue
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh != null:
+			found.append(transform * (child as MeshInstance3D).mesh.get_aabb())
+		_collect(child, transform, found)
+
+
+func _refresh() -> void:
+	if live:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+		return
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_stills = 4
+	if is_inside_tree():
+		set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if live or not is_visible_in_tree():
+		return
+	_stills -= 1
+	if _stills <= 0:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		set_process(false)
+
+
+func _notification(what: int) -> void:
+	# Standbild erneuern, wenn das Porträt wieder sichtbar oder neu bemessen wird.
+	if (what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_RESIZED) and not live and _viewport != null and is_inside_tree():
+		_refresh()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not interactive or figure == null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressed = true
+			_dragged = 0.0
+		else:
+			if _pressed and _dragged < 8.0:
+				celebrate()
+			_pressed = false
+		accept_event()
+	elif event is InputEventMouseMotion and _pressed:
+		_dragged += absf(event.relative.x)
+		figure.rotation.y += event.relative.x * 0.012
+		accept_event()
