@@ -3,15 +3,17 @@
 Ziel: `export/Quelltal.apk` bauen und auf einem Handy im Querformat spielen.
 Preset "Android" in `export_presets.cfg`: nur arm64, ohne Gradle, Paketname `com.maxelberger.idlemonsterevolutiontd` (der alte aus dem Unity-Projekt; nach der ersten Veröffentlichung nicht mehr änderbar).
 
-## Stand auf diesem Rechner (geprüft am 14.12.2026)
+## Stand auf diesem Rechner (14.12.2026)
 
 | Baustein | Stand |
 |---|---|
 | Godot 4.7.2 (GodotSteam-Editor) | da |
 | JDK 17.0.2 (`C:\Users\maxih\Java\jdk-17.0.2`, in Godot eingetragen) | da |
 | Debug-Schlüssel (`%APPDATA%\Godot\keystores\debug.keystore`, in Godot eingetragen) | da |
-| Export-Vorlagen 4.7.2 | **fehlen** (Ordner `%APPDATA%\Godot\export_templates` ist leer) |
-| Android SDK (platform-tools, build-tools, Plattform) | **fehlt**, Pfad in Godot ist leer |
+| Export-Vorlagen 4.7.2 für Windows und Android (offizielle, ohne Steam) | installiert; Windows-exe damit gebaut und geprüft |
+| Android SDK in `C:\Android\Sdk`: Command-line Tools 24.0, platform-tools 37.0.3 | installiert |
+| Android SDK: build-tools 35.0.1, Plattform android-35 | **fehlt** |
+| "Android SDK Path" in Godot | **noch leer** |
 | Release-Schlüssel | **fehlt** (erst für eine Veröffentlichung nötig) |
 
 Jederzeit neu prüfen:
@@ -22,30 +24,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/export.ps1 -Check
 
 Ohne all das läuft schon der Export-Rauchtest (`tools/test.ps1 -Export`): er baut die Pakete für Windows und Android und startet das Spiel daraus am PC. Er beweist nicht, dass die APK auf einem Handy läuft.
 
-## Was geladen werden muss
+## Rest einrichten
 
-| Datei | Quelle | Größe |
-|---|---|---|
-| `Godot_v4.7.2-stable_export_templates.tpz` | github.com/godotengine/godot-builds, Release `4.7.2-stable` | 1.281.349.702 Byte (rund 1,3 GB; enthält auch die Windows-Vorlagen) |
-| `commandlinetools-win-17093898_latest.zip` | dl.google.com/android/repository/ (Seite developer.android.com/studio, "Command line tools only") | 148.405.829 Byte (rund 150 MB), SHA-1 `967ec3b35648fec8bb5720e2745b04073767a1ce` |
-| platform-tools, build-tools 35.0.1, platforms android-35 | lädt danach `sdkmanager` von dl.google.com | zusammen rund 130 MB (nicht sicher geprüft) |
-
-Die Godot-Anleitung nennt zusätzlich `cmake;3.10.2.4988404` und `ndk;28.1.13356709` (zusammen mehrere GB). Für den Export ohne Gradle sollten sie nicht nötig sein; die Anleitung sagt das aber nicht ausdrücklich. Erst ohne probieren.
-
-Die Vorlagen sind die offiziellen von Godot (ohne Steam). Ob der GodotSteam-Editor sie annimmt, ist noch nicht erprobt.
-
-## Einrichten
-
-1. Export-Vorlagen: im Godot-Editor unter "Editor, Export-Vorlagen verwalten, Aus Datei installieren" die `.tpz` wählen.
-2. Android SDK: die Command-line Tools so entpacken, dass `C:\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat` entsteht. Dann:
+1. Die zwei fehlenden Pakete installieren. Sie stehen unter den Bedingungen des Android SDK (https://developer.android.com/studio/terms); das Werkzeug zeigt sie an, fragt aber nicht nach und vermerkt sie als angenommen. `--no-metrics` schaltet die Nutzungsdaten an Google ab.
 
 ```powershell
-C:\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat --sdk_root=C:\Android\Sdk "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+C:\Android\Sdk\cmdline-tools\latest\bin\android.exe --no-metrics --sdk=C:\Android\Sdk sdk install build-tools/35.0.1
 ```
 
-`sdkmanager` fragt dabei die Lizenzen ab; die muss man selbst annehmen.
+```powershell
+C:\Android\Sdk\cmdline-tools\latest\bin\android.exe --no-metrics --sdk=C:\Android\Sdk sdk install platforms/android-35
+```
 
-3. In Godot unter "Editor, Editor-Einstellungen, Export, Android" bei "Android SDK Path" `C:\Android\Sdk` eintragen.
+2. In Godot unter "Editor, Editor-Einstellungen, Export, Android" bei "Android SDK Path" `C:\Android\Sdk` eintragen.
+
+Die Godot-Anleitung nennt zusätzlich CMake und NDK (zusammen mehrere GB). Für den Export ohne Gradle sollten sie nicht nötig sein; die Anleitung sagt das aber nicht ausdrücklich. Erst ohne probieren.
+
+## Auf einem anderen Rechner
+
+Export-Vorlagen: `Godot_v4.7.2-stable_export_templates.tpz` (rund 1,3 GB) von github.com/godotengine/godot-builds, im Editor unter "Export-Vorlagen verwalten, Aus Datei installieren". Android: "Command line tools only" (rund 150 MB) von developer.android.com/studio nach `<SDK>\cmdline-tools\latest` entpacken, dann wie oben, zusätzlich `sdk install platform-tools`.
 
 ## Bauen und aufs Handy bringen
 
