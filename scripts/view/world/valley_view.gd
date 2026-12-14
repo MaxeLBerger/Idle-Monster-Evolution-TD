@@ -1,62 +1,76 @@
 class_name ValleyView
 extends Node3D
-## Das Tal: Licht, Himmel, Gelände, Weg, Bauplätze. Platzhalter, gehört der Welt-Session.
+## Das Quelltal: Gelände, Weg, Bauplätze, Quelle, Nebeltor, Bewuchs, Himmel und Licht.
+## Alles entsteht beim Aufbau per Code aus der Karte, für beliebige Wegpunkte.
+
+## Weniger Halme und Funken, kein SSAO. Vor build() setzen.
+static var low_detail: bool = OS.has_feature("mobile")
+## "Ruhige Bewegung": Wind, Schwebendes und Blitzen gedämpft. Vor build() setzen.
+static var calm_motion: bool = false
 
 var map: MapData
-var _slot_nodes: Array[MeshInstance3D] = []
+var layout: ValleyLayout
+var slots: Array[SlotCircle] = []
+var spring: ValleySpring
 
 
 func build(p_map: MapData) -> void:
 	map = p_map
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("a8d4e6")
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("cfe0ff")
-	env.environment.ambient_light_energy = 0.55
-	add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -35, 0)
-	sun.light_color = Color("fff0d6")
-	sun.shadow_enabled = true
-	add_child(sun)
-	_box(Vector3(80, 1, 60), Vector3(0, -0.5, 0), Color("7fb45a"))
-	for i in range(1, map.waypoints.size()):
-		var a := map.waypoints[i - 1]
-		var b := map.waypoints[i]
-		var size := Vector3(absf(b.x - a.x) + MapData.PATH_WIDTH, 0.04, absf(b.y - a.y) + MapData.PATH_WIDTH)
-		_box(size, Vector3((a.x + b.x) * 0.5, 0.02 + i * 0.001, (a.y + b.y) * 0.5), Color("d9c193"))
-	for slot in map.slots:
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = MapData.SLOT_RADIUS
-		mesh.bottom_radius = MapData.SLOT_RADIUS
-		mesh.height = 0.12
-		_slot_nodes.append(_instance(mesh, Vector3(slot.x, 0.06, slot.y), Color("b9b4a6")))
+	layout = ValleyLayout.new(map)
+	var stage := ValleyStage.new(self, layout, low_detail, calm_motion)
+	ValleyBackdrop.build(stage)
+	_ground(stage)
+	for i in map.slots.size():
+		var circle := SlotCircle.new()
+		add_child(circle)
+		circle.build(stage, map.slots[i], i)
+		slots.append(circle)
+	spring = ValleySpring.new()
+	add_child(spring)
+	spring.build(stage)
+	ValleyWater.build(stage)
+	ValleyLandmarks.build(stage)
+	ValleyFlora.build(stage)
+	stage.flush()
 
 
-## -1 hebt die Markierung auf. free_only zeigt an, dass gerade ein Monster gewählt ist.
+## -1 hebt die Markierung auf. picking zeigt an, dass gerade ein Monster gewählt ist.
 func highlight_slots(hovered: int, occupied: Array, picking: bool) -> void:
-	for i in _slot_nodes.size():
-		var color := Color("b9b4a6")
+	for i in slots.size():
+		var state := SlotCircle.State.IDLE
 		if picking and not occupied.has(i):
-			color = Color("ffe08a") if i == hovered else Color("e7dcb0")
-		(_slot_nodes[i].material_override as StandardMaterial3D).albedo_color = color
+			state = SlotCircle.State.HOVERED if i == hovered else SlotCircle.State.FREE
+		slots[i].set_state(state)
 
 
-func _box(size: Vector3, at: Vector3, color: Color) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	_instance(mesh, at, color)
+## Punkte, die die Kamera mit ins Bild nehmen soll: Quelle und Nebeltor.
+func landmarks() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if layout == null:
+		return out
+	var reach := ValleyLayout.SPRING_RADIUS * 0.6
+	for offset: Vector2 in [Vector2(reach, 0), Vector2(-reach, 0), Vector2(0, reach), Vector2(0, -reach)]:
+		var p := layout.spring + offset
+		out.append(Vector3(p.x, 0.0, p.y))
+	out.append(Vector3(layout.gate.x, 1.5, layout.gate.y))
+	return out
 
 
-func _instance(mesh: Mesh, at: Vector3, color: Color) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position = at
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.95
-	node.material_override = mat
-	add_child(node)
-	return node
+## Kraft der Quelle von 1 (heil) bis 0, zum Beispiel aus den verbliebenen Leben.
+func set_spring_strength(ratio: float) -> void:
+	spring.set_strength(ratio)
+
+
+## Kurzes Aufleuchten der Quelle.
+func flash_spring() -> void:
+	spring.flash()
+
+
+func _ground(stage: ValleyStage) -> void:
+	var area := ValleyGround.AREA
+	var mat := stage.material("ground", {
+		"field_map": ValleyGround.field_map(layout),
+		"spring_pos": layout.spring,
+		"map_rect": Vector4(area.position.x, area.position.y, area.size.x, area.size.y),
+	})
+	stage.add(ValleyGround.terrain(layout), mat)
