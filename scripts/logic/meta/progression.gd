@@ -8,8 +8,8 @@ const PITY := 10
 const MAX_LEVEL := 60
 const EVOLVE_LEVEL: Array[int] = [10, 30]
 const EVOLVE_ESSENCE: Array[int] = [30, 200]
-## Stufe 2 kostet je schon verwandeltem Monster so viel mehr Essenz.
-const EVOLVE_ESSENCE_STEP := 10
+## Essenz für Stufe 2, je nach Zahl der schon verwandelten Monster (danach bleibt der letzte Wert).
+const EVOLVE_ESSENCE_LADDER: Array[int] = [30, 60, 120, 200]
 const EVOLVE_SHARDS: Array[int] = [10, 100]
 const RARITY_WEIGHT: Array[float] = [70.0, 20.0, 8.0, 2.0]
 const CRYSTALS_PER_NEW_WAVE := 10
@@ -46,12 +46,13 @@ static func level_up(p: Profile, id: String) -> bool:
 
 ## Essenzpreis der Verwandlung aus Stufe `stage`. Nicht EVOLVE_ESSENCE direkt anzeigen.
 static func evolve_essence(p: Profile, stage: int) -> int:
-	var cost := EVOLVE_ESSENCE[stage - 1]
-	if stage == 1:
-		for id: String in p.monsters:
-			if int(p.monsters[id]["stage"]) > 1:
-				cost += EVOLVE_ESSENCE_STEP
-	return cost
+	if stage != 1:
+		return EVOLVE_ESSENCE[stage - 1]
+	var evolved := 0
+	for id: String in p.monsters:
+		if int(p.monsters[id]["stage"]) > 1:
+			evolved += 1
+	return EVOLVE_ESSENCE_LADDER[mini(evolved, EVOLVE_ESSENCE_LADDER.size() - 1)]
 
 
 ## Was die nächste Verwandlung verlangt: {"level": {"need", "have"}, "essence", "shards", "ok"}.

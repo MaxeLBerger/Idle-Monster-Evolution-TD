@@ -14,15 +14,15 @@ const BASE_TEAM := 3
 ## id -> ab welchem Rang; Reihenfolge = Reihenfolge des Freischaltens.
 const UNLOCKS: Dictionary = {
 	"beschwoeren": {"level": 2, "name": "Beschwören"},
-	"aufgaben": {"level": 3, "name": "Aufgaben"},
-	"erfolge": {"level": 4, "name": "Erfolge"},
+	"aufgaben": {"level": 2, "name": "Aufgaben"},
+	"erfolge": {"level": 3, "name": "Erfolge"},
 	"team_platz_4": {"level": 4, "name": "Vierter Teamplatz"},
 	"gebaeude_truhe": {"level": 5, "name": "Schatztruhe ausbauen"},
 	"gebaeude_forschung": {"level": 6, "name": "Forschung"},
 	"zehnfach": {"level": 7, "name": "Zehnfach beschwören"},
-	"gebaeude_brutstaette": {"level": 8, "name": "Brutstätte"},
-	"gebaeude_beschwoerkreis": {"level": 9, "name": "Beschwörkreis"},
-	"team_platz_5": {"level": 10, "name": "Fünfter Teamplatz"},
+	"gebaeude_brutstaette": {"level": 7, "name": "Brutstätte"},
+	"gebaeude_beschwoerkreis": {"level": 8, "name": "Beschwörkreis"},
+	"team_platz_5": {"level": 9, "name": "Fünfter Teamplatz"},
 }
 
 
