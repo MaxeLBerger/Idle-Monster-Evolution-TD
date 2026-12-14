@@ -15,6 +15,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/test.ps1
 
 # Bilder aus dem Spiel (Fenster auf dem 2. Bildschirm, ohne Fokus)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/shot.ps1 -Out <Ordner>
+
+# Leistung messen (rund 40 s, nur auf ruhigem Rechner)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/bench.ps1
+
+# Fertige Programme bauen (Windows, Android); Voraussetzungen in docs/android.md
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/export.ps1 [-Check]
+
+# Balance mit dem Spielstrategie-Läufer nachrechnen
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/balance/run.ps1
 ```
 Alle Godot-Läufe aller Sessions teilen sich einen Mutex (`tools/godot.ps1`). Godot nie daran vorbei starten; der Rechner ist zugleich der Arbeitsrechner des Nutzers.
 
