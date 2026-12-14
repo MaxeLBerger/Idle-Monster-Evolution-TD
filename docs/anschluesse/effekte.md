@@ -5,18 +5,15 @@ Stand nach Runde 2. Verbunden sind in `main.gd`: verzögerte Niederlage, `fx.tem
 ## Was `FxView` zeigt
 - Angriffe je Monsterlinie und Stufe (`fx_attacks.gd`).
 - Die zwölf Fähigkeiten aus `AbilityCatalog` (`fx_abilities.gd`). Zahlen und Tautropfen warten bis zum Einschlag, `FxAbilities.IMPACT` nennt die Sekunden je Fähigkeit.
-- Dauerhafte Zeichen aus dem Zustand (`fx_states.gd`): Aura, Verlangsamung, Wurzeln, Betäubung, Brand, Marke, Panzerbruch, Schild, Sprint, Rückstoß, Schwäche des Nebelfürsten, Benommenheit, Eile, "Fähigkeit bereit" bei Handbedienung.
+- Dauerhafte Zeichen aus dem Zustand (`fx_states.gd`): Aura, Verlangsamung, Brand, Marke, Panzerbruch, Sprint, Rückstoß, Schwäche des Nebelfürsten, Nebelschleier bei Benommenheit, Eile, "Fähigkeit bereit" bei Handbedienung. Schild, Wurzeln, Betäubungssterne und Boss-Phasen zeigt die Figur.
 - Einmalige Ereignisse (`fx_events.gd`): Fähigkeit bereit, Schild fort und zurück, Heilung mit "+N", Teilen, Sprint, Bossphase, Gefolge, Atem, Lebenspunkt zurück, Kampagne geschafft.
 - Brandschaden nur klein in Orange, anfällige Treffer größer und heller, widerstandene kleiner und grauer, vom Schild geschluckte blassblau.
 - Verpuffen, Lebensbalken und Treffer-Blitzen der Gegner macht die Figur; hier kommen nur Bodenring und Tautropfen dazu (beim Boss das große Ende).
 
 ## Offen: Figuren (`scripts/view/units/unit_views.gd`)
-`_on_enemy_damaged` ruft `figure.hurt()` sofort auf, also schon beim Abschuss und bei jedem Brandtick. Passend wäre:
-- bei `e.last_kind == "brand"` kein `hurt()`,
-- bei `"treffer"` eine Wartezeit von `FxStyle.of(element).flight / tempo` (Sturm: 0),
-- bei `"faehigkeit"` eine Wartezeit von `FxAbilities.IMPACT[source.ability] / sqrt(tempo)`.
-
-Ebenso verschwindet die Figur eines besiegten Gegners beim Abschuss und nicht erst beim Einschlag (höchstens 0,34 s früher als die Zahl).
+Das Zucken wartet bei Angriffen schon auf den Einschlag, Brandticks zucken nur noch schwach. Noch sofort passieren:
+- das Zucken bei `last_kind == "faehigkeit"` (passend: `FxAbilities.IMPACT[source.ability] / sqrt(tempo)`),
+- das Verschwinden besiegter Gegner (bis 0,34 s vor ihrer Zahl und den Tautropfen).
 
 ## Annahmen über fremde Teile
 - Figurenmaße kommen aus `UnitFactory` und `UnitViews.FIELD_SCALE` (`fx_sizes.gd`).
@@ -37,4 +34,4 @@ Ebenso verschwindet die Figur eines besiegten Gegners beim Abschuss und nicht er
 
 Auf Android ist nichts gemessen.
 
-Nachstellen: `scripts/view/fx/fx_lab.gd` (`--bilder <Ordner> [--nur=<Teil>]` oder `--messen`), nur unter dem Godot-Mutex aus `tools/godot.ps1` starten.
+Nachstellen: `scripts/view/fx/fx_lab.gd` (`--bilder <Ordner> [--nur=<Teil>] [--karte=<ID>]` oder `--messen`), nur unter dem Godot-Mutex aus `tools/godot.ps1` starten.

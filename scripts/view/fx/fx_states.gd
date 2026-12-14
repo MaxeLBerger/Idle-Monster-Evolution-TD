@@ -1,8 +1,8 @@
 class_name FxStates
 extends RefCounted
-## Dauerhafte Zeichen, jedes Bild aus dem Zustand gelesen: Aura, Verlangsamung, Wurzeln,
-## Betäubung, Brand, Marke, Panzerbruch, Schild, Sprint, Schwäche des Nebelfürsten und die
-## Zustände der Monster. Klein und klar, damit das Feld lesbar bleibt.
+## Dauerhafte Zeichen, jedes Bild aus dem Zustand gelesen: Aura, Verlangsamung, Brand, Marke,
+## Panzerbruch, Sprint, Schwäche des Nebelfürsten und die Zustände der Monster.
+## Schild, Wurzeln, Betäubungssterne und Boss-Phasen zeigt die Figur selbst.
 
 const GOLD := Color("ffd76a")
 
@@ -26,16 +26,6 @@ static func _enemy(kit: FxKit, map: MapData, e: EnemyUnit, time: float, calm: bo
 	var phase := float(e.get_instance_id() % 997)
 	if e.slow_left > 0.0:
 		_slowed(kit, e, ground, size, time, phase)
-	if e.stun_left > 0.0:
-		var fade := clampf(e.stun_left * 4.0, 0.0, 1.0)
-		if e.stun_kind == "wurzel":
-			_rooted(kit, ground, radius, size.x, fade, phase)
-		else:
-			for i in 3:
-				var a := time * 4.0 + phase + TAU * i / 3.0
-				var at := top + Vector3(cos(a) * radius * 0.8, 0.22, sin(a) * radius * 0.5)
-				kit.orb.put(at, 0.28 * fade, Color("7a4a10"))
-				kit.spark.put(at, 0.74 * fade, Color(1.0, 0.92, 0.35, fade), a * 1.5)
 	if e.burn_left > 0.0:
 		var fade := clampf(e.burn_left * 3.0, 0.0, 1.0)
 		for i in 3:
@@ -56,12 +46,6 @@ static func _enemy(kit: FxKit, map: MapData, e: EnemyUnit, time: float, calm: bo
 			var a := time * 1.6 + phase + TAU * i / 3.0
 			var at := heart + Vector3(cos(a) * radius * 1.25, sin(a * 2.0) * 0.15, sin(a) * radius * 1.25)
 			kit.rock.put_basis(at, Basis(Vector3(0.5, 1.0, 0.3).normalized(), a * 2.0).scaled(Vector3.ONE * 0.2), Color("c9b08a"))
-	if e.shield > 0.0 and e.max_shield > 0.0:
-		var left := clampf(e.shield / e.max_shield, 0.0, 1.0)
-		var breath := 1.0 if calm else 1.0 + sin(time * 3.0 + phase) * 0.025
-		var width := maxf(radius * 2.9, size.y * 1.15) * breath
-		kit.bubble.put(heart, width, Color(0.66, 0.86, 1.0, 0.35 + 0.6 * left))
-		kit.glow.put(heart, width * 0.9, Color(0.45, 0.65, 1.0, 0.18 * left))
 	if e.dash_left > 0.0 or e.push_left > 0.0:
 		var ahead := map.position_at(e.distance + 0.2) - map.position_at(maxf(e.distance - 0.2, 0.0))
 		var dir := Vector3(ahead.x, 0.0, ahead.y).normalized()
@@ -97,32 +81,12 @@ static func _slowed(kit: FxKit, e: EnemyUnit, ground: Vector3, size: Vector3, ti
 		kit.spark.put(at, 0.3, Color(s.light, 0.9 * fade), a)
 
 
-## Ranken halten die Beine fest.
-static func _rooted(kit: FxKit, ground: Vector3, radius: float, heart: float, fade: float, phase: float) -> void:
-	kit.decal.put(ground + Vector3.UP * 0.13, radius * 3.0, Color(0.16, 0.26, 0.08, 0.5 * fade))
-	for i in 5:
-		var a := phase + TAU * i / 5.0
-		var out := Vector3(cos(a), 0.0, sin(a))
-		var base := ground + out * radius * 1.15 + Vector3.UP * 0.05
-		var up := (Vector3.UP - out * 0.55).normalized()
-		var length := heart * 1.05 * fade
-		var turn := Basis(Quaternion(Vector3.UP, up))
-		kit.spike.put_basis(base, turn.scaled_local(Vector3(0.26, length, 0.26)), FxAbilities.BARK.lightened(0.08 * (i % 2)))
-		var tip := base + up * length * 0.8
-		var curl := Basis(Quaternion(Vector3.UP, (Vector3.UP * 0.35 - out).normalized()))
-		kit.spike.put_basis(tip, curl.scaled_local(Vector3(0.14, length * 0.55, 0.14)), FxAbilities.VINE.lightened(0.22))
-
-
 static func _monster(kit: FxKit, m: MonsterUnit, time: float, calm: bool) -> void:
 	var size := FxSizes.monster(m.id, m.stage)
 	var ground := Vector3(m.pos.x, 0.0, m.pos.y)
 	var top := ground + Vector3.UP * size.y
+	# Die Sterne kommen von der Figur, hier nur der Nebelschleier des Atems.
 	if m.daze_left > 0.0:
-		for i in 4:
-			var a := time * 3.0 + TAU * i / 4.0
-			var at := top + Vector3(cos(a) * 0.55, 0.2 + sin(a * 2.0) * 0.1, sin(a) * 0.4)
-			kit.orb.put(at, 0.24, Color("4a3a72"))
-			kit.spark.put(at, 0.5, Color(0.78, 0.66, 1.0), -a)
 		kit.puff.put(top + Vector3.UP * 0.1, 1.2, Color(0.5, 0.42, 0.72, 0.45), time * 0.6)
 	if m.haste_left > 0.0:
 		var fade := clampf(m.haste_left * 2.0, 0.0, 1.0)
