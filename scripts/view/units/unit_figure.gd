@@ -14,6 +14,8 @@ const VANISH_TIME := 0.42
 ## So lange nach dem letzten Angriff dreht sich ein Monster wieder zum Betrachter.
 const REST_AFTER := 2.5
 const ROAR_TIME := 0.9
+const GHOST_SHADOW := Color(0.12, 0.09, 0.28, 0.38)
+const SHADOW_HEIGHT := 0.045
 ## Vergrößerung je Stärkung: bei MAX_BOOST 5 zusammen rund ein Viertel.
 const BOOST_GROWTH := 0.06
 
@@ -21,6 +23,10 @@ var height: float = 1.0
 var radius: float = 0.5
 var boost: int = 1
 var is_ghost: bool = false
+## true: den Bodenschatten zeichnet jemand anderes für alle zusammen (FigureShadows).
+var shared_shadow: bool = false
+## Aktuelle halbe Breite des Bodenschattens.
+var shadow_size: float = 0.0
 ## Zustände aus der Simulation: Restschild 0..1, "wurzel"/"betaeubt" und Boss-Phase.
 var shield_ratio: float = 0.0
 var stun_kind: String = ""
@@ -48,6 +54,7 @@ var _hurt_strength: float = 1.0
 ## Hüllbox der Ruhehaltung samt Schwebehöhe, für Kuppel, Krone und Sterne.
 var _box := AABB()
 var _on_field: bool = false
+var _grounded: bool = false
 var _clock: float = 0.0
 var _blink_in: float = 2.0
 var _attack_t: float = -1.0
@@ -130,7 +137,7 @@ func set_field(on: bool) -> void:
 
 
 func _shadow_tint() -> Color:
-	return Color(0.12, 0.09, 0.28, 0.38 if is_ghost else (0.55 if _on_field else 0.3))
+	return GHOST_SHADOW if is_ghost else Color(GHOST_SHADOW, 0.55 if _on_field else 0.3)
 
 
 ## Hüllbox der sichtbaren Figur in Ruhehaltung, Füße im Ursprung (ohne Schatten und Ringe).
@@ -172,8 +179,10 @@ func _add_shadow() -> void:
 		# Nebelpfütze unter großen Wesen.
 		var pool := _ground_mark(2, radius * 1.35, _plan.pool)
 		pool.position.y = 0.055
+	if shared_shadow:
+		return
 	_shadow = _ground_mark(0, radius * (1.25 if is_ghost else 1.1), _shadow_tint())
-	_shadow.position.y = 0.045
+	_shadow.position.y = SHADOW_HEIGHT
 
 
 func _ground_mark(mode: int, size: float, tint: Color) -> MeshInstance3D:
@@ -227,8 +236,9 @@ func appear() -> void:
 	advance(0.0)
 
 
-## Verpuffen: Funken, dann gibt sich die Figur selbst frei.
-func vanish() -> void:
+## Verpuffen: Funken, dann gibt sich die Figur selbst frei. quick überspringt das
+## Schrumpfen und lässt nur die Funken (Massensterben, spart Zeichenaufrufe).
+func vanish(quick: bool = false) -> void:
 	if _vanish_t >= 0.0:
 		return
 	_vanish_t = 0.0
@@ -237,10 +247,10 @@ func vanish() -> void:
 		if extra != null:
 			extra.visible = false
 	if is_inside_tree():
-		var poof := FigurePoof.new()
-		poof.setup(_plan.accent, radius, height, is_ghost)
-		poof.position = position
-		get_parent().add_child(poof)
+		FigurePoof.of(get_parent()).burst(_plan.accent, position, radius, height, is_ghost)
+	if quick:
+		visible = false
+		queue_free()
 
 
 func is_vanishing() -> bool:
@@ -389,9 +399,10 @@ func hide_range() -> void:
 
 
 func _process(delta: float) -> void:
-	# Der Bodenschatten entsteht erst im ersten Bild: die Oberfläche färbt für Silhouetten
-	# alle Teile direkt nach dem Einhängen um und machte aus ihm sonst ein schwarzes Quadrat.
-	if _shadow == null and _plan != null:
+	# Bodenzeichen entstehen erst im ersten Bild: die Oberfläche färbt für Silhouetten
+	# alle Teile direkt nach dem Einhängen um und machte aus ihnen sonst schwarze Quadrate.
+	if not _grounded and _plan != null:
+		_grounded = true
 		_add_shadow()
 	advance(delta)
 
@@ -567,9 +578,9 @@ func advance(delta: float) -> void:
 		_sent_fade = fade
 		for mi in _meshes:
 			mi.set_instance_shader_parameter("fade", fade)
+	var lifted := clampf(1.0 - (offset.y - _plan.hover) * 1.2, 0.3, 1.0)
+	shadow_size = radius * (1.25 if is_ghost else 1.1) * lifted * clampf(size / _plan.scale, 0.0, 1.4)
 	if _shadow != null:
-		var lifted := clampf(1.0 - (offset.y - _plan.hover) * 1.2, 0.3, 1.0)
-		var shadow_size := radius * (1.25 if is_ghost else 1.1) * lifted * clampf(size / _plan.scale, 0.0, 1.4)
 		_shadow.scale = Vector3(shadow_size, 1.0, shadow_size)
 	_place_extras()
 

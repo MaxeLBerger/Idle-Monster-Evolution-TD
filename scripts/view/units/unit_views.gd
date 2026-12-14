@@ -8,6 +8,8 @@ const FIELD_SCALE: Array[float] = [1.65, 1.38, 1.12]
 
 ## So stark zuckt ein Gegner bei Brandschaden, der alle halbe Sekunde kommt.
 const BURN_TWITCH := 0.3
+## So viele Gegner schrumpfen höchstens zugleich; weitere verschwinden sofort in ihren Funken.
+const MAX_VANISHING := 10
 
 var sim: BattleSim
 ## Spieltempo für die Flugzeit der Geschosse. 0: bei der Effektansicht daneben nachsehen.
@@ -18,10 +20,14 @@ var _range_slot: int = -1
 ## Treffer, deren Geschoss noch fliegt: {"enemy", "left", "ratio"}.
 var _pending: Array[Dictionary] = []
 var _fx: FxView
+var _vanishing: Array[UnitFigure] = []
+var _shadows: FigureShadows
 
 
 func bind(p_sim: BattleSim) -> void:
 	sim = p_sim
+	_shadows = FigureShadows.new()
+	add_child(_shadows)
 	sim.monster_placed.connect(_on_monster_placed)
 	sim.monster_upgraded.connect(_on_monster_upgraded)
 	sim.monster_removed.connect(_on_monster_removed)
@@ -73,8 +79,26 @@ func _process(delta: float) -> void:
 			var ratio := e.hp / e.max_hp
 			if absf(ratio - figure.health()) > 0.004:
 				figure.set_health(ratio)
+	_place_shadows()
 	for m: MonsterUnit in _monsters:
 		(_monsters[m] as UnitFigure).set_stun("betaeubt" if m.daze_left > 0.0 else "")
+
+
+func _place_shadows() -> void:
+	_drop_gone()
+	var figures: Array[UnitFigure] = []
+	figures.assign(_enemies.values())
+	figures.append_array(_vanishing)
+	_shadows.show_under(figures)
+
+
+## Fertig geschrumpfte Figuren aus der Liste nehmen.
+func _drop_gone() -> void:
+	var busy: Array[UnitFigure] = []
+	for figure in _vanishing:
+		if is_instance_valid(figure) and not figure.is_queued_for_deletion():
+			busy.append(figure)
+	_vanishing = busy
 
 
 ## Schild, Betäubung und Boss-Phase stehen an der Figur, solange sie gelten.
@@ -145,6 +169,7 @@ func _on_monster_attacked(m: MonsterUnit, target: EnemyUnit, _victims: Array) ->
 
 func _on_enemy_spawned(e: EnemyUnit) -> void:
 	var figure := UnitFactory.enemy(e.id)
+	figure.shared_shadow = true
 	figure.position = Vector3(e.pos.x, 0.0, e.pos.y)
 	# Gleich in Laufrichtung, sonst drehen sich alle erst am Eingang um.
 	var ahead := sim.map.position_at(e.distance + 0.5) - e.pos
@@ -171,9 +196,15 @@ func _on_enemy_damaged(e: EnemyUnit, _amount: float, source: MonsterUnit) -> voi
 
 
 func _on_enemy_gone(e: EnemyUnit) -> void:
-	if _enemies.has(e):
-		(_enemies[e] as UnitFigure).vanish()
-		_enemies.erase(e)
+	if not _enemies.has(e):
+		return
+	var figure: UnitFigure = _enemies[e]
+	_enemies.erase(e)
+	_drop_gone()
+	var crowded := _vanishing.size() >= MAX_VANISHING
+	figure.vanish(crowded)
+	if not crowded:
+		_vanishing.append(figure)
 
 
 func _on_wave_cleared(_wave: int, _gold: int) -> void:
