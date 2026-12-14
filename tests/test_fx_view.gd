@@ -181,7 +181,7 @@ func test_schwerer_kampf_bleibt_im_vorrat() -> void:
 	ok(most > 100, "es ist wirklich etwas los: %d" % most)
 	for b in fx.kit.batches:
 		ok(b.created <= b.limit, "Vorrat eingehalten: %d von %d" % [b.created, b.limit])
-	ok(fx.shots_created <= 12, "Schussobjekte werden wiederverwendet: %d" % fx.shots_created)
+	ok(fx.shots_created <= maxi(12, sim.monsters.size() * 2), "Schussobjekte werden wiederverwendet: %d" % fx.shots_created)
 	ok(fx.numbers.alive() <= FxNumbers.MAX, "Zahlen begrenzt")
 	ok(fx.screen.flying() <= FxScreen.MAX_DROPS, "Tropfen begrenzt")
 	fx.free()
@@ -398,21 +398,25 @@ func test_unbekannte_faehigkeit_stuerzt_nicht_ab() -> void:
 func test_gewitter_aus_faehigkeiten_bleibt_im_vorrat() -> void:
 	var sim := _sim(3)
 	var fx := _view(sim)
-	var units: Array[MonsterUnit] = []
-	var slot := 1
-	for id: String in MonsterCatalog.ALL:
-		units.append(sim.place(id, slot))
-		slot += 1
 	var targets: Array = []
 	for i in 80:
 		targets.append(_enemy(sim, sim.map.position_at(i * 0.5), 1.0e9))
-	for round_nr in 3:
-		for m in units:
-			var ability := AbilityCatalog.for_monster(m.id, 3)
-			var segen: bool = AbilityCatalog.ALL[ability]["kind"] == "segen"
-			sim.ability_used.emit(m, ability, targets[0].pos, units if segen else targets)
-		for i in 30:
-			fx.advance(DT)
+	var ids: Array = MonsterCatalog.ALL.keys()
+	var per_batch := sim.map.slots.size() - 1
+	for start in range(0, ids.size(), per_batch):
+		for slot: int in sim.monsters.keys():
+			sim.sell(slot)
+		sim.tau = 100000
+		var units: Array[MonsterUnit] = []
+		for k in mini(per_batch, ids.size() - start):
+			units.append(sim.place(String(ids[start + k]), k + 1))
+		for round_nr in 3:
+			for m in units:
+				var ability := AbilityCatalog.for_monster(m.id, 3)
+				var segen: bool = AbilityCatalog.ALL[ability]["kind"] == "segen"
+				sim.ability_used.emit(m, ability, targets[0].pos, units if segen else targets)
+			for i in 30:
+				fx.advance(DT)
 	for b in fx.kit.batches:
 		ok(b.created <= b.limit, "Vorrat eingehalten: %d von %d" % [b.created, b.limit])
 	ok(fx.shots_created <= 24, "Schussobjekte: %d" % fx.shots_created)

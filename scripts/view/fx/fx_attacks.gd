@@ -361,13 +361,15 @@ static func lightning(kit: FxKit, shot: FxShot) -> void:
 	# Zackenmuster hält rund 45 ms, dann springt es um.
 	var pattern := (0 if kit.calm else int(shot.age / 0.045) * 31) + int(shot.seed_value * 100.0)
 	var from := shot.origin
+	var volley := shot.monster != null and int(shot.monster.stats.get("volley", 0)) > 0
 	for i in shot.victims.size():
 		var e := shot.victims[i]
 		var to := _body(e)
-		var width := (0.11 + 0.035 * shot.stage) * (1.0 if i == 0 else 0.8)
-		_bolt(kit, from, to, pattern + i * 7, width, s, alpha)
+		var start := shot.origin if volley else from
+		var width := (0.11 + 0.035 * shot.stage) * (1.0 if i == 0 or volley else 0.8)
+		_bolt(kit, start, to, pattern + i * 7, width, s, alpha)
 		if shot.stage >= 3:
-			_bolt(kit, from, to, pattern + i * 7 + 3, width * 0.55, s, alpha * 0.85)
+			_bolt(kit, start, to, pattern + i * 7 + 3, width * 0.55, s, alpha * 0.85)
 		kit.glow.put(to, 0.8 + 0.25 * shot.stage, Color(s.dark, 0.6 * alpha))
 		kit.spark.put(to, (0.9 + 0.3 * shot.stage) * fade + 0.3, Color(s.light, alpha), pattern * 1.3)
 		from = to

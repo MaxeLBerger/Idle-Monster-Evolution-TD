@@ -140,3 +140,13 @@ func test_ergebnis_zeigt_den_zugewinn() -> void:
 	eq(int(result["essence"]), p.essence, "Essenz")
 	eq(int(result["crystals"]), p.crystals - start, "Kristalle")
 	ok(bool(result["record"]), "neue beste Welle")
+
+
+func test_alle_monster_haben_lesbare_anzeigewerte() -> void:
+	for id: String in MonsterCatalog.ALL:
+		for stage in [1, 2, 3]:
+			var stats := TalInfo.view_stats(id, stage, 10)
+			ok(float(stats["dps"]) > 0.0 and float(stats["range"]) > 2.0, id + " Kampfwerte")
+			if id != "glutfunk":
+				var sp := TalInfo.special(id, stage)
+				ok(not sp.is_empty() and not String(sp["text"]).is_empty(), id + " Besonderheit")

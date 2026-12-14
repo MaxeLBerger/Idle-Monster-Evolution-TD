@@ -55,14 +55,20 @@ func _init(p_profile: Profile) -> void:
 	row.add_child(left)
 	_team_count = TalUi.label("", "Frei", TalTheme.SCHRIFT_KNOPF)
 	left.add_child(_team_count)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.x = 612
+	left.add_child(scroll)
 	_grid = GridContainer.new()
 	_grid.columns = 3
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
-	left.add_child(_grid)
+	scroll.add_child(_grid)
 
 	var detail := TalUi.panel("Pergament")
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail.clip_contents = true
 	row.add_child(detail)
 	_build_detail(detail)
 
@@ -214,7 +220,7 @@ func _build_detail(detail: PanelContainer) -> void:
 	left.add_child(stage_box)
 	_portrait = TalPortrait.new(Vector2(320, 318), true)
 	_portrait.interactive = true
-	_portrait.tooltip_text = "Ziehen dreht, Antippen freut."
+	_portrait.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
 	stage_box.add_child(_portrait)
 	team_button = TalUi.button("Ins Team", "plus", "", Vector2(0, TalTheme.ZIEL))
 	team_button.pressed.connect(func() -> void: toggle_team())
@@ -225,6 +231,7 @@ func _build_detail(detail: PanelContainer) -> void:
 	top.add_child(right)
 	_name = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TITEL)
 	_name.add_theme_font_override("font", TalTheme.font(0.9))
+	_name.clip_text = true
 	right.add_child(_name)
 	var tags := TalUi.hbox(8)
 	right.add_child(tags)
@@ -263,12 +270,15 @@ func _build_detail(detail: PanelContainer) -> void:
 		_stat_rows[key[0]] = {"bar": bar, "value": value, "delta": delta}
 
 	_special = TalUi.hbox(10)
+	_special.custom_minimum_size.y = 36
+	_special.mouse_filter = Control.MOUSE_FILTER_PASS
 	right.add_child(_special)
 	_ability = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TEXT)
 	_ability.clip_text = true
 	_ability.mouse_filter = Control.MOUSE_FILTER_PASS
 	right.add_child(_ability)
 	_shards = TalUi.label("", "TinteLeise", TalTheme.SCHRIFT_KLEIN)
+	_shards.clip_text = true
 	right.add_child(_shards)
 
 	var bottom := TalUi.hbox(14)
@@ -325,18 +335,22 @@ func _build_evolve_box(parent: Control) -> void:
 	var pair := TalUi.hbox(4)
 	pictures.add_child(pair)
 	var from := TalUi.vbox(0)
-	_before = TalPortrait.new(Vector2(138, 166))
+	_before = TalPortrait.new(Vector2(138, 166), true)
 	_before.reference_height = 1.95
 	_before.align_feet = true
+	_before.interactive = true
+	_before.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
 	from.add_child(_before)
 	_before_name = TalUi.centered("", "Leise", TalTheme.SCHRIFT_KLEIN)
 	from.add_child(_before_name)
 	pair.add_child(from)
 	pair.add_child(TalUi.icon("arrow_right", 38))
 	var to := TalUi.vbox(0)
-	_after = TalPortrait.new(Vector2(166, 166))
+	_after = TalPortrait.new(Vector2(166, 166), true)
 	_after.reference_height = 1.95
 	_after.align_feet = true
+	_after.interactive = true
+	_after.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
 	to.add_child(_after)
 	_after_name = TalUi.centered("", "Titel", TalTheme.SCHRIFT_KLEIN)
 	to.add_child(_after_name)
@@ -411,10 +425,16 @@ func _refresh_detail(animate: bool) -> void:
 
 	TalUi.clear(_special)
 	var special := TalInfo.special(selected, stage)
+	_special.tooltip_text = ""
 	if not special.is_empty():
 		_special.add_child(TalUi.icon(special["icon"], 36))
 		_special.add_child(TalUi.label(String(special["name"]) + ":", "Tinte"))
-		_special.add_child(TalUi.label(special["text"], "TinteLeise"))
+		var special_text := TalUi.label(special["text"], "TinteLeise")
+		special_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		special_text.clip_text = true
+		special_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_special.add_child(special_text)
+		_special.tooltip_text = "%s: %s" % [special["name"], special["text"]]
 	var shards := int(m["shards"])
 	_shards.text = "Splitter aus Beschwörungen: %d" % shards if shards > 0 else ""
 	_show_ability(selected, int(profile.monsters[selected]["stage"]))

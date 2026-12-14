@@ -9,7 +9,10 @@ const DT := 1.0 / 60.0
 ## So oft schaut der gedachte Spieler hin, in Sekunden.
 const ACT_EVERY := 0.25
 ## Reihenfolge beim Aufstellen: erst Schaden, dann Unterstützung.
-const ORDER: Array[String] = ["glutfunk", "moosling", "zirpel", "kiesling", "troepfling", "pusteling"]
+const ORDER: Array[String] = [
+	"glutfunk", "flammling", "leuchtling", "moosling", "pilzling", "wolkling",
+	"zirpel", "kristalling", "perling", "kiesling", "troepfling", "pusteling",
+]
 
 
 ## Spielt bis zur Niederlage oder bis max_wave besiegt ist. Liefert Kennzahlen.
@@ -39,7 +42,11 @@ static func act(sim: BattleSim, style: Style, max_wave: int = 10) -> void:
 	if style == Style.NOTHING:
 		return
 	var waiting := false
-	for id: String in ORDER:
+	var plan: Array = ORDER.duplicate()
+	for id: String in sim.team:
+		if not plan.has(id):
+			plan.append(id)
+	for id: String in plan:
 		if not sim.team.has(id) or sim.is_placed(id):
 			continue
 		var slot := casual_slot(sim, id) if style == Style.CASUAL else best_slot(sim, id, style == Style.CLUMSY)
@@ -108,7 +115,7 @@ static func _aim(sim: BattleSim) -> void:
 	var boss := sim.enemies.any(func(e: EnemyUnit) -> bool: return e.is_boss())
 	for slot: int in sim.monsters:
 		var m: MonsterUnit = sim.monsters[slot]
-		if float(m.stats["splash"]) > 0.0 or int(m.stats["chain"]) > 0:
+		if float(m.stats["splash"]) > 0.0 or int(m.stats["chain"]) > 0 or int(m.stats.get("volley", 0)) > 0:
 			continue
 		var wanted := MonsterUnit.Priority.STRONG if boss else MonsterUnit.Priority.FIRST
 		if m.priority != wanted:

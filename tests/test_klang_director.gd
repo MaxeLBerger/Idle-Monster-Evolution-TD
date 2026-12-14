@@ -241,7 +241,11 @@ func test_jede_linie_hat_angriff_und_einschlag() -> void:
 	sim.tau = 100000
 	var platz := 0
 	for id: String in MonsterCatalog.ALL:
-		var m := sim.place(id, platz)
+		var slot := platz % sim.map.slots.size()
+		if sim.monsters.has(slot):
+			sim.sell(slot)
+			sim.tau = 100000
+		var m := sim.place(id, slot)
 		platz += 1
 		a.schritt(5.0)
 		sim.monster_attacked.emit(m, _gegner("motte"), [])

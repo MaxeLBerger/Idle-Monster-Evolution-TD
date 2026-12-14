@@ -26,12 +26,16 @@ var _press_at := Vector2.INF
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var dev: Node = null
+	var schau := OS.is_debug_build() and args.has("--schau")
 	if OS.is_debug_build() and args.has("--autotest"):
 		dev = load("res://scripts/dev/autotest.gd").new()
 		save_path = "user://autotest_spielstand.json"
 	elif OS.is_debug_build() and args.has("--shot"):
 		dev = load("res://scripts/dev/screenshots.gd").new()
 		save_path = "user://shot_spielstand.json"
+	elif schau:
+		save_path = "user://schau_spielstand.json"
+		load("res://scripts/dev/monsterschau.gd").call("prepare_profile")
 	if dev != null:
 		SaveStore.delete(save_path)
 		# Prüfläufe rühren die Einstellungen des Spielers nicht an.
@@ -43,10 +47,15 @@ func _ready() -> void:
 	audio = AudioDirector.new()
 	add_child(audio)
 	hub = Hub.new()
+	if schau:
+		hub.show_title = false
 	add_child(hub)
 	hub.battle_requested.connect(start_battle)
 	hub.profile_changed.connect(save_profile)
-	open_hub()
+	open_hub("Monsterschau: Alle neuen Monster, Verwandlungen und Kristalle bereit!" if schau else "")
+	if schau:
+		DisplayServer.window_set_title("Quelltal - Monsterschau (eigener Vorführ-Spielstand)")
+		hub.open_monsters("flammling")
 	if dev != null:
 		add_child(dev)
 		dev.run(self)

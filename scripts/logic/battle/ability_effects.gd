@@ -17,7 +17,7 @@ static func cast(sim: BattleSim, m: MonsterUnit, auto: bool = false) -> bool:
 	var at := m.pos
 	var targets: Array = sim.enemies_within(m.pos, reach)
 	match String(rule["kind"]):
-		"wurzel":
+		"wurzel", "wirbel", "sporen":
 			at = target.pos
 			targets = sim.enemies_within(at, float(rule["radius"]))
 		"glut":
@@ -52,6 +52,15 @@ static func cast(sim: BattleSim, m: MonsterUnit, auto: bool = false) -> bool:
 			sim.push_enemy(e, float(rule["push"]))
 		if rule.has("slow"):
 			sim.slow_enemy(e, float(rule["slow"]), float(rule["slow_seconds"]))
+		if rule.has("mark"):
+			sim.mark_enemy(e, float(rule["mark"]), float(rule.get("mark_seconds", 4.0)))
+	if rule.has("ally_haste"):
+		var seconds := float(rule.get("ally_seconds", 4.0))
+		for ally: MonsterUnit in sim.monsters_within(m.pos, reach):
+			ally.haste = maxf(float(rule["ally_haste"]), ally.haste if ally.haste_left > 0.0 else 0.0)
+			ally.haste_left = maxf(ally.haste_left, seconds)
+	if rule.has("heal_lives"):
+		sim.restore_life_once_per_wave(int(rule["heal_lives"]))
 	return true
 
 

@@ -17,6 +17,7 @@ var _flash: ColorRect
 var _headline: Label
 var _subline: HBoxContainer
 var _facts: VBoxContainer
+var _hint: Label
 var _tween: Tween
 var _spin: float = 0.0
 
@@ -55,7 +56,7 @@ func _init(p_id: String, p_from: int, p_to: int, p_level: int) -> void:
 	column.add_child(middle)
 	var balance := TalUi.space(330)
 	middle.add_child(balance)
-	_portrait = TalPortrait.new(Vector2(620, 560), true)
+	_portrait = TalPortrait.new(Vector2(620, 534), true)
 	_portrait.reference_height = 2.0
 	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_portrait.show_monster(id, from_stage)
@@ -65,6 +66,10 @@ func _init(p_id: String, p_from: int, p_to: int, p_level: int) -> void:
 	_facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	_facts.custom_minimum_size.x = 330
 	middle.add_child(_facts)
+
+	_hint = TalUi.centered("Ziehen bewegt in 3D  ·  Antippen freut", "Leise", TalTheme.SCHRIFT_KLEIN)
+	_hint.modulate.a = 0.0
+	column.add_child(_hint)
 
 	next_button = TalUi.button("Wunderbar!", "check", "GoldKnopf", Vector2(340, 96))
 	next_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
@@ -109,7 +114,10 @@ func reveal() -> void:
 		_tween.kill()
 	_spin = 0.0
 	_portrait.show_monster(id, to_stage)
+	_portrait.interactive = true
+	_portrait.tooltip_text = "Ziehen bewegt in 3D, Antippen freut."
 	_portrait.celebrate()
+	_hint.modulate.a = 1.0
 	_burst.gather = false
 	_burst.strength = 0.9
 	_headline.text = "%s ist jetzt %s!" % [MonsterCatalog.stage_name(id, from_stage), MonsterCatalog.stage_name(id, to_stage)]
@@ -123,6 +131,7 @@ func reveal() -> void:
 		tween.tween_property(_flash, "color:a", 0.0, 0.5)
 		TalUi.pop(_headline, 0.2)
 		TalUi.pop(_portrait, 0.18)
+		TalUi.appear(_hint, 0.2)
 		var delay := 0.25
 		for row in _facts.get_children():
 			TalUi.appear(row, delay)
@@ -166,9 +175,13 @@ func _fact(symbol: String, caption: String, value: String) -> PanelContainer:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not revealed and event is InputEventMouseButton and event.pressed:
+	if not revealed:
+		if event is InputEventMouseButton and event.pressed:
+			accept_event()
+			reveal()
+		return
+	if _portrait.forward_input(event):
 		accept_event()
-		reveal()
 
 
 func _unhandled_input(event: InputEvent) -> void:

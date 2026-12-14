@@ -8,7 +8,7 @@ const ALL: Dictionary = {
 	"e_nebel": {"name": "Nebelbrecher", "text": "Vertreibe %d Nebelwesen", "value": "kills",
 		"tiers": [100, 1000, 5000, 20000], "crystals": [20, 40, 80, 150]},
 	"e_sammler": {"name": "Monsterfreund", "text": "Sammle %d Monster", "value": "monsters",
-		"tiers": [4, 5, 6], "crystals": [40, 60, 100]},
+		"tiers": [4, 5, 6, 8, 10, 12], "crystals": [40, 60, 100, 120, 150, 200]},
 	"e_wandel": {"name": "Aufzucht", "text": "Verwandlungen schaffen: %d", "value": "evolutions",
 		"tiers": [1, 3, 6, 12], "crystals": [30, 50, 80, 150]},
 	"e_bau": {"name": "Baumeister", "text": "Stufen erforschen: %d", "value": "building_levels",

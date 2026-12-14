@@ -154,3 +154,22 @@ func test_heimkehr_zeigt_ergebnis() -> void:
 	ok(hub.current_screen() == null, "geschlossen")
 	eq(TalSession.take_result(), {}, "nur einmal")
 	hub.free()
+
+
+func test_monsteransicht_bleibt_beim_durchklicken_fest_am_platz() -> void:
+	var p := Profile.new()
+	for id: String in MonsterCatalog.ALL:
+		p.monsters[id] = {"level": 20, "stage": 3, "shards": 40}
+	var root_box := Control.new()
+	root_box.size = Vector2(1600, 900)
+	var screen := TalMonsterScreen.new(p)
+	root_box.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var base_min := screen.get_combined_minimum_size()
+	ok(base_min.x <= 1600.0, "passt in 1600 px Breite: %.1f" % base_min.x)
+	for id: String in MonsterCatalog.ALL:
+		screen.select(id)
+		var now_min := screen.get_combined_minimum_size()
+		ok(now_min.x <= 1600.0, id + " sprengt die Breite nicht: %.1f" % now_min.x)
+		eq(now_min, base_min, id + " verschiebt das Layout nicht")
+	root_box.free()

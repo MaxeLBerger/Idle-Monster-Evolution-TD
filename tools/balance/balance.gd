@@ -7,6 +7,8 @@ const Strategy := preload("res://tools/balance/strategy.gd")
 const STARTERS: Array = ["moosling", "glutfunk", "troepfling"]
 const FULL: Array = ["moosling", "glutfunk", "troepfling", "kiesling", "zirpel"]
 const SUPPORT: Array = ["glutfunk", "moosling", "zirpel", "kiesling", "pusteling"]
+const NEW_ROSTER: Array = ["wolkling", "pilzling", "leuchtling", "perling", "kristalling"]
+const LEGENDS: Array = ["flammling", "kristalling", "perling", "leuchtling", "pusteling"]
 
 
 func _init() -> void:

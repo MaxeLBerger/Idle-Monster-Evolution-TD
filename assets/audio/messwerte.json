@@ -1,4 +1,18 @@
 {
+	"angriff_flammling_0": {
+		"rms_db": -19.4,
+		"schleife": false,
+		"sekunden": 0.28,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_flammling_1": {
+		"rms_db": -20.6,
+		"schleife": false,
+		"sekunden": 0.28,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
 	"angriff_glutfunk_0": {
 		"rms_db": -18.2,
 		"schleife": false,
@@ -27,6 +41,34 @@
 		"spitze_db": -6.7,
 		"stereo": false
 	},
+	"angriff_kristalling_0": {
+		"rms_db": -21.2,
+		"schleife": false,
+		"sekunden": 0.34,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_kristalling_1": {
+		"rms_db": -21.4,
+		"schleife": false,
+		"sekunden": 0.34,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_leuchtling_0": {
+		"rms_db": -20.8,
+		"schleife": false,
+		"sekunden": 0.36,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_leuchtling_1": {
+		"rms_db": -21.5,
+		"schleife": false,
+		"sekunden": 0.36,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
 	"angriff_moosling_0": {
 		"rms_db": -18.6,
 		"schleife": false,
@@ -38,6 +80,34 @@
 		"rms_db": -19.3,
 		"schleife": false,
 		"sekunden": 0.22,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_perling_0": {
+		"rms_db": -20.9,
+		"schleife": false,
+		"sekunden": 0.28,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_perling_1": {
+		"rms_db": -21.0,
+		"schleife": false,
+		"sekunden": 0.28,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_pilzling_0": {
+		"rms_db": -19.2,
+		"schleife": false,
+		"sekunden": 0.26,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_pilzling_1": {
+		"rms_db": -18.1,
+		"schleife": false,
+		"sekunden": 0.26,
 		"spitze_db": -6.7,
 		"stereo": false
 	},
@@ -80,6 +150,20 @@
 		"rms_db": -15.8,
 		"schleife": false,
 		"sekunden": 0.2,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_wolkling_0": {
+		"rms_db": -19.9,
+		"schleife": false,
+		"sekunden": 0.22,
+		"spitze_db": -6.7,
+		"stereo": false
+	},
+	"angriff_wolkling_1": {
+		"rms_db": -18.4,
+		"schleife": false,
+		"sekunden": 0.22,
 		"spitze_db": -6.7,
 		"stereo": false
 	},
@@ -146,6 +230,20 @@
 		"spitze_db": -2.5,
 		"stereo": false
 	},
+	"einschlag_flammling_0": {
+		"rms_db": -25.1,
+		"schleife": false,
+		"sekunden": 0.34,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_flammling_1": {
+		"rms_db": -21.7,
+		"schleife": false,
+		"sekunden": 0.34,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
 	"einschlag_glutfunk_0": {
 		"rms_db": -25.0,
 		"schleife": false,
@@ -174,6 +272,34 @@
 		"spitze_db": -6.0,
 		"stereo": false
 	},
+	"einschlag_kristalling_0": {
+		"rms_db": -20.3,
+		"schleife": false,
+		"sekunden": 0.45,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_kristalling_1": {
+		"rms_db": -20.1,
+		"schleife": false,
+		"sekunden": 0.45,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_leuchtling_0": {
+		"rms_db": -20.9,
+		"schleife": false,
+		"sekunden": 0.38,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_leuchtling_1": {
+		"rms_db": -20.3,
+		"schleife": false,
+		"sekunden": 0.38,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
 	"einschlag_moosling_0": {
 		"rms_db": -19.1,
 		"schleife": false,
@@ -185,6 +311,34 @@
 		"rms_db": -19.7,
 		"schleife": false,
 		"sekunden": 0.35,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_perling_0": {
+		"rms_db": -20.6,
+		"schleife": false,
+		"sekunden": 0.28,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_perling_1": {
+		"rms_db": -20.0,
+		"schleife": false,
+		"sekunden": 0.28,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_pilzling_0": {
+		"rms_db": -18.3,
+		"schleife": false,
+		"sekunden": 0.34,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_pilzling_1": {
+		"rms_db": -19.0,
+		"schleife": false,
+		"sekunden": 0.34,
 		"spitze_db": -6.0,
 		"stereo": false
 	},
@@ -230,6 +384,20 @@
 		"spitze_db": -6.0,
 		"stereo": false
 	},
+	"einschlag_wolkling_0": {
+		"rms_db": -19.3,
+		"schleife": false,
+		"sekunden": 0.24,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"einschlag_wolkling_1": {
+		"rms_db": -19.1,
+		"schleife": false,
+		"sekunden": 0.24,
+		"spitze_db": -6.0,
+		"stereo": false
+	},
 	"einschlag_zirpel_0": {
 		"rms_db": -22.6,
 		"schleife": false,
@@ -242,6 +410,20 @@
 		"schleife": false,
 		"sekunden": 0.3,
 		"spitze_db": -6.0,
+		"stereo": false
+	},
+	"faehigkeit_flammling_0": {
+		"rms_db": -16.3,
+		"schleife": false,
+		"sekunden": 1.3,
+		"spitze_db": -4.2,
+		"stereo": false
+	},
+	"faehigkeit_flammling_gross_0": {
+		"rms_db": -16.5,
+		"schleife": false,
+		"sekunden": 2.3,
+		"spitze_db": -2.9,
 		"stereo": false
 	},
 	"faehigkeit_glutfunk_0": {
@@ -272,6 +454,34 @@
 		"spitze_db": -2.9,
 		"stereo": false
 	},
+	"faehigkeit_kristalling_0": {
+		"rms_db": -19.9,
+		"schleife": false,
+		"sekunden": 1.35,
+		"spitze_db": -4.2,
+		"stereo": false
+	},
+	"faehigkeit_kristalling_gross_0": {
+		"rms_db": -18.4,
+		"schleife": false,
+		"sekunden": 2.2,
+		"spitze_db": -2.9,
+		"stereo": false
+	},
+	"faehigkeit_leuchtling_0": {
+		"rms_db": -19.7,
+		"schleife": false,
+		"sekunden": 1.3,
+		"spitze_db": -4.2,
+		"stereo": false
+	},
+	"faehigkeit_leuchtling_gross_0": {
+		"rms_db": -18.8,
+		"schleife": false,
+		"sekunden": 2.2,
+		"spitze_db": -2.9,
+		"stereo": false
+	},
 	"faehigkeit_moosling_0": {
 		"rms_db": -17.8,
 		"schleife": false,
@@ -283,6 +493,34 @@
 		"rms_db": -20.6,
 		"schleife": false,
 		"sekunden": 2.2,
+		"spitze_db": -2.9,
+		"stereo": false
+	},
+	"faehigkeit_perling_0": {
+		"rms_db": -17.8,
+		"schleife": false,
+		"sekunden": 1.3,
+		"spitze_db": -4.2,
+		"stereo": false
+	},
+	"faehigkeit_perling_gross_0": {
+		"rms_db": -17.3,
+		"schleife": false,
+		"sekunden": 2.1,
+		"spitze_db": -2.9,
+		"stereo": false
+	},
+	"faehigkeit_pilzling_0": {
+		"rms_db": -21.9,
+		"schleife": false,
+		"sekunden": 1.3,
+		"spitze_db": -4.2,
+		"stereo": false
+	},
+	"faehigkeit_pilzling_gross_0": {
+		"rms_db": -19.3,
+		"schleife": false,
+		"sekunden": 2.1,
 		"spitze_db": -2.9,
 		"stereo": false
 	},
@@ -325,6 +563,20 @@
 		"rms_db": -18.2,
 		"schleife": false,
 		"sekunden": 2.1,
+		"spitze_db": -2.9,
+		"stereo": false
+	},
+	"faehigkeit_wolkling_0": {
+		"rms_db": -18.0,
+		"schleife": false,
+		"sekunden": 1.2,
+		"spitze_db": -4.2,
+		"stereo": false
+	},
+	"faehigkeit_wolkling_gross_0": {
+		"rms_db": -21.3,
+		"schleife": false,
+		"sekunden": 2.0,
 		"spitze_db": -2.9,
 		"stereo": false
 	},

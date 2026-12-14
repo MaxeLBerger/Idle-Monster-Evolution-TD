@@ -7,17 +7,42 @@ const PITY_LEGENDARY := 60
 const LEGENDARY := 3
 const DUPLICATE_SHARDS := 10
 const DUPLICATE_ESSENCE := 5
+## Faktor für das gewählte Wunschmonster innerhalb seiner eigenen Seltenheitsstufe.
+const FOCUS_FACTOR := 2.5
 const RARITY_NAMES: Array[String] = ["Gewöhnlich", "Selten", "Episch", "Legendär"]
 
 
-## Gewicht je Monster unter Beachtung des Beschwörkreises und einer Mindestseltenheit.
+## Wählt ein Wunschmonster für die Quelle (gleiche ID oder "" hebt die Wahl wieder auf).
+static func set_focus(p: Profile, id: String) -> bool:
+	if id.is_empty() or id == p.summon_focus:
+		p.summon_focus = ""
+		return true
+	if not MonsterCatalog.ALL.has(id):
+		return false
+	p.summon_focus = id
+	return true
+
+
+## Gewicht je Monster unter Beachtung von Seltenheitsquote, Beschwörkreis, Wunschruf und Mindestseltenheit.
+## Die Gesamtgewichte aus Progression.RARITY_WEIGHT gelten je Seltenheitsstufe, sodass neue Monster
+## die Stufenquoten nicht verzerren.
 static func weights(p: Profile, min_rarity: int = 0) -> Dictionary:
-	var out: Dictionary = {}
+	var tier_ids: Array = [[], [], [], []]
 	for id: String in MonsterCatalog.ALL:
 		var rarity := int(MonsterCatalog.ALL[id]["rarity"])
 		if rarity >= min_rarity:
-			var weight := Progression.RARITY_WEIGHT[rarity]
-			out[id] = weight * (Buildings.rare_factor(p) if rarity > 0 else 1.0)
+			(tier_ids[rarity] as Array).append(id)
+	var out: Dictionary = {}
+	for rarity in tier_ids.size():
+		var ids: Array = tier_ids[rarity]
+		if ids.is_empty():
+			continue
+		var tier_weight := Progression.RARITY_WEIGHT[rarity] * (Buildings.rare_factor(p) if rarity > 0 else 1.0)
+		var has_focus := not p.summon_focus.is_empty() and ids.has(p.summon_focus) and ids.size() > 1
+		var denom := (float(ids.size() - 1) + FOCUS_FACTOR) if has_focus else float(ids.size())
+		for id: String in ids:
+			var share := FOCUS_FACTOR if has_focus and id == p.summon_focus else 1.0
+			out[id] = tier_weight * share / denom
 	if out.is_empty() and min_rarity > 0:
 		return weights(p, 0)
 	return out

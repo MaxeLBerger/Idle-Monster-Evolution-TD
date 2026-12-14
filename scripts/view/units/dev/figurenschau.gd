@@ -2,7 +2,10 @@ extends SceneTree
 ## Figurenschau: stellt alle Figuren auf, fotografiert sie und misst die Bildrate.
 ## Start über figurenschau.ps1. Argumente: `-- <Ordner> [blaetter|spiel|bewegung|portraets|last|kampf]`.
 
-const LINES: Array[String] = ["moosling", "glutfunk", "troepfling", "kiesling", "zirpel", "pusteling"]
+const LINES: Array[String] = [
+	"moosling", "glutfunk", "troepfling", "kiesling", "zirpel", "pusteling",
+	"wolkling", "pilzling", "leuchtling", "perling", "kristalling", "flammling",
+]
 const FOES: Array[String] = ["nebling", "huscher", "klotz", "motte", "panzer", "nebelfuerst"]
 const NEW_FOES: Array[String] = ["irrlicht", "schildwicht", "pflegerin", "blase", "fetzen"]
 
@@ -115,10 +118,15 @@ func _save(label: String, wait: int = 24) -> void:
 
 ## Je drei Linien mit allen Stufen, schräg von vorn, dazu die Nebelwesen.
 func _sheets() -> void:
-	for page in 2:
+	@warning_ignore("integer_division")
+	var pages := (LINES.size() + 2) / 3
+	for page in pages:
 		_clear()
 		for row in 3:
-			var id := LINES[page * 3 + row]
+			var idx := page * 3 + row
+			if idx >= LINES.size():
+				break
+			var id := LINES[idx]
 			for stage in 3:
 				_put(UnitFactory.monster(id, stage + 1), Vector3((stage - 1) * 2.3 + (0.2 if stage == 2 else 0.0), 0, (row - 1) * 3.4), 14.0)
 		_look(Vector3(0.1, 0.55, 0.15), 40.0, 17.5, 30.0)
@@ -156,7 +164,7 @@ func _battle() -> void:
 	var map := MapData.new()
 	var team := {}
 	var stages := [3, 2, 1, 3, 2, 1]
-	for i in LINES.size():
+	for i in mini(LINES.size(), 6):
 		team[LINES[i]] = {"stage": stages[i], "level": 3}
 	var sim := BattleSim.new(map, team)
 	sim.tau = 99999
@@ -172,7 +180,7 @@ func _battle() -> void:
 	battle.add_child(units)
 	units.bind(sim)
 	var slots := [2, 1, 6, 7, 3, 5]
-	for i in LINES.size():
+	for i in mini(LINES.size(), 6):
 		sim.place(LINES[i], slots[i])
 	sim.upgrade(2)
 	sim.upgrade(2)
