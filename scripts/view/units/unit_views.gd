@@ -8,6 +8,8 @@ const FIELD_SCALE: Array[float] = [1.65, 1.38, 1.12]
 
 ## So stark zuckt ein Gegner bei Brandschaden, der alle halbe Sekunde kommt.
 const BURN_TWITCH := 0.3
+## So viele Gegner schrumpfen höchstens zugleich; weitere verschwinden sofort in ihren Funken.
+const MAX_VANISHING := 10
 
 var sim: BattleSim
 ## Spieltempo für die Flugzeit der Geschosse. 0: bei der Effektansicht daneben nachsehen.
@@ -18,6 +20,7 @@ var _range_slot: int = -1
 ## Treffer, deren Geschoss noch fliegt: {"enemy", "left", "ratio"}.
 var _pending: Array[Dictionary] = []
 var _fx: FxView
+var _vanishing: Array[UnitFigure] = []
 
 
 func bind(p_sim: BattleSim) -> void:
@@ -171,9 +174,19 @@ func _on_enemy_damaged(e: EnemyUnit, _amount: float, source: MonsterUnit) -> voi
 
 
 func _on_enemy_gone(e: EnemyUnit) -> void:
-	if _enemies.has(e):
-		(_enemies[e] as UnitFigure).vanish()
-		_enemies.erase(e)
+	if not _enemies.has(e):
+		return
+	var figure: UnitFigure = _enemies[e]
+	_enemies.erase(e)
+	var busy: Array[UnitFigure] = []
+	for other in _vanishing:
+		if is_instance_valid(other) and not other.is_queued_for_deletion():
+			busy.append(other)
+	_vanishing = busy
+	var crowded := _vanishing.size() >= MAX_VANISHING
+	figure.vanish(crowded)
+	if not crowded:
+		_vanishing.append(figure)
 
 
 func _on_wave_cleared(_wave: int, _gold: int) -> void:

@@ -227,8 +227,9 @@ func appear() -> void:
 	advance(0.0)
 
 
-## Verpuffen: Funken, dann gibt sich die Figur selbst frei.
-func vanish() -> void:
+## Verpuffen: Funken, dann gibt sich die Figur selbst frei. quick überspringt das
+## Schrumpfen und lässt nur die Funken (Massensterben, spart Zeichenaufrufe).
+func vanish(quick: bool = false) -> void:
 	if _vanish_t >= 0.0:
 		return
 	_vanish_t = 0.0
@@ -237,10 +238,10 @@ func vanish() -> void:
 		if extra != null:
 			extra.visible = false
 	if is_inside_tree():
-		var poof := FigurePoof.new()
-		poof.setup(_plan.accent, radius, height, is_ghost)
-		poof.position = position
-		get_parent().add_child(poof)
+		FigurePoof.of(get_parent()).burst(_plan.accent, position, radius, height, is_ghost)
+	if quick:
+		visible = false
+		queue_free()
 
 
 func is_vanishing() -> bool:

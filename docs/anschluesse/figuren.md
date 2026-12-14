@@ -41,6 +41,14 @@ Figur nicht eigens; dafür sind die Signale der Simulation da.
 `UnitViews.figure_at(slot)` und `figure_of(enemy)` liefern die Figur; `figure.height`,
 `figure.radius` und `figure.position` helfen beim Zielen.
 
+## Verpuffen und Zeichenaufrufe (Plattform-Session)
+
+Alle Funken und Wölkchen eines Elternknotens teilen sich `FigurePoof.of(parent)`: zwei
+`MultiMesh` mit festem Vorrat (je 240), also höchstens zwei Zeichenaufrufe. `UnitViews` lässt
+höchstens `MAX_VANISHING` (10) Gegner zugleich schrumpfen, weitere verschwinden sofort in ihren
+Funken. Reicht das Budget einmal nicht mehr: Bodenschatten und Lebensbalken sind noch je Gegner
+ein eigener Zeichenaufruf und ließen sich ebenso bündeln.
+
 ## Trefferzeitpunkt
 
 `UnitViews` wartet bei `last_kind == "treffer"` die Flugzeit `FxStyle.of(element).flight / tempo`

@@ -127,11 +127,27 @@ func test_verpuffen_und_reichweite() -> void:
 	for i in 40:
 		figure.advance(1.0 / 60.0)
 	ok((figure.get_node("pivot") as Node3D).basis.get_scale().y < 0.05, "am Ende unsichtbar klein")
-	var poof := FigurePoof.new()
-	poof.setup(Color.WHITE, 0.5, 1.0, false)
-	ok(poof.get_child_count() >= 8, "Funken")
-	poof.free()
 	figure.free()
+
+
+## Verpuffen darf nie mehr als zwei Zeichenaufrufe kosten und nie über den Vorrat wachsen.
+func test_verpuffen_teilt_sich_einen_vorrat() -> void:
+	var parent := Node3D.new()
+	var poof := FigurePoof.of(parent)
+	ok(FigurePoof.of(parent) == poof, "ein Vorrat je Elternknoten")
+	eq(poof.get_child_count(), 2, "Funken und Wölkchen")
+	ok(not (poof.get_child(0) as MultiMeshInstance3D).visible, "leer: nichts zu zeichnen")
+	poof.burst(Color.WHITE, Vector3.ZERO, 0.5, 1.0, false)
+	eq(poof.live(), 12, "Teilchen je Verpuffen")
+	eq((poof.get_child(0) as MultiMeshInstance3D).multimesh.visible_instance_count, 6, "halb Funken")
+	for i in 100:
+		poof.burst(Color.WHITE, Vector3.ZERO, 1.2, 2.0, true)
+	eq(poof.live(), FigurePoof.CAPACITY * 2, "Obergrenze")
+	eq(poof.get_child_count(), 2, "keine weiteren Knoten")
+	poof.advance(FigurePoof.LIFE)
+	eq(poof.live(), 0, "abgelaufen")
+	ok(not (poof.get_child(1) as MultiMeshInstance3D).visible, "wieder unsichtbar")
+	parent.free()
 
 
 func test_porträtkamera_zeigt_die_ganze_figur() -> void:
@@ -172,6 +188,27 @@ func test_schild_betaeubung_und_phasen() -> void:
 	ok(ward.visible and blaze.visible, "Phase 3: Zornflammen")
 	ok(boss.triangle_count() <= BOSS_TRIANGLES, "Boss Dreiecke: %d" % boss.triangle_count())
 	boss.free()
+
+
+func test_massensterben_bleibt_begrenzt() -> void:
+	var sim := BattleSim.new(MapData.new(), {})
+	var views := UnitViews.new()
+	views.bind(sim)
+	var enemies: Array[EnemyUnit] = []
+	var figures: Array[UnitFigure] = []
+	for i in UnitViews.MAX_VANISHING + 3:
+		var e: EnemyUnit = sim.call("_spawn", "nebling", 1, float(i))
+		enemies.append(e)
+		figures.append(views.figure_of(e))
+	for e in enemies:
+		sim.enemy_died.emit(e)
+	var shrinking := 0
+	for figure in figures:
+		ok(figure.is_vanishing(), "jede verschwindet")
+		if not figure.is_queued_for_deletion():
+			shrinking += 1
+	eq(shrinking, UnitViews.MAX_VANISHING, "höchstens so viele schrumpfen zugleich")
+	views.free()
 
 
 func test_treffer_wirkt_erst_beim_einschlag() -> void:
