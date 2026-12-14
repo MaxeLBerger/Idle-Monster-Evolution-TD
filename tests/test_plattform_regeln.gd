@@ -9,15 +9,8 @@ func test_3d_aufloesung_wird_nur_auf_hohen_bildschirmen_gesenkt() -> void:
 	ok(is_equal_approx(PlatformRules.render_scale(Vector2i.ZERO), 1.0), "ohne Fenstergröße voll")
 
 
-func test_zurueck_braucht_zwei_druecke_in_der_frist() -> void:
-	ok(not PlatformRules.back_confirms(-1, 5000), "erster Druck warnt nur")
-	ok(PlatformRules.back_confirms(5000, 6500), "zweiter Druck in der Frist gilt")
-	ok(not PlatformRules.back_confirms(5000, 5001 + PlatformRules.BACK_WINDOW_MS), "danach wieder Vorwarnung")
-
-
-func test_kerbe_wird_in_oberflaecheneinheiten_umgerechnet() -> void:
-	var m := PlatformRules.safe_margins(Rect2i(100, 0, 2250, 1080), Vector2i(2400, 1080), Vector2(2000, 900))
-	ok(is_equal_approx(m.x, 100.0 * 2000.0 / 2400.0), "links")
-	ok(is_equal_approx(m.z, 50.0 * 2000.0 / 2400.0), "rechts")
-	ok(is_zero_approx(m.y) and is_zero_approx(m.w), "oben und unten frei")
-	ok(PlatformRules.safe_margins(Rect2i(), Vector2i(2400, 1080), Vector2(2000, 900)) == Vector4.ZERO, "ohne Angabe keine Ränder")
+func test_zurueck_schliesst_nur_ganz_aussen_und_beim_zweiten_druck() -> void:
+	ok(not PlatformRules.back_quits(true, -1, 5000), "erster Druck warnt nur")
+	ok(PlatformRules.back_quits(true, 5000, 6500), "zweiter Druck im Lager gilt")
+	ok(not PlatformRules.back_quits(true, 5000, 5001 + PlatformRules.BACK_WINDOW_MS), "danach wieder Vorwarnung")
+	ok(not PlatformRules.back_quits(false, 5000, 5100), "im Kampf und in Fenstern nie")

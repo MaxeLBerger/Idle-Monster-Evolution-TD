@@ -24,3 +24,18 @@ func test_grenzwerte_melden_nur_verletzungen() -> void:
 	bad["p95_ms"] = 20.0
 	eq(Bench.violations(bad, limits).size(), 1, "eine Verletzung")
 	ok(Bench.violations(Bench.stats(PackedFloat64Array()), limits).size() > 0, "ohne Messung nie grün")
+
+
+func test_signal_behandler_werden_ihrem_ordner_zugeordnet() -> void:
+	eq(Bench.owner_of("res://scripts/view/fx/fx_view.gd"), "effekte", "Effekte")
+	eq(Bench.owner_of("res://scripts/ui/hud.gd"), "oberflaeche", "Oberfläche")
+	eq(Bench.owner_of("res://scripts/main.gd"), "main", "Einstieg")
+	eq(Bench.owner_of("res://anderes.gd"), "sonstige", "Unbekanntes")
+
+
+func test_volles_team_kennt_nur_vorhandene_monster() -> void:
+	eq(Bench.TEAM.size(), Profile.TEAM_SIZE, "so viele stehen höchstens")
+	for id: String in Bench.TEAM:
+		ok(MonsterCatalog.ALL.has(id), id)
+	for id: String in Bench.ENEMY_KINDS + [Bench.BOSS]:
+		ok(EnemyCatalog.ALL.has(id), id)

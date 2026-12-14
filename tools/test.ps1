@@ -10,7 +10,7 @@ if (-not (Test-Path -LiteralPath $script:Godot)) { Write-Host "FEHLER: Godot nic
 $script:Godot = (Resolve-Path -LiteralPath $script:Godot).ProviderPath
 if (-not (Enter-GodotTurn)) { exit 4 }
 
-$script:Exit = 0; $script:Passed = 0; $script:Failed = 0
+$script:Exit = 0; $script:Passed = 0; $script:Failed = 0; $script:Warnings = 0
 $start = Get-Date
 
 # Ein Schritt: laufen lassen, Ergebnis werten. $Strict: auch "ERROR:"-Zeilen sind Fehler.
@@ -21,8 +21,10 @@ function Invoke-Step([string]$Name, [string]$ArgLine, [int]$TimeoutS, [bool]$Nee
   $pattern = if ($Strict) { 'SCRIPT ERROR|Parse Error|ERROR:' } else { 'SCRIPT ERROR|Parse Error' }
   $errors = @($r.lines | Where-Object { $_ -cmatch $pattern -and $_ -cnotmatch '^  (ok|FEHL) ' })
   if ($NeedsSummary) { $r.lines | Where-Object { $_ -cmatch '^(  FEHL |SUMMARY )' } | ForEach-Object { Write-Host $_ } }
-  # Fehler und Warnungen immer zeigen (Ziel: keine), auch wenn der Schritt gruen ist.
-  $r.lines | Where-Object { $_ -cmatch '^(ERROR|WARNING):' } | Select-Object -First 5 | ForEach-Object { Write-Host "  Hinweis: $_" }
+  # Fehler, Warnungen und Lecks immer zeigen und zaehlen (Ziel: keine), auch wenn der Schritt gruen ist.
+  $noise = @($r.lines | Where-Object { $_ -cmatch '^(ERROR|WARNING):|[Ll]eaked' })
+  $script:Warnings += $noise.Count
+  $noise | Select-Object -First 5 | ForEach-Object { Write-Host "  Hinweis: $_" }
   $sum = $r.lines | Where-Object { $_ -cmatch 'SUMMARY .*passed=(\d+) failed=(\d+)' } | Select-Object -Last 1
   if ($sum -and $sum -cmatch 'passed=(\d+) failed=(\d+)') { $script:Passed += [int]$Matches[1]; $script:Failed += [int]$Matches[2] }
   if ($errors.Count -gt 0) { $errors | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" }; $script:Exit = 3 }
@@ -69,5 +71,5 @@ if ($Bench -and $script:Exit -eq 0) {
   $script:Exit = $LASTEXITCODE
 }
 $seconds = [int]((Get-Date) - $start).TotalSeconds
-Write-Host "SUMMARY suite=test.ps1 passed=$($script:Passed) failed=$($script:Failed) duration_s=$seconds exit=$($script:Exit)"
+Write-Host "SUMMARY suite=test.ps1 passed=$($script:Passed) failed=$($script:Failed) warnings=$($script:Warnings) duration_s=$seconds exit=$($script:Exit)"
 exit $script:Exit
