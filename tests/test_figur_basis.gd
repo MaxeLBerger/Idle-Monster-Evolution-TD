@@ -211,6 +211,23 @@ func test_massensterben_bleibt_begrenzt() -> void:
 	views.free()
 
 
+func test_gegner_teilen_sich_die_bodenschatten() -> void:
+	var sim := BattleSim.new(MapData.new(), {})
+	var views := UnitViews.new()
+	views.bind(sim)
+	var shadows := views.get_child(0) as FigureShadows
+	ok(shadows != null and not shadows.visible, "ohne Gegner nichts zu zeichnen")
+	var e: EnemyUnit = sim.call("_spawn", "nebling", 1, 1.0)
+	sim.call("_spawn", "klotz", 1, 2.0)
+	views._process(0.0)
+	eq(shadows.multimesh.visible_instance_count, 2, "ein Schatten je Gegner")
+	ok(views.figure_of(e).shared_shadow, "die Figur zeichnet keinen eigenen")
+	sim.enemy_died.emit(e)
+	views._process(0.0)
+	eq(shadows.multimesh.visible_instance_count, 2, "beim Schrumpfen bleibt der Schatten")
+	views.free()
+
+
 func test_treffer_wirkt_erst_beim_einschlag() -> void:
 	var sim := BattleSim.new(MapData.new(), {"moosling": {"stage": 1, "level": 1}})
 	var views := UnitViews.new()
