@@ -141,6 +141,7 @@ func _connect_hud() -> void:
 	hud.autocast_requested.connect(func(slot: int, on: bool) -> void: sim.set_autocast(slot, on))
 	hud.mend_requested.connect(func() -> void: sim.mend())
 	hud.leave_requested.connect(end_battle)
+	hud.slot_picked.connect(tap)
 	fx.tau_arrived.connect(func(_amount: int) -> void: hud.pulse_tau())
 
 

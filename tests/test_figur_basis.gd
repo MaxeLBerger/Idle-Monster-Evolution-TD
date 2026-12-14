@@ -281,3 +281,30 @@ func test_ansicht_folgt_der_simulation() -> void:
 	sim.sell(1)
 	ok(views.figure_at(1) == null and figure.is_vanishing(), "verkauft: Figur verpufft")
 	views.free()
+
+
+func test_faehigkeit_und_todesstoss_warten_auf_den_einschlag() -> void:
+	var sim := BattleSim.new(MapData.new(), {"moosling": {"stage": 2, "level": 1}})
+	var views := UnitViews.new()
+	views.bind(sim)
+	views.tempo = 1.0
+	var monster := sim.place("moosling", 1)
+	var enemy: EnemyUnit = sim.call("_spawn", "klotz", 1, 1.0)
+	var figure := views.figure_of(enemy)
+	var wait := float(FxAbilities.IMPACT[monster.ability])
+	enemy.hp = enemy.max_hp * 0.5
+	enemy.last_kind = "faehigkeit"
+	sim.enemy_damaged.emit(enemy, 1.0, monster)
+	views._process(wait - 0.05)
+	eq(figure.health(), 1.0, "Fähigkeit noch unterwegs")
+	views._process(0.1)
+	ok(absf(figure.health() - 0.5) < 0.01, "Fähigkeit eingeschlagen")
+	enemy.hp = 0.0
+	enemy.alive = false
+	enemy.last_kind = "treffer"
+	sim.enemy_damaged.emit(enemy, 1.0, monster)
+	sim.enemy_died.emit(enemy)
+	ok(not figure.is_vanishing(), "Todesstoß: die Figur steht, bis das Geschoss da ist")
+	views._process(0.4)
+	ok(figure.is_vanishing(), "beim Einschlag verpufft")
+	views.free()

@@ -21,6 +21,8 @@ var _range_slot: int = -1
 var _pending: Array[Dictionary] = []
 var _fx: FxView
 var _vanishing: Array[UnitFigure] = []
+## Besiegte, die noch auf ihren Einschlag warten: {"figure", "left"}.
+var _dying: Array[Dictionary] = []
 var _shadows: FigureShadows
 
 
@@ -89,6 +91,8 @@ func _place_shadows() -> void:
 	var figures: Array[UnitFigure] = []
 	figures.assign(_enemies.values())
 	figures.append_array(_vanishing)
+	for dying in _dying:
+		figures.append(dying["figure"])
 	_shadows.show_under(figures)
 
 
@@ -108,9 +112,16 @@ func _show_state(e: EnemyUnit, figure: UnitFigure) -> void:
 	figure.set_phase(e.phase)
 
 
-## Spielschritte laufen im Tempo, die Wartezeit hier in echten Sekunden.
-func _flight_time(source: MonsterUnit) -> float:
-	return float(FxStyle.of(source.element()).flight) / maxf(_speed(), 1.0)
+## Spielschritte laufen im Tempo, die Wartezeit hier in echten Sekunden. Dieselben Zeiten wie
+## bei den Effekten, damit Zucken und Schadenszahl zusammenfallen.
+func _hit_delay(e: EnemyUnit, source: MonsterUnit) -> float:
+	if source == null:
+		return 0.0
+	if e.last_kind == "treffer":
+		return float(FxStyle.of(source.element()).flight) / maxf(_speed(), 1.0)
+	if e.last_kind == "faehigkeit":
+		return float(FxAbilities.IMPACT.get(source.ability, 0.0)) / sqrt(maxf(_speed(), 1.0))
+	return 0.0
 
 
 func _speed() -> float:
@@ -136,6 +147,12 @@ func _land_hits(delta: float) -> void:
 		if figure != null:
 			figure.hurt()
 			figure.set_health(hit["ratio"])
+	for n in range(_dying.size() - 1, -1, -1):
+		var dying := _dying[n]
+		dying["left"] = float(dying["left"]) - delta
+		if float(dying["left"]) <= 0.0:
+			_dying.remove_at(n)
+			_vanish(dying["figure"])
 
 
 ## Laufrichtung, ein Stück zur Kamera (+Z) gedreht, damit man die Gesichter sieht.
@@ -187,7 +204,7 @@ func _on_enemy_damaged(e: EnemyUnit, _amount: float, source: MonsterUnit) -> voi
 		return
 	var figure: UnitFigure = _enemies[e]
 	var ratio := e.hp / e.max_hp
-	var wait := _flight_time(source) if e.last_kind == "treffer" and source != null else 0.0
+	var wait := _hit_delay(e, source)
 	if wait > 0.0:
 		_pending.append({"enemy": e, "left": wait, "ratio": ratio})
 		return
@@ -200,6 +217,18 @@ func _on_enemy_gone(e: EnemyUnit) -> void:
 		return
 	var figure: UnitFigure = _enemies[e]
 	_enemies.erase(e)
+	# Der Todesstoß fliegt noch: erst beim Einschlag verpuffen.
+	var left := 0.0
+	for hit in _pending:
+		if hit["enemy"] == e and not e.alive:
+			left = maxf(left, float(hit["left"]))
+	if left > 0.0:
+		_dying.append({"figure": figure, "left": left})
+	else:
+		_vanish(figure)
+
+
+func _vanish(figure: UnitFigure) -> void:
 	_drop_gone()
 	var crowded := _vanishing.size() >= MAX_VANISHING
 	figure.vanish(crowded)
