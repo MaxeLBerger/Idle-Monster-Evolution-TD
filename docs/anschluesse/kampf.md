@@ -78,6 +78,24 @@ hud.mend_requested.connect(func() -> void: sim.mend())
 sollte `disabled = not sim.can_start_wave()` nutzen und bei `can_call_early()` "+N Tau" zeigen.
 
 ## Balance
-`powershell -NoProfile -ExecutionPolicy Bypass -File tools/balance/run.ps1` druckt alle Tabellen.
-Die Zusagen stehen als Test in `tests/test_battle_balance.gd`. Die Strategie (`tools/balance/strategy.gd`)
-setzt auf die Plätze mit dem meisten Weg, stärkt laufend und hält beim Nebelfürsten auf den Stärksten.
+`powershell -NoProfile -ExecutionPolicy Bypass -File tools/balance/run.ps1` druckt die Kampftabellen.
+`-Nur stunde` protokolliert die erste Stunde, `-Nur woche` sieben Tage, beide mit echtem Kampf und den
+echten Regeln aus `scripts/logic/meta/` (`tools/balance/laufbahn.gd`).
+Die Zusagen stehen als Tests in `tests/test_battle_balance.gd` und `tests/test_battle_anfang.gd`. Die Strategie
+(`tools/balance/strategy.gd`) setzt auf die Plätze mit dem meisten Weg, stärkt laufend und hält beim
+Nebelfürsten auf den Stärksten.
+
+### Wellenkurve (`WaveCatalog`)
+- Lebensfaktor 1,12 je Welle, ab Welle 20 nur noch 1,10, ab Welle 11 einmalig mal 1,5.
+- Gruppen wachsen je Runde um 30 % (vorher um 4 Gegner je Gruppe).
+
+### Stand nach Runde 2
+| Erste Stunde (vernünftig gespielt) | Minute |
+|---|---|
+| Kampf 1 endet bei Welle 10 bis 14, erstes Level, erstes Beschwören | 5 bis 6 |
+| Erste Verwandlung | 11 bis 14 |
+| Erstes Gebäude | 19 bis 25 |
+| Welle 25 bis 28 | 19 bis 24 |
+| Welle 36 | 60 |
+
+Woche: Tag 2 Welle 39, Tag 3 Welle 55, Tag 4 bis 7 Stillstand bei 57 bis 58.

@@ -3,7 +3,7 @@ extends RefCounted
 ## Sie setzt das Team auf die Plätze mit dem meisten Weg in Reichweite, stärkt, sobald Tau da ist,
 ## stärkt zur Not die Quelle und ruft auf Wunsch die nächste Welle früher.
 
-enum Style { NOTHING, CLUMSY, SENSIBLE, EAGER }
+enum Style { NOTHING, CLUMSY, SENSIBLE, EAGER, CASUAL }
 
 const DT := 1.0 / 60.0
 ## Reihenfolge beim Aufstellen: erst Schaden, dann Unterstützung.
@@ -38,10 +38,14 @@ static func act(sim: BattleSim, style: Style, max_wave: int = 10) -> void:
 	for id: String in ORDER:
 		if not sim.team.has(id) or sim.is_placed(id):
 			continue
-		var slot := best_slot(sim, id, style == Style.CLUMSY)
+		var slot := casual_slot(sim, id) if style == Style.CASUAL else best_slot(sim, id, style == Style.CLUMSY)
 		if slot >= 0 and sim.place(id, slot) == null:
 			waiting = true
 	if style == Style.CLUMSY:
+		return
+	if style == Style.CASUAL:
+		if not waiting:
+			_upgrade_cheapest(sim)
 		return
 	if not waiting:
 		_upgrade(sim)
@@ -70,6 +74,29 @@ static func best_slot(sim: BattleSim, id: String, worst: bool = false) -> int:
 			best = slot
 			best_score = score
 	return best
+
+
+## Gelegenheitsspieler: irgendein ordentlicher Platz (mittlerer nach Weg in Reichweite).
+static func casual_slot(sim: BattleSim, id: String) -> int:
+	var reach := float(MonsterCatalog.stats(id, int(sim.team[id]["stage"]), 1)["range"])
+	var free: Array = []
+	for slot in sim.map.slots.size():
+		if not sim.monsters.has(slot):
+			free.append([sim.map.coverage(slot, reach), slot])
+	if free.is_empty():
+		return -1
+	free.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return free[free.size() / 3][1]
+
+
+static func _upgrade_cheapest(sim: BattleSim) -> void:
+	var best := -1
+	for slot: int in sim.monsters:
+		var cost := sim.upgrade_cost(slot)
+		if cost > 0 and cost <= sim.tau and (best < 0 or cost < sim.upgrade_cost(best)):
+			best = slot
+	if best >= 0:
+		sim.upgrade(best)
 
 
 ## Steht der Nebelfürst auf dem Feld, halten die Einzelziel-Monster auf den Stärksten.
