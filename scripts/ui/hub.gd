@@ -1,75 +1,240 @@
 class_name Hub
 extends CanvasLayer
-## Lager zwischen den Kämpfen: Team, Truhe, Beschwörung. Platzhalter, gehört der Oberflächen-Session.
+## Lager zwischen den Kämpfen: Titelbild, Tal mit dem Team, fünf Hauptwege und ihre Fenster.
 
 signal battle_requested
 signal profile_changed
 
 var profile: Profile
 var rng := RandomNumberGenerator.new()
-var _box: VBoxContainer
-var _message: String = ""
+## Vor dem ersten Öffnen abschaltbar, etwa für Bildläufe ohne Titelbild.
+var show_title: bool = true
+var lager: TalLager
+var title: TalTitle
+var backdrop: TalBackdrop
+
+var _root: Control
+var _screens: Control
+var _fade: ColorRect
+var _leaving: bool = false
+
+
+func _init() -> void:
+	layer = 5
+	visibility_changed.connect(_on_visibility_changed)
 
 
 func open(p_profile: Profile, message: String = "") -> void:
 	profile = p_profile
-	_message = message
+	TalSession.profile = profile
 	visible = true
-	_rebuild()
+	_leaving = false
+	_build()
+	close_screens()
+	backdrop.set_active(true)
+	backdrop.set_team(profile)
+	lager.refresh(profile, false)
+	lager.show_message("")
+	var result := TalSession.take_result()
+	if not result.is_empty():
+		show_result(result)
+	elif show_title:
+		_show_title()
+	else:
+		lager.show_message(message)
+		_focus_battle()
+	show_title = false
+	_fade_from_dark()
 
 
-func _rebuild() -> void:
-	if _box != null:
-		_box.queue_free()
-	_box = VBoxContainer.new()
-	_box.position = Vector2(40, 30)
-	_box.add_theme_constant_override("separation", 10)
-	add_child(_box)
-	_label("Gold %d   Essenz %d   Kristalle %d   Beste Welle %d" % [profile.gold, profile.essence, profile.crystals, profile.best_wave])
-	if not _message.is_empty():
-		_label(_message)
-	_button(_box, "In den Kampf", func() -> void: battle_requested.emit())
-	var reward := Progression.idle_reward(profile, int(Time.get_unix_time_from_system()))
-	_button(_box, "Truhe leeren (%d Gold, %d Essenz)" % [reward["gold"], reward["essence"]], func() -> void:
-		Progression.collect_idle(profile, int(Time.get_unix_time_from_system()))
-		_changed())
-	_button(_box, "Beschwören (%d Kristalle)" % Progression.SUMMON_COST, func() -> void:
-		var result := Progression.summon(profile, rng)
-		if not result.is_empty():
-			_message = ("Neu: " if result["new"] else "Splitter: ") + MonsterCatalog.stage_name(result["id"], 1)
-			_changed())
-	for id: String in profile.monsters:
-		var m: Dictionary = profile.monsters[id]
-		var row := HBoxContainer.new()
-		_box.add_child(row)
-		var name_label := Label.new()
-		name_label.text = "%s  Level %d" % [MonsterCatalog.stage_name(id, int(m["stage"])), int(m["level"])]
-		name_label.custom_minimum_size = Vector2(300, 0)
-		row.add_child(name_label)
-		_button(row, "Level hoch (%d)" % Progression.level_cost(int(m["level"])), func() -> void:
-			if Progression.level_up(profile, id):
-				_changed())
-		if Progression.can_evolve(profile, id):
-			_button(row, "Verwandeln", func() -> void:
-				if Progression.evolve(profile, id):
-					_changed())
+## Öffnet einen der fünf Hauptwege.
+func open_way(way: String) -> Control:
+	if title != null or _leaving or _screens.get_child_count() > 0:
+		return null
+	match way:
+		"kampf":
+			start_battle()
+			return null
+		"monster":
+			return open_monsters("")
+		"beschwoeren":
+			var summon := TalSummonScreen.new(profile, rng)
+			summon.changed.connect(_changed)
+			return _push(summon)
+		"truhe":
+			var chest := TalChestScreen.new(profile)
+			chest.changed.connect(_changed)
+			return _push(chest)
+		"forschung":
+			var research := TalResearchScreen.new(profile)
+			research.changed.connect(_changed)
+			return _push(research)
+	return null
+
+
+func open_monsters(id: String) -> TalMonsterScreen:
+	var screen := TalMonsterScreen.new(profile)
+	screen.changed.connect(_changed)
+	screen.evolved.connect(play_evolution)
+	_push(screen)
+	if not id.is_empty():
+		screen.select(id)
+	return screen
+
+
+func open_settings() -> TalSettingsScreen:
+	var screen := TalSettingsScreen.new()
+	_push(screen)
+	return screen
+
+
+func play_evolution(id: String, from_stage: int, to_stage: int) -> TalEvolution:
+	var scene := TalEvolution.new(id, from_stage, to_stage, int(profile.monsters[id]["level"]))
+	_screens.add_child(scene)
+	return scene
+
+
+func show_result(result: Dictionary) -> TalResultScreen:
+	var screen := TalResultScreen.new(result)
+	screen.again_pressed.connect(start_battle)
+	_push(screen)
+	return screen
+
+
+## Das oberste offene Fenster, sonst null.
+func current_screen() -> Control:
+	var count := _screens.get_child_count() if _screens != null else 0
+	return _screens.get_child(count - 1) as Control if count > 0 else null
+
+
+func close_screens() -> void:
+	if _screens != null:
+		TalUi.clear(_screens)
+
+
+## Blendet ab und meldet den Aufbruch.
+func start_battle() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if not is_inside_tree():
+		battle_requested.emit()
+		return
+	_fade.visible = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", 1.0, 0.28)
+	tween.tween_callback(func() -> void: battle_requested.emit())
+
+
+func _build() -> void:
+	if _root != null:
+		return
+	TalSettings.apply_audio()
+	TalSettings.apply_window()
+	_root = Control.new()
+	_root.theme = TalTheme.theme()
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TalUi.full(_root)
+	add_child(_root)
+	backdrop = TalBackdrop.new()
+	_root.add_child(backdrop)
+	lager = TalLager.new(backdrop)
+	lager.way_chosen.connect(open_way)
+	lager.monster_chosen.connect(func(id: String) -> void:
+		if _screens.get_child_count() == 0:
+			open_monsters(id))
+	lager.settings_pressed.connect(func() -> void: open_settings())
+	_root.add_child(lager)
+	_screens = Control.new()
+	_screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TalUi.full(_screens)
+	_screens.child_exiting_tree.connect(func(_child: Node) -> void: _on_screen_closed.call_deferred())
+	_root.add_child(_screens)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.06, 0.035, 0.02, 0.0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.visible = false
+	TalUi.full(_fade)
+	_root.add_child(_fade)
+	_listen_for_back()
+
+
+## Die Zurück-Taste (Autoload "Platform", falls vorhanden) braucht beim ersten Druck eine Antwort.
+func _listen_for_back() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var platform := tree.root.get_node_or_null(NodePath("Platform")) if tree != null else null
+	if platform != null and platform.has_signal("back_pressed"):
+		platform.connect("back_pressed", _on_back_pressed)
+
+
+func _on_back_pressed(confirmed: bool) -> void:
+	if not confirmed and visible and lager.visible:
+		lager.show_message("Noch einmal für Zurück")
+
+
+func _push(screen: Control) -> Control:
+	# Hinter einem Fenster braucht das Lager weder Knöpfe noch Schilder.
+	lager.visible = false
+	_screens.add_child(screen)
+	return screen
+
+
+func _on_screen_closed() -> void:
+	# Beim Aufbruch in den Kampf darf kein verdeckter Knopf den Tastaturfokus bekommen.
+	if not visible or _screens.get_child_count() > 0:
+		return
+	if title != null:
+		TalUi.focus(title.play_button)
+		return
+	lager.visible = true
+	backdrop.set_team(profile)
+	lager.refresh(profile, true)
+	_focus_battle()
+
+
+func _show_title() -> void:
+	title = TalTitle.new()
+	lager.visible = false
+	title.play_pressed.connect(func() -> void:
+		title = null
+		lager.visible = true
+		lager.refresh(profile, false)
+		TalUi.appear(lager)
+		_focus_battle())
+	title.settings_pressed.connect(func() -> void: _screens.add_child(TalSettingsScreen.new()))
+	_root.add_child(title)
+	# Fenster (Einstellungen) liegen über dem Titelbild.
+	_root.move_child(title, _screens.get_index())
+
+
+func _focus_battle() -> void:
+	if lager != null and lager.visible:
+		TalUi.focus(lager.buttons["kampf"])
 
 
 func _changed() -> void:
 	profile_changed.emit()
-	_rebuild()
 
 
-func _label(text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 24)
-	_box.add_child(l)
+func _fade_from_dark() -> void:
+	if not is_inside_tree():
+		return
+	_fade.visible = true
+	_fade.color.a = 1.0
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", 0.0, 0.45)
+	tween.tween_callback(_fade.hide)
 
 
-func _button(parent: Control, text: String, action: Callable) -> void:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(220, 52)
-	b.pressed.connect(action)
-	parent.add_child(b)
+func _on_visibility_changed() -> void:
+	if visible or _root == null:
+		return
+	close_screens()
+	if title != null:
+		title.queue_free()
+		title = null
+	lager.visible = true
+	# Im Kampf soll das verdeckte Tal nicht weiter rendern.
+	backdrop.set_active(false)

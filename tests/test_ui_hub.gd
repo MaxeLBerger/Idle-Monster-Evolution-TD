@@ -1,0 +1,130 @@
+extends TestCase
+## Verträge und Abläufe des Lagers, ohne Fenster.
+
+
+func _hub(p: Profile) -> Hub:
+	TalSettings.path = "user://test_ui_einstellungen.cfg"
+	TalSettings.reset_cache()
+	TalSession.sim = null
+	var hub := Hub.new()
+	hub.show_title = false
+	hub.open(p, "")
+	return hub
+
+
+func test_vertrag_und_hoechstens_fuenf_hauptwege() -> void:
+	var hub := _hub(Profile.new())
+	ok(hub.has_signal("battle_requested") and hub.has_signal("profile_changed"), "Signale")
+	ok(hub.lager.buttons.size() <= 5, "höchstens fünf Hauptknöpfe")
+	for way: String in TalLager.WAYS:
+		var button: Button = hub.lager.buttons[way]
+		ok(button.custom_minimum_size.x >= TalTheme.ZIEL and button.custom_minimum_size.y >= TalTheme.ZIEL, "Ziel groß genug: " + way)
+	hub.free()
+
+
+func test_kampf_wird_genau_einmal_angefragt() -> void:
+	var hub := _hub(Profile.new())
+	var asked: Array[int] = [0]
+	hub.battle_requested.connect(func() -> void: asked[0] += 1)
+	hub.lager.buttons["kampf"].pressed.emit()
+	hub.lager.buttons["kampf"].pressed.emit()
+	eq(asked[0], 1, "kein Doppelstart")
+	hub.free()
+
+
+func test_fenster_oeffnen_und_stand_melden() -> void:
+	var p := Profile.new()
+	p.gold = 1000
+	p.last_collect = int(Time.get_unix_time_from_system()) - 7200
+	var hub := _hub(p)
+	var saved: Array[int] = [0]
+	hub.profile_changed.connect(func() -> void: saved[0] += 1)
+
+	var chest: TalChestScreen = hub.open_way("truhe")
+	ok(chest != null, "Truhe offen")
+	ok(hub.open_way("monster") == null, "kein zweites Fenster darüber")
+	chest.collect_button.pressed.emit()
+	ok(p.gold > 1000, "Gold aus der Truhe")
+	eq(chest.collect(), {}, "leer bleibt leer")
+	hub.close_screens()
+
+	var monsters: TalMonsterScreen = hub.open_way("monster")
+	monsters.select("glutfunk")
+	monsters.level_button.pressed.emit()
+	eq(int(p.monsters["glutfunk"]["level"]), 2, "Level gestiegen")
+	monsters.team_button.pressed.emit()
+	ok(not p.team.has("glutfunk"), "aus dem Team")
+	eq(saved[0], 3, "jede Änderung gemeldet")
+	hub.close_screens()
+	hub.free()
+
+
+func test_verwandlung_mit_szene() -> void:
+	var p := Profile.new()
+	p.monsters["moosling"]["level"] = 10
+	p.monsters["moosling"]["shards"] = 999
+	p.essence = 50
+	var hub := _hub(p)
+	var monsters: TalMonsterScreen = hub.open_monsters("moosling")
+	ok(not monsters.evolve_button.disabled, "Knopf frei")
+	monsters.evolve_button.pressed.emit()
+	eq(int(p.monsters["moosling"]["stage"]), 2, "verwandelt")
+	var scene := hub.current_screen() as TalEvolution
+	ok(scene != null, "Szene läuft")
+	scene.reveal()
+	ok(scene.revealed and not scene.next_button.disabled, "neue Gestalt gezeigt")
+	scene.close()
+	ok(hub.current_screen() == monsters, "zurück zum Monster")
+	hub.free()
+
+
+func test_beschwoeren_kostet_und_enthuellt() -> void:
+	var p := Profile.new()
+	p.crystals = 60
+	p.set("account_xp", 100000)
+	var hub := _hub(p)
+	hub.rng.seed = 3
+	var screen: TalSummonScreen = hub.open_way("beschwoeren")
+	screen.summon_button.pressed.emit()
+	eq(p.crystals, 10, "Kosten abgezogen")
+	ok(not screen.last_result.is_empty(), "Ergebnis da")
+	eq(screen.summon(), {}, "während der Enthüllung kein zweiter Ruf")
+	screen.close_reveal()
+	ok(screen.summon_button.disabled, "zu wenig Kristalle")
+	hub.free()
+
+
+func test_forschung_und_einstellungen_oeffnen() -> void:
+	var hub := _hub(Profile.new())
+	ok(hub.open_way("forschung") is TalResearchScreen, "Forschung")
+	hub.close_screens()
+	var settings := hub.open_settings()
+	settings.toggles["ruhig"].button_pressed = true
+	settings.toggles["ruhig"].toggled.emit(true)
+	ok(TalSettings.calm(), "ruhige Bewegung gemerkt")
+	var rules := TalMeta.script_of("game_settings")
+	if rules != null:
+		var shared: RefCounted = rules.call("load_from", TalSettings.shared_path())
+		ok(bool(shared.get("calm_motion")), "auch in den gemeinsamen Einstellungen")
+	TalSettings.set_value("ruhig", false)
+	hub.free()
+	DirAccess.remove_absolute(TalSettings.path)
+
+
+func test_heimkehr_zeigt_ergebnis() -> void:
+	var p := Profile.new()
+	var hub := _hub(p)
+	hub.visible = false
+	var sim := BattleSim.new(MapData.new(), p.battle_team())
+	TalSession.begin(sim)
+	sim.waves_cleared = 2
+	Progression.apply_battle(p, 2, 64)
+	hub.open(p, "Heimgebracht")
+	var result := hub.current_screen() as TalResultScreen
+	ok(result != null, "Ergebnisbild")
+	eq(int(result.result["gold"]), 64, "Gold")
+	eq(int(result.result["waves"]), 2, "Wellen")
+	result.continue_button.pressed.emit()
+	ok(hub.current_screen() == null, "geschlossen")
+	eq(TalSession.take_result(), {}, "nur einmal")
+	hub.free()
