@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled, shadows_disabled;
 // Schmetterlinge als MultiMesh: flattern und ziehen Schleifen. INSTANCE_CUSTOM: Phase, Tempo, Weite.
 
 uniform float wander = 1.0;
+uniform float glow = 0.25;
 
 void vertex() {
 	float phase = INSTANCE_CUSTOM.x * 6.283;
@@ -20,7 +21,7 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = COLOR.rgb;
-	EMISSION = COLOR.rgb * 0.25;
+	EMISSION = COLOR.rgb * glow;
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }

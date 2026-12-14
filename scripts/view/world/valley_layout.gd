@@ -12,6 +12,11 @@ const WATER_Y := -0.17
 const STREAM_HALF := 0.75
 
 var map: MapData
+var theme: ValleyTheme
+## Radius des Quellbeckens: kleiner, wenn die Quelle zwischen Bauplätzen mitten im Feld liegt.
+var spring_radius: float = SPRING_RADIUS
+## Weitere Wasserfälle an der Rückwand (nur in der Klamm), jeweils ihr Fuß.
+var side_falls := PackedVector2Array()
 ## Spielfeld samt Saum. Innerhalb ist der Boden eben, außer an Wasser.
 var field: Rect2
 ## Sichtbare Weglinie mit gerundeten Ecken.
@@ -30,6 +35,7 @@ var _noise := FastNoiseLite.new()
 
 func _init(p_map: MapData) -> void:
 	map = p_map
+	theme = ValleyTheme.of(map.id)
 	field = map.bounds.grow(FIELD_GROW)
 	_noise.seed = hash(map.id) & 0x7fffffff
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -37,11 +43,13 @@ func _init(p_map: MapData) -> void:
 	var count := map.waypoints.size()
 	var last_dir := (map.waypoints[count - 1] - map.waypoints[count - 2]).normalized()
 	spring_dir = last_dir
-	spring = map.waypoints[count - 1] + last_dir * SPRING_OFFSET
+	_place_spring(map.waypoints[count - 1], last_dir)
 	gate_dir = (map.waypoints[1] - map.waypoints[0]).normalized()
 	gate = map.waypoints[0] - gate_dir * GATE_OFFSET
 	path = _round_path(map.waypoints)
 	_plan_water()
+	if theme.kind == ValleyTheme.Kind.GORGE:
+		_plan_side_falls()
 
 
 func path_distance(p: Vector2) -> float:
@@ -55,7 +63,9 @@ func stream_distance(p: Vector2) -> float:
 ## Abstand zum nächsten Gewässer samt Quellbecken und Wasserfallteich, als Uferabstand zur Bachmitte.
 func water_distance(p: Vector2) -> float:
 	var pool := p.distance_to(fall_foot + Vector2(0, 0.7)) - 1.2
-	return minf(stream_distance(p), minf(pool, p.distance_to(spring) - SPRING_RADIUS + STREAM_HALF))
+	for foot in side_falls:
+		pool = minf(pool, p.distance_to(foot + Vector2(0, 0.6)) - 0.7)
+	return minf(stream_distance(p), minf(pool, p.distance_to(spring) - spring_radius + STREAM_HALF))
 
 
 func slot_distance(p: Vector2) -> float:
@@ -95,7 +105,7 @@ func height(x: float, z: float) -> float:
 		h = _north_height(x, dn + wobble * 0.9, wobble)
 	if side > 0.0:
 		var s := side + wobble * 0.8
-		var hill := (2.3 + 1.8 * noise(x, z, 0.09)) * smoothstep(0.9, 5.5, s) + 0.45 * clampf(s - 4.5, 0.0, 12.0)
+		var hill := _side_height(x, z, s)
 		# Die vorderen Ecken bleiben flach, damit nichts die Sicht verstellt.
 		hill *= 1.0 - 0.72 * smoothstep(field.end.y - 7.0, field.end.y + 1.0, z)
 		hill *= smoothstep(0.0, 2.4, stream_distance(p) - STREAM_HALF)
@@ -121,7 +131,26 @@ func cliff_height() -> float:
 	return height(fall_foot.x, field.position.y - 3.6)
 
 
+## Seitenhänge: sanfte Hügel, in der Klamm gestufte Felswände.
+func _side_height(x: float, z: float, s: float) -> float:
+	if theme.kind == ValleyTheme.Kind.GORGE:
+		var wall := 2.6 * smoothstep(0.7, 1.4, s) + 2.3 * smoothstep(2.4, 3.1, s) + 1.8 * smoothstep(4.3, 5.1, s)
+		return wall * (0.88 + 0.35 * noise(x, z, 0.13)) + 0.25 * clampf(s - 5.5, 0.0, 14.0) + _jagged(x, z, s)
+	return (2.3 + 1.8 * noise(x, z, 0.09)) * smoothstep(0.9, 5.5, s) + 0.45 * clampf(s - 4.5, 0.0, 12.0)
+
+
+## Zerklüftung der Felswände: Pfeiler und Rinnen, ab dem Wandfuß.
+func _jagged(x: float, z: float, depth: float) -> float:
+	var ribs := absf(noise(x * 1.0 + 31.0, z * 0.45, 0.62))
+	return (ribs * 1.9 - 0.45) * smoothstep(0.8, 1.8, depth)
+
+
 func _north_height(x: float, dn: float, wobble: float) -> float:
+	if theme.kind == ValleyTheme.Kind.GORGE:
+		# Eine durchgehende, gestufte Wand: dahinter fällt das Gebirge ab.
+		var wall := 2.7 * smoothstep(0.6, 1.3, dn) + 2.3 * smoothstep(2.4, 3.1, dn) + 1.9 * smoothstep(4.5, 5.3, dn)
+		wall *= 0.86 + 0.32 * noise(x, -dn * 0.3, 0.17)
+		return wall + 0.3 * clampf(dn - 5.5, 0.0, 6.0) - 24.0 * smoothstep(10.0, 14.0, dn) + _jagged(x, -dn, dn)
 	# Drei Landschaften nebeneinander: Felswand beim Wasserfall, Höhen beim Tor, offene Talkante dazwischen.
 	var cliff_w := 1.0 - smoothstep(3.6, 8.0, absf(x - fall_foot.x) + wobble * 2.0)
 	var hill_w := (1.0 - smoothstep(5.0, 11.0, absf(x - gate.x) + wobble * 3.0)) * (1.0 - cliff_w)
@@ -133,6 +162,29 @@ func _north_height(x: float, dn: float, wobble: float) -> float:
 	hills -= 20.0 * smoothstep(8.5, 13.0, dn)
 	var h := lerpf(saddle, hills, hill_w)
 	return lerpf(h, cliff, cliff_w)
+
+
+## Die Quelle liegt hinter dem Wegende. Drängen sich dort Bauplätze, rückt sie näher und wird kleiner.
+func _place_spring(end: Vector2, dir: Vector2) -> void:
+	spring = end + dir * SPRING_OFFSET
+	if slot_distance(spring) - MapData.SLOT_RADIUS >= SPRING_RADIUS + 0.65:
+		return
+	spring = end + dir * 1.05
+	spring_radius = clampf(slot_distance(spring) - MapData.SLOT_RADIUS - 0.55, 1.35, SPRING_RADIUS)
+
+
+func _plan_side_falls() -> void:
+	for x: float in [-9.0, 3.5, -3.0, 9.0, -13.0]:
+		if side_falls.size() >= 2:
+			return
+		var foot := Vector2(field.get_center().x + x, field.position.y - 0.75)
+		var pool := foot + Vector2(0, 0.6)
+		if absf(foot.x - fall_foot.x) < 5.5 or pool.distance_to(gate) < 5.0 or slot_distance(pool) < 3.0 \
+				or path_distance(pool) < 2.3 or pool.distance_to(spring) < 5.0:
+			continue
+		if not side_falls.is_empty() and absf(foot.x - side_falls[0].x) < 6.0:
+			continue
+		side_falls.append(foot)
 
 
 func _round_path(points: PackedVector2Array) -> PackedVector2Array:
@@ -200,7 +252,7 @@ func _bend(from: Vector2, to: Vector2, side: float) -> PackedVector2Array:
 ## Ein Bachlauf darf Weg und Bauplätzen nicht zu nahe kommen; an der Quelle endet er ja gerade.
 func _is_clear(line: PackedVector2Array) -> bool:
 	for p in line:
-		if p.distance_to(spring) < SPRING_RADIUS + 1.2:
+		if p.distance_to(spring) < spring_radius + 1.2:
 			continue
 		if polyline_distance(map.waypoints, p) < MapData.PATH_WIDTH * 0.5 + STREAM_HALF + 0.3:
 			return false

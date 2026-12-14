@@ -27,13 +27,15 @@ func build(stage: ValleyStage) -> void:
 	var outflow := entry + PI
 	if layout.stream_out.size() > 1:
 		outflow = (layout.stream_out[2] - layout.spring).angle()
-	var radius := ValleyLayout.SPRING_RADIUS
+	var radius := layout.spring_radius
+	# Ein kleines Becken (Quelle mitten im Feld) bleibt ohne äußere Stufe, damit die Bauplätze Luft haben.
+	var roomy := radius > 1.8
 	# Gemauertes Becken: Stufe und Kranz aus behauenen Blöcken; zum Weg hin eine Schwelle, an den Bächen Lücken.
 	kit.disc(Vector3(0, -0.05, 0), radius, 24, Color("3f8f98"))
 	var steps := 24
 	for i in steps:
 		var a := TAU * (i + 0.5) / steps
-		if absf(angle_difference(a, inflow)) < 0.36 or absf(angle_difference(a, outflow)) < 0.36:
+		if not roomy or absf(angle_difference(a, inflow)) < 0.36 or absf(angle_difference(a, outflow)) < 0.36:
 			continue
 		var color := Color("cfc3ae").lerp(Color("aea3ac"), rng.randf())
 		kit.box(Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a), 0, sin(a)) * (radius + 0.42) + Vector3(0, 0.02, 0)),
@@ -64,7 +66,7 @@ func build(stage: ValleyStage) -> void:
 	var short := ValleyProps.obelisk(71, 1.5)
 	for a: float in [-2.6, -2.05, -1.05, -0.5]:
 		var at := layout.spring + Vector2(cos(a), sin(a)) * (radius + 1.05)
-		if layout.water_distance(at) > 0.95 and layout.path_distance(at) > 1.4:
+		if layout.water_distance(at) > 0.95 and layout.path_distance(at) > 1.4 and layout.slot_distance(at) > 1.6:
 			stage.plant(tall if absf(a + 1.55) < 0.6 else short, at, 1.0, (-PI / 2.0 - a) * 0.3)
 	# Fels in der Mitte mit Kristallen.
 	kit.blob(Vector3(0, 0.14, -0.1), Vector3(0.8, 0.44, 0.72), Color("b9b0a8"), Color("7d7688"), rng, 0.25, 1, 0.1)

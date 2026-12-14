@@ -40,6 +40,9 @@ static func terrain(layout: ValleyLayout) -> ArrayMesh:
 					n = -n
 				# Im flachen Spielfeld ist der Tonunterschied leise, an Hängen deutlich.
 				var spread := 0.018 if n.y > 0.985 else (0.065 if n.y > 0.8 else 0.13)
+				# Die hohen Wände der Klamm brechen in deutlich getrennte Flächen.
+				if layout.theme.kind == ValleyTheme.Kind.GORGE and n.y <= 0.8:
+					spread = 0.3
 				var tone := 0.5 + rng.randf_range(-spread, spread) * 0.5
 				for p: Vector3 in [p0, p1, p2]:
 					verts.append(p)
@@ -67,7 +70,10 @@ static func field_map(layout: ValleyLayout) -> ImageTexture:
 	_stamp_line(data, w, h, 1, layout.stream_out, 0.0)
 	var pool := layout.fall_foot + Vector2(0, 0.7)
 	_stamp_line(data, w, h, 1, PackedVector2Array([pool, pool]), 1.2)
-	_stamp_line(data, w, h, 1, PackedVector2Array([layout.spring, layout.spring]), ValleyLayout.SPRING_RADIUS - ValleyLayout.STREAM_HALF)
+	for foot in layout.side_falls:
+		var small := foot + Vector2(0, 0.6)
+		_stamp_line(data, w, h, 1, PackedVector2Array([small, small]), 0.85)
+	_stamp_line(data, w, h, 1, PackedVector2Array([layout.spring, layout.spring]), layout.spring_radius - ValleyLayout.STREAM_HALF)
 	for slot in layout.map.slots:
 		_stamp_line(data, w, h, 2, PackedVector2Array([slot, slot]), 0.0)
 	var image := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)

@@ -19,7 +19,7 @@ func build(p_map: MapData) -> void:
 	layout = ValleyLayout.new(map)
 	var stage := ValleyStage.new(self, layout, low_detail, calm_motion)
 	ValleyBackdrop.build(stage)
-	_ground(stage)
+	var ground := _ground(stage)
 	for i in map.slots.size():
 		var circle := SlotCircle.new()
 		add_child(circle)
@@ -31,7 +31,15 @@ func build(p_map: MapData) -> void:
 	ValleyWater.build(stage)
 	ValleyLandmarks.build(stage)
 	ValleyFlora.build(stage)
+	match layout.theme.kind:
+		ValleyTheme.Kind.GORGE:
+			ValleyGorge.build(stage)
+		ValleyTheme.Kind.MOONGROVE:
+			ValleyMoongrove.build(stage)
 	stage.flush()
+	var pools := stage.pool_map()
+	if pools != null:
+		ground.set_shader_parameter("pool_map", pools)
 
 
 ## -1 hebt die Markierung auf. picking zeigt an, dass gerade ein Monster gewählt ist.
@@ -48,7 +56,7 @@ func landmarks() -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if layout == null:
 		return out
-	var reach := ValleyLayout.SPRING_RADIUS * 0.6
+	var reach := layout.spring_radius * 0.6
 	for offset: Vector2 in [Vector2(reach, 0), Vector2(-reach, 0), Vector2(0, reach), Vector2(0, -reach)]:
 		var p := layout.spring + offset
 		out.append(Vector3(p.x, 0.0, p.y))
@@ -66,11 +74,16 @@ func flash_spring() -> void:
 	spring.flash()
 
 
-func _ground(stage: ValleyStage) -> void:
+func _ground(stage: ValleyStage) -> ShaderMaterial:
 	var area := ValleyGround.AREA
-	var mat := stage.material("ground", {
+	var params := {
 		"field_map": ValleyGround.field_map(layout),
 		"spring_pos": layout.spring,
+		"spring_scale": layout.spring_radius / ValleyLayout.SPRING_RADIUS,
+		"calm_rect": Vector4(layout.field.position.x, layout.field.position.y, layout.field.size.x, layout.field.size.y),
 		"map_rect": Vector4(area.position.x, area.position.y, area.size.x, area.size.y),
-	})
+	}
+	params.merge(layout.theme.ground)
+	var mat := stage.material("ground", params)
 	stage.add(ValleyGround.terrain(layout), mat)
+	return mat
