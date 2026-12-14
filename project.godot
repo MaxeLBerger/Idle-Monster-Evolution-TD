@@ -9,7 +9,7 @@ config/quit_on_go_back=false
 run/main_scene="res://main.tscn"
 run/max_fps.mobile=60
 config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://assets/icon/symbol.png"
 
 [autoload]
 
