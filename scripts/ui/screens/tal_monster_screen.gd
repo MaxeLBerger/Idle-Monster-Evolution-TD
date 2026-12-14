@@ -66,6 +66,7 @@ func _init(p_profile: Profile) -> void:
 
 	var detail := TalUi.panel("Pergament")
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail.clip_contents = true
 	row.add_child(detail)
 	_build_detail(detail)
 
@@ -216,6 +217,7 @@ func _build_detail(detail: PanelContainer) -> void:
 	top.add_child(right)
 	_name = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TITEL)
 	_name.add_theme_font_override("font", TalTheme.font(0.9))
+	_name.clip_text = true
 	right.add_child(_name)
 	var tags := TalUi.hbox(8)
 	right.add_child(tags)
@@ -254,12 +256,15 @@ func _build_detail(detail: PanelContainer) -> void:
 		_stat_rows[key[0]] = {"bar": bar, "value": value, "delta": delta}
 
 	_special = TalUi.hbox(10)
+	_special.custom_minimum_size.y = 36
+	_special.mouse_filter = Control.MOUSE_FILTER_PASS
 	right.add_child(_special)
 	_ability = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TEXT)
 	_ability.clip_text = true
 	_ability.mouse_filter = Control.MOUSE_FILTER_PASS
 	right.add_child(_ability)
 	_shards = TalUi.label("", "TinteLeise", TalTheme.SCHRIFT_KLEIN)
+	_shards.clip_text = true
 	right.add_child(_shards)
 
 	var bottom := TalUi.hbox(14)
@@ -402,10 +407,16 @@ func _refresh_detail(animate: bool) -> void:
 
 	TalUi.clear(_special)
 	var special := TalInfo.special(selected, stage)
+	_special.tooltip_text = ""
 	if not special.is_empty():
 		_special.add_child(TalUi.icon(special["icon"], 36))
 		_special.add_child(TalUi.label(String(special["name"]) + ":", "Tinte"))
-		_special.add_child(TalUi.label(special["text"], "TinteLeise"))
+		var special_text := TalUi.label(special["text"], "TinteLeise")
+		special_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		special_text.clip_text = true
+		special_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_special.add_child(special_text)
+		_special.tooltip_text = "%s: %s" % [special["name"], special["text"]]
 	var shards := int(m["shards"])
 	_shards.text = "Splitter aus Beschwörungen: %d" % shards if shards > 0 else ""
 	_show_ability(selected, int(profile.monsters[selected]["stage"]))

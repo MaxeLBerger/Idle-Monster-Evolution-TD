@@ -86,6 +86,9 @@ func _replace(next: UnitFigure, silhouette: bool) -> void:
 	if figure == null:
 		return
 	figure.rotation.y = turn
+	# Einheitliche Ruhephase für die Kameramessung, damit nichts durch Zufallstakt springt.
+	figure._clock = 0.0
+	figure.advance(0.0)
 	_holder.add_child(figure)
 	if silhouette:
 		var dark := StandardMaterial3D.new()
@@ -97,24 +100,55 @@ func _replace(next: UnitFigure, silhouette: bool) -> void:
 	_refresh()
 
 
-## Stellt die Kamera so, dass die Figur das Bild füllt.
+## Stellt die Kamera so, dass jede Figur mittig auf derselben Sockellinie steht.
 func _frame() -> void:
-	var box := bounds_of(figure)
-	var height := reference_height if reference_height > 0.0 else maxf(box.size.y, 0.4) * 1.18
-	var width := maxf(box.size.x, box.size.z)
-	var aspect := custom_minimum_size.x / maxf(custom_minimum_size.y, 1.0)
-	if reference_height <= 0.0:
-		height = maxf(height, width * 1.15 / maxf(aspect, 0.2))
-	var center := Vector3(0, height * 0.43 if reference_height > 0.0 and align_feet else box.get_center().y, 0)
-	var distance := height * 0.5 / tan(deg_to_rad(_camera.fov * 0.5)) + width * 0.5
 	var direction := Vector3(0, 0.22, 1).normalized()
+	var cam_basis := Basis.looking_at(-direction, Vector3.UP)
+	var inv := cam_basis.inverse()
+	var core := _bounds_in(figure, figure.transform, true)
+	var full := _bounds_in(figure, figure.transform, false)
+	var bottom_y := minf(core.position.y, 0.0)
+	var foot_world := Vector3(core.get_center().x, bottom_y, core.get_center().z)
+	var foot_c := inv * foot_world
+	var min_c := Vector3(INF, INF, INF)
+	var max_c := Vector3(-INF, -INF, -INF)
+	for i in 8:
+		var p := inv * core.get_endpoint(i)
+		min_c = min_c.min(p)
+		max_c = max_c.max(p)
+	var full_min := min_c
+	var full_max := max_c
+	for i in 8:
+		var p := inv * full.get_endpoint(i)
+		full_min = full_min.min(p)
+		full_max = full_max.max(p)
+	var mid_x := (min_c.x + max_c.x) * 0.5
+	var span_x := maxf(max_c.x - min_c.x, (full_max.x - full_min.x) * 0.88)
+	var span_y := maxf(maxf(max_c.y, full_max.y * 0.94) - foot_c.y, 0.35)
+	var front_z := maxf(max_c.z - foot_c.z, 0.15)
+	var slope := tan(deg_to_rad(_camera.fov * 0.5))
+	var aspect := custom_minimum_size.x / maxf(custom_minimum_size.y, 1.0)
+	var dist_w := span_x * 0.5 / (0.85 * slope * maxf(aspect, 0.2)) + front_z
+	var dist_h: float
+	if reference_height > 0.0:
+		dist_h = (reference_height * 1.04) / (1.52 * slope) + 0.25
+	else:
+		dist_h = span_y / (1.52 * slope) + front_z
+	var distance := maxf(dist_h, dist_w)
+	var view_h_at_foot := 2.0 * distance * slope
+	var target_cy := foot_c.y + (0.37 if align_feet or reference_height <= 0.0 else 0.42) * view_h_at_foot
+	var center := cam_basis * Vector3(mid_x, target_cy, foot_c.z)
 	_camera.look_at_from_position(center + direction * distance, center, Vector3.UP)
 
 
 ## Umriss aller sichtbaren Teile im Raum der Figur; braucht keinen Szenenbaum.
 static func bounds_of(root: Node3D) -> AABB:
+	return _bounds_in(root, Transform3D.IDENTITY, false)
+
+
+static func _bounds_in(root: Node3D, base: Transform3D, skip_orbit: bool) -> AABB:
 	var found: Array[AABB] = []
-	_collect(root, Transform3D.IDENTITY, found)
+	_collect(root, base, found, skip_orbit)
 	if found.is_empty():
 		return AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))
 	var total := found[0]
@@ -123,8 +157,10 @@ static func bounds_of(root: Node3D) -> AABB:
 	return total
 
 
-static func _collect(node: Node, to_root: Transform3D, found: Array[AABB]) -> void:
+static func _collect(node: Node, to_root: Transform3D, found: Array[AABB], skip_orbit: bool = false) -> void:
 	for child in node.get_children():
+		if skip_orbit and child.name == "orbit":
+			continue
 		var transform := to_root
 		if child is Node3D:
 			transform = to_root * (child as Node3D).transform
@@ -132,7 +168,7 @@ static func _collect(node: Node, to_root: Transform3D, found: Array[AABB]) -> vo
 				continue
 		if child is MeshInstance3D and (child as MeshInstance3D).mesh != null:
 			found.append(transform * (child as MeshInstance3D).mesh.get_aabb())
-		_collect(child, transform, found)
+		_collect(child, transform, found, skip_orbit)
 
 
 func _refresh() -> void:
