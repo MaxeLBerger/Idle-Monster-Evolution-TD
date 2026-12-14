@@ -39,7 +39,12 @@ func test_spielstand_bestimmt_den_klang() -> void:
 	eq(Regeln.profil_klang(alt, p.to_dict()), "beschwoerung", "neues Monster")
 	alt = p.to_dict()
 	p.monsters["kiesling"]["shards"] = 10
-	eq(Regeln.profil_klang(alt, p.to_dict()), "beschwoerung", "Splitter")
+	p.crystals -= 50
+	eq(Regeln.profil_klang(alt, p.to_dict()), "beschwoerung", "Splitter aus Beschwörung")
+	alt = p.to_dict()
+	p.monsters["kiesling"]["shards"] = 14
+	p.gold += 90
+	eq(Regeln.profil_klang(alt, p.to_dict()), "muenzen", "Splitter aus der Truhe")
 
 
 func test_groessere_stufen_klingen_tiefer() -> void:

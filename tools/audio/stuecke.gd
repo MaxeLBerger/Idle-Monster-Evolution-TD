@@ -167,4 +167,23 @@ const BOSS_RUF := {
 	],
 }
 
-const ALLE: Array = [LAGER, KAMPF, BOSS, WELLE, SIEG, NIEDERLAGE, BOSS_RUF]
+## Kampagnensieg nach Welle 10: das Lagerthema, jetzt strahlend.
+const KAMPAGNE := {
+	"id": "kampagne", "einheit": 0.2, "takt": 6, "schleife": false, "nachklang": 2.0, "pegel_db": -17.5,
+	"akkorde": ["D", "Bm", "G", "A", "D", "D"],
+	"spuren": [
+		{"instr": "floete", "laut": 0.46, "pan": 0.15, "hall": 0.4,
+			"noten": "f#5:3 a5:2 f#5:1 | d5:3 f#5:3 | g5:2 b5:1 d6:3 | c#6:3 e6:3 | d6:6 | r:6 |"},
+		{"instr": "horn", "laut": 0.28, "pan": -0.15, "hall": 0.45,
+			"noten": "a3:3 d4:3 | b3:3 d4:3 | d4:3 g4:3 | e4:3 a4:3 | f#4:6 | r:6 |"},
+		{"instr": "harfe", "laut": 0.5, "pan": -0.3, "hall": 0.35,
+			"noten": "d4:1 f#4:1 a4:1 d5:3 | b3:1 d4:1 f#4:1 b4:3 | g3:1 b3:1 d4:1 g4:3 | a3:1 c#4:1 e4:1 a4:3 | d4:1 f#4:1 a4:1 d5:1 f#5:1 a5:1 | d6:6 |"},
+		{"instr": "teppich", "laut": 0.18, "pan": 0.0, "hall": 0.5, "muster": [[0, "*", 6, 0.85]]},
+		{"instr": "bass", "laut": 0.4, "pan": 0.0, "hall": 0.1, "muster": [[0, "b", 3, 1.0], [3, "b8", 3, 0.6]]},
+		{"instr": "trommel", "laut": 0.34, "pan": 0.0, "hall": 0.25,
+			"rhythmus": [[0, "pauke", 0.9], [3, "dum", 0.6], [5, "tak", 0.5]], "bis": 4},
+		{"instr": "glocke", "laut": 0.22, "pan": 0.4, "hall": 0.55, "noten": "d6:6 | r:6 | r:6 | a5:3 c#6:3 | d6+f#6+a6:6 | r:6 |"},
+	],
+}
+
+const ALLE: Array = [LAGER, KAMPF, BOSS, WELLE, SIEG, NIEDERLAGE, BOSS_RUF, KAMPAGNE]

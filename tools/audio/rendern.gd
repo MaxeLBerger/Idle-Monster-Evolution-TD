@@ -112,6 +112,20 @@ func _effekte() -> void:
 			linien.resize(linien.size() + int(0.25 * Synth.RATE))
 		linien.resize(linien.size() + int(0.6 * Synth.RATE))
 	_probe("monsterlinien", linien, PackedFloat32Array())
+	# Fähigkeiten je Linie: erst Stufe 2, dann Stufe 3.
+	var faehig := PackedFloat32Array()
+	for linie in Effekte.LINIEN:
+		for name: String in ["faehigkeit_" + linie, "faehigkeit_" + linie + "_gross"]:
+			faehig.append_array(Effekte.rechne(name))
+			faehig.resize(faehig.size() + int(0.3 * Synth.RATE))
+		faehig.resize(faehig.size() + int(0.5 * Synth.RATE))
+	_probe("faehigkeiten", faehig, PackedFloat32Array())
+	var neu := PackedFloat32Array()
+	for name: String in ["bereit", "kampfhorn", "schild_bricht", "schild_neu", "heilung", "teilung", "sprint",
+			"boss_ruft", "boss_phase", "nebelhauch", "quelle_heil", "ui_tau"]:
+		neu.append_array(Effekte.rechne(name))
+		neu.resize(neu.size() + int(0.45 * Synth.RATE))
+	_probe("kampfsignale", neu, PackedFloat32Array())
 	print("  Effekte: %d Namen" % namen.size())
 
 

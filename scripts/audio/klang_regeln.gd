@@ -28,6 +28,8 @@ static func profil_klang(alt: Dictionary, neu: Dictionary) -> String:
 		return ""
 	var alte: Dictionary = alt.get("monsters", {})
 	var neue: Dictionary = neu.get("monsters", {})
+	# Splitter gibt es auch aus der Truhe; beschworen wurde nur, wenn Kristalle dafür weggingen.
+	var bezahlt := int(neu.get("crystals", 0)) < int(alt.get("crystals", 0))
 	var verwandelt := false
 	var gestiegen := false
 	for id: String in neue:
@@ -37,13 +39,13 @@ static func profil_klang(alt: Dictionary, neu: Dictionary) -> String:
 			verwandelt = true
 		if int(neue[id]["level"]) > int(alte[id]["level"]):
 			gestiegen = true
-		if int(neue[id]["shards"]) > int(alte[id]["shards"]):
+		if bezahlt and int(neue[id]["shards"]) > int(alte[id]["shards"]):
 			return "beschwoerung"
 	if verwandelt:
 		return "verwandlung"
 	if gestiegen:
 		return "level"
-	if int(neu.get("gold", 0)) > int(alt.get("gold", 0)):
+	if int(neu.get("gold", 0)) > int(alt.get("gold", 0)) or int(neu.get("crystals", 0)) > int(alt.get("crystals", 0)):
 		return "muenzen"
 	if neu.get("buildings", {}) != alt.get("buildings", {}):
 		return "kauf"

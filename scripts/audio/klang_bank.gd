@@ -23,11 +23,11 @@ func effekt(name: String) -> Array:
 	return _effekte[name]
 
 
-## Ein Musikstück oder Jingle ("lager", "kampf", "boss", "welle", "sieg", "niederlage", "boss_ruf", "wasser", "wind").
+## Ein Musikstück oder Jingle ("lager", "kampf", "boss", "welle", "sieg", "niederlage", "boss_ruf", "kampagne", "wasser", "wind").
 ## "kampf" ist eine AudioStreamSynchronized aus den vier Schichten, sofern keine eigene Datei sie ersetzt.
 func musik(name: String) -> AudioStream:
 	if not _musik.has(name):
-		var schleift := name not in ["welle", "sieg", "niederlage", "boss_ruf"]
+		var schleift := name not in ["welle", "sieg", "niederlage", "boss_ruf", "kampagne"]
 		if name == "kampf":
 			_musik[name] = _kampf()
 		else:
