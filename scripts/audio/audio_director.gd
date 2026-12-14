@@ -280,12 +280,14 @@ func _blende_deck(deck: Dictionary, delta: float) -> void:
 func _mische_schichten(delta: float) -> void:
 	var strom := (_decks["kampf"]["spieler"] as AudioStreamPlayer).stream as AudioStreamSynchronized
 	# Ohne Kampf bleiben die Schichten stehen, während das Stück ausblendet.
-	if strom == null or sim == null:
+	if sim == null:
 		return
 	var ziel := Regeln.schichten(sim.wave, sim.wave_active, sim.enemies.size())
-	for i in mini(strom.stream_count, ziel.size()):
+	for i in ziel.size():
 		_schicht_ist[i] = move_toward(_schicht_ist[i], ziel[i], delta / SCHICHT_SEK)
-		strom.set_sync_stream_volume(i, Regeln.blende_db(_schicht_ist[i]))
+		# Ein eigenes Kampfstück hat keine Schichten; dann gibt es nichts zu mischen.
+		if strom != null and i < strom.stream_count:
+			strom.set_sync_stream_volume(i, Regeln.blende_db(_schicht_ist[i]))
 
 
 func schicht_pegel() -> Array[float]:

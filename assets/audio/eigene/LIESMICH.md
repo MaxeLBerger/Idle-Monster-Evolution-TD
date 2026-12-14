@@ -16,6 +16,22 @@ der eingebauten Stücke. Erlaubt sind `.ogg`, `.mp3` und `.wav`.
 Vor der Nutzung die Lizenz prüfen: Bei manchen Diensten dürfen Stücke aus dem Gratis-Tarif nicht
 kommerziell verwendet werden.
 
+## Eingebaut (Stand 2026-12-14)
+Geschnitten aus den gelieferten MP3-Stücken (die Originale liegen nicht im Repo), als `.ogg`, im Pegel an die eingebauten
+Stücke angeglichen. Die Schleifen sind an der Nahtstelle überblendet. `welle` und `boss_ruf` bleiben
+die eingebauten Klänge.
+
+| Datei | Quelle | Ausschnitt (Sekunden der Quelle) |
+|---|---|---|
+| `lager.ogg` | Lanterns_in_the_Valley | Schleife 17,1 bis 153,1 |
+| `kampf.ogg` | Gatekeeper_s_Stride | Schleife 5,1 bis 109,3 |
+| `boss.ogg` | The_Sovereign_in_the_Mist | Schleife 9,8 bis 149,4 |
+| `sieg.ogg` | Banner_Unfurled, erstes Stück | 0,8 bis 7,4 |
+| `kampagne.ogg` | Banner_Unfurled, zweites Stück | 13,3 bis 31,0 |
+| `niederlage.ogg` | The_Last_Bell_Rings_Alone, letzte Phrase mit Schlussglocke | 44,7 bis 56,5 |
+
+Zurück zum eingebauten Stück: die Datei samt `.import` löschen.
+
 ## Vorlagen für KI-Musikwerkzeuge (Stil "instrumental")
 
 **lager**
@@ -40,7 +56,11 @@ Very short instrumental victory jingle, 5 seconds, bright harp run, wooden flute
 
 **niederlage**
 ```text
-Very short instrumental defeat jingle, 5 seconds, soft descending flute, low harp chord, D minor, gentle and encouraging rather than sad, clear ending, no vocals.
+Very short instrumental game over sting, somber and heavy, the valley has fallen to the mist. A slow descending solo wooden flute line over a deep cello drone, low horns, one muffled frame drum hit, one distant tolling bell. D minor, very slow, around 50 BPM. Sorrowful and defeated, ending on a low unresolved minor chord that fades into silence.
+```
+Falls das Werkzeug ein Feld zum Ausschließen hat:
+```text
+happy, uplifting, hopeful, major key, fanfare, bright bells, harp arpeggios, upbeat drums, vocals
 ```
 
 **kampagne**
