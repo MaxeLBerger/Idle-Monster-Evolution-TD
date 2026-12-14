@@ -47,7 +47,7 @@ func _init(p_result: Dictionary) -> void:
 	var headline := TalUi.hbox(12)
 	headline.alignment = BoxContainer.ALIGNMENT_CENTER
 	headline.add_child(TalUi.icon("wave", 56))
-	var count := TalUi.label("1 Welle geschafft" if waves == 1 else "%d Wellen geschafft" % waves, "Tinte", 40)
+	var count := TalUi.label(Sprache.n("%d Welle geschafft", "%d Wellen geschafft", waves) % waves, "Tinte", 40)
 	count.add_theme_font_override("font", TalTheme.font(0.9))
 	headline.add_child(count)
 	list.add_child(headline)
@@ -57,7 +57,7 @@ func _init(p_result: Dictionary) -> void:
 		var row := TalUi.hbox(10)
 		ribbon.add_child(row)
 		row.add_child(TalUi.icon("star", 36))
-		row.add_child(TalUi.label("Neue beste Welle: %d" % int(result["best_wave"]), "Titel", TalTheme.SCHRIFT_KNOPF))
+		row.add_child(TalUi.label(tr("Neue beste Welle: %d") % int(result["best_wave"]), "Titel", TalTheme.SCHRIFT_KNOPF))
 		row.add_child(TalUi.icon("star", 36))
 		list.add_child(ribbon)
 	var gains := TalUi.hbox(14)
@@ -76,16 +76,16 @@ func _init(p_result: Dictionary) -> void:
 		inner.add_child(TalUi.centered(entry[2], "Leise", TalTheme.SCHRIFT_KLEIN))
 		gains.add_child(tile)
 		rewards[entry[0]] = value
-	var stats := "%s Nebelwesen vertrieben  ·  Quelle %d von %d" % [TalFormat.number(int(result.get("kills", 0))), int(result.get("lives", 0)), BattleSim.START_LIVES]
+	var stats := tr("%s Nebelwesen vertrieben  ·  Quelle %d von %d") % [TalFormat.number(int(result.get("kills", 0))), int(result.get("lives", 0)), BattleSim.START_LIVES]
 	list.add_child(TalUi.centered(stats, "TinteLeise", TalTheme.SCHRIFT_TEXT))
 	_add_rank(list)
 	var news: Array[String] = []
 	if int(result.get("rank_up", 0)) > 0:
-		news.append("Rang %d erreicht!" % int(result["rank_up"]))
+		news.append(tr("Rang %d erreicht!") % int(result["rank_up"]))
 	for name: String in result.get("unlocked", []):
-		news.append("Neu: " + name)
+		news.append(tr("Neu: %s") % name)
 	for name: String in result.get("new_maps", []):
-		news.append("Neue Karte: " + name)
+		news.append(tr("Neue Karte: %s") % name)
 	if not news.is_empty():
 		var banner := TalUi.paragraph("  ·  ".join(news), 600, "Tinte", TalTheme.SCHRIFT_KNOPF)
 		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -116,7 +116,7 @@ func _add_rank(list: VBoxContainer) -> void:
 		return
 	var row := TalUi.hbox(12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(TalUi.label("Rang %d" % int(rank["level"]), "Tinte", TalTheme.SCHRIFT_TEXT))
+	row.add_child(TalUi.label(tr("Rang %d") % int(rank["level"]), "Tinte", TalTheme.SCHRIFT_TEXT))
 	var bar := TalBar.new(20, 280)
 	bar.set_colors(Color("8d8fd6"))
 	bar.value = float(rank["ratio"])

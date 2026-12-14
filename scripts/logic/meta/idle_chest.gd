@@ -77,8 +77,8 @@ static func _keep_rest(p: Profile, key: String, earned: float) -> void:
 ## Die Zeilen ergeben zusammen genau die Summe; Rundungsreste stehen in der letzten.
 static func _lines(p: Profile, hours: float, gold: int, essence: int) -> Array:
 	var lines: Array = [
-		{"label": "Grundertrag", "gold": int(hours * GOLD_BASE), "essence": int(hours * ESSENCE_BASE)},
-		{"label": "Beste Welle %d" % p.best_wave, "gold": int(hours * GOLD_PER_WAVE * p.best_wave),
+		{"label": Sprache.t("Grundertrag"), "gold": int(hours * GOLD_BASE), "essence": int(hours * ESSENCE_BASE)},
+		{"label": Sprache.t("Beste Welle %d") % p.best_wave, "gold": int(hours * GOLD_PER_WAVE * p.best_wave),
 			"essence": int(hours * ESSENCE_PER_WAVE * p.best_wave)},
 	]
 	var truhe := Buildings.level(p, "truhe")
@@ -87,11 +87,11 @@ static func _lines(p: Profile, hours: float, gold: int, essence: int) -> Array:
 		var rate_now := rate(p)
 		var base := float(rate_now["gold"]) / Buildings.idle_factor(p)
 		var base_essence := float(rate_now["essence"]) / Buildings.idle_factor(p)
-		lines.append({"label": "Schatztruhe Stufe %d (+%d %%)" % [truhe, roundi(share * 100)],
+		lines.append({"label": Sprache.t("Schatztruhe Stufe %d (+%d %%)") % [truhe, roundi(share * 100)],
 			"gold": int(hours * base * share), "essence": int(hours * base_essence * share)})
 	var craft := Research.level(p, "sammelkunst")
 	if craft > 0:
-		lines.append({"label": "Sammelkunst Stufe %d (+%d %%)" % [craft, roundi(Research.idle_bonus(p) * 100)],
+		lines.append({"label": Sprache.t("Sammelkunst Stufe %d (+%d %%)") % [craft, roundi(Research.idle_bonus(p) * 100)],
 			"gold": 0, "essence": 0})
 	var last: Dictionary = lines[lines.size() - 1]
 	for key: String in ["gold", "essence"]:

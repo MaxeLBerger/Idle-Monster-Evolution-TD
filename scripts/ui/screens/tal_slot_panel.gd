@@ -107,7 +107,7 @@ func show_monster(sim: BattleSim, slot: int) -> void:
 			_special.add_child(TalUi.icon(special["icon"], 28))
 			_special.add_child(TalUi.label(special["name"], "Leise", TalTheme.SCHRIFT_KLEIN))
 	_name.text = MonsterCatalog.stage_name(m.id, m.stage)
-	_level.text = "Level %d" % m.level
+	_level.text = tr("Level %d") % m.level
 	TalUi.clear(_pips)
 	for i in BattleSim.MAX_BOOST:
 		_pips.add_child(TalUi.icon("star" if i < m.boost else "star_empty", 22))
@@ -118,10 +118,10 @@ func show_monster(sim: BattleSim, slot: int) -> void:
 		upgrade_button.text = "Voll gestärkt"
 		upgrade_button.disabled = true
 	else:
-		upgrade_button.text = "Stärken · %d Tau" % cost
+		upgrade_button.text = tr("Stärken · %d Tau") % cost
 		upgrade_button.disabled = sim.tau < cost or sim.lost
-	priority_button.text = "Ziel:\n%s" % MonsterUnit.PRIORITY_NAMES[m.priority]
-	sell_button.text = "Zurückrufen\n+%d Tau" % int(m.spent * BattleSim.SELL_SHARE)
+	priority_button.text = tr("Ziel:\n%s") % tr(MonsterUnit.PRIORITY_NAMES[m.priority])
+	sell_button.text = tr("Zurückrufen\n+%d Tau") % int(m.spent * BattleSim.SELL_SHARE)
 	_ability_row.visible = not m.ability.is_empty()
 	_ability_note.visible = m.ability.is_empty()
 	_autocast = m.autocast
@@ -130,22 +130,28 @@ func show_monster(sim: BattleSim, slot: int) -> void:
 	tick(sim, slot)
 
 
+## Sprachwechsel: Sonderfähigkeit beim nächsten Zeigen neu setzen. Die Anzeige
+## ruft das selbst vor ihrem Neuzeichnen, weil sie vor diesem Feld benachrichtigt wird.
+func retranslate() -> void:
+	_shown = ""
+
+
 ## Ladestand der Fähigkeit; die Anzeige ruft das in jedem Bild.
 func tick(sim: BattleSim, slot: int) -> void:
 	var m: MonsterUnit = sim.monsters.get(slot)
 	if m == null or m.ability.is_empty():
 		return
 	var ability: Dictionary = AbilityCatalog.ALL[m.ability]
-	var title := String(ability["name"])
+	var title := tr(String(ability["name"]))
 	var text := title
 	if m.daze_left > 0.0:
-		text = "Benommen"
+		text = tr("Benommen")
 	elif m.ability_left > 0.0:
 		text = "%s · %d s" % [title, ceili(m.ability_left)]
 	if ability_button.text != text:
 		ability_button.text = text
 	ability_button.disabled = not sim.can_cast(slot)
-	ability_button.tooltip_text = "%s (Taste Q)" % ability["desc"]
+	ability_button.tooltip_text = tr("%s (Taste Q)") % tr(ability["desc"])
 	_charge.value = m.ability_charge()
 
 

@@ -3,6 +3,8 @@ extends SceneTree
 
 
 func _init() -> void:
+	# Die Tests lesen deutsche Texte, auch auf einem englischen Rechner.
+	TranslationServer.set_locale("de")
 	var filter := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--filter="):

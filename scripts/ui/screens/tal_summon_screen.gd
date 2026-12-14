@@ -116,7 +116,7 @@ func _init(p_profile: Profile, p_rng: RandomNumberGenerator) -> void:
 	var calls := TalUi.hbox(12)
 	calls.alignment = BoxContainer.ALIGNMENT_CENTER
 	left.add_child(calls)
-	summon_button = TalUi.button("Ruf an die Quelle  ·  %d" % Progression.SUMMON_COST, "crystal", "GoldKnopf", Vector2(440, 104))
+	summon_button = TalUi.button(tr("Ruf an die Quelle  ·  %d") % Progression.SUMMON_COST, "crystal", "GoldKnopf", Vector2(440, 104))
 	summon_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_KNOPF)
 	summon_button.add_theme_constant_override("icon_max_width", 52)
 	summon_button.pressed.connect(func() -> void: summon())
@@ -165,10 +165,10 @@ func _process(delta: float) -> void:
 func refresh(animate: bool = true) -> void:
 	resources.refresh(profile, animate)
 	var left := TalInfo.pity_left(profile)
-	pity_label.text = "Der nächste Ruf bringt sicher Selten oder besser!" if left <= 1 else "Selten oder besser spätestens in %d Rufen" % left
+	pity_label.text = "Der nächste Ruf bringt sicher Selten oder besser!" if left <= 1 else tr("Selten oder besser spätestens in %d Rufen") % left
 	var legendary := int(Summoning.pity(profile).get("legendary_in", 0))
 	if legendary > 0:
-		pity_label.text += "\nLegendär spätestens in %d Rufen" % legendary
+		pity_label.text += "\n" + Sprache.n("Legendär spätestens in %d Ruf", "Legendär spätestens in %d Rufen", legendary) % legendary
 	TalUi.clear(_pips)
 	for i in Progression.PITY:
 		var pip := Panel.new()
@@ -185,11 +185,11 @@ func refresh(animate: bool = true) -> void:
 	var missing := Progression.SUMMON_COST - profile.crystals
 	var open := AccountLevel.is_unlocked(profile, "beschwoeren")
 	summon_button.disabled = missing > 0 or _busy or not open
-	_hint.text = "Noch %d Kristalle. Neue Rekordwellen bringen Kristalle." % missing if missing > 0 else ""
+	_hint.text = Sprache.n("Noch %d Kristall. Neue Rekordwellen bringen Kristalle.", "Noch %d Kristalle. Neue Rekordwellen bringen Kristalle.", missing) % missing if missing > 0 else ""
 	if not open:
-		_hint.text = "Die Quelle antwortet ab Rang %d." % AccountLevel.required_level("beschwoeren")
+		_hint.text = tr("Die Quelle antwortet ab Rang %d.") % AccountLevel.required_level("beschwoeren")
 	var ten_open := open and AccountLevel.is_unlocked(profile, "zehnfach")
-	ten_button.text = "Zehn Rufe  ·  %d" % Summoning.TEN_COST if ten_open else "Zehnfach ab Rang %d" % AccountLevel.required_level("zehnfach")
+	ten_button.text = tr("Zehn Rufe  ·  %d") % Summoning.TEN_COST if ten_open else tr("Zehnfach ab Rang %d") % AccountLevel.required_level("zehnfach")
 	ten_button.icon = null if ten_open else TalUi.icon_texture("lock")
 	ten_button.disabled = _busy or not ten_open or not Summoning.can_summon_ten(profile)
 	_refresh_preview(left <= 1)
@@ -217,8 +217,8 @@ func _refresh_preview(guaranteed: bool = false) -> void:
 		preview_portrait.show_monster(focus_id, focus_stage, not known)
 	preview_portrait.visible = not _busy
 	_preview_caption.visible = not _busy
-	var display_name := MonsterCatalog.stage_name(focus_id, focus_stage) if known else "%s (Umriss)" % MonsterCatalog.stage_name(focus_id, 1)
-	_preview_caption.text = "%s  ·  Ziehen bewegt in 3D, Antippen freut" % display_name
+	var display_name := tr(MonsterCatalog.stage_name(focus_id, focus_stage)) if known else tr("%s (Umriss)") % tr(MonsterCatalog.stage_name(focus_id, 1))
+	_preview_caption.text = tr("%s  ·  Ziehen bewegt in 3D, Antippen freut") % display_name
 	_altar.offset_top = -24
 	_altar.offset_bottom = 206
 	_altar.modulate.a = 0.48
@@ -241,7 +241,7 @@ func _refresh_odds(guaranteed: bool) -> void:
 	if profile.summon_focus.is_empty() or not MonsterCatalog.ALL.has(profile.summon_focus):
 		_focus_note.text = "Tippe auf ein Monster für Wunschruf und 3D-Vorschau. Doppelte schenken 10 Splitter und 5 Essenz."
 	else:
-		_focus_note.text = "Wunschruf & 3D-Vorschau: %s (erneut tippen hebt auf). Doppelte schenken 10 Splitter und 5 Essenz." % MonsterCatalog.stage_name(profile.summon_focus, 1)
+		_focus_note.text = tr("Wunschruf & 3D-Vorschau: %s (erneut tippen hebt auf). Doppelte schenken 10 Splitter und 5 Essenz.") % tr(MonsterCatalog.stage_name(profile.summon_focus, 1))
 	TalUi.clear(_odds)
 	var by_rarity := TalInfo.odds_by_rarity(profile, minimum)
 	var by_monster := TalInfo.odds_by_monster(profile, minimum)
@@ -542,7 +542,7 @@ func show_reveal() -> void:
 	if not is_new:
 		var gains := TalUi.hbox(20)
 		gains.alignment = BoxContainer.ALIGNMENT_CENTER
-		gains.add_child(TalUi.amount("star", "+%d Splitter" % int(last_result["shards"])))
+		gains.add_child(TalUi.amount("star", Sprache.n("+%d Splitter", "+%d Splitter", int(last_result["shards"])) % int(last_result["shards"])))
 		gains.add_child(TalUi.amount("essence", "+5 Essenz"))
 		detail_node = gains
 	else:
@@ -554,7 +554,7 @@ func show_reveal() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(TalUi.space(0, 6))
 	column.add_child(buttons)
-	var again := TalUi.button("Noch einmal  ·  %d" % Progression.SUMMON_COST, "crystal", "", Vector2(320, 88))
+	var again := TalUi.button(tr("Noch einmal  ·  %d") % Progression.SUMMON_COST, "crystal", "", Vector2(320, 88))
 	again.disabled = profile.crystals < Progression.SUMMON_COST
 	again.pressed.connect(func() -> void:
 		close_reveal()
@@ -642,15 +642,15 @@ func show_ten() -> void:
 		tiles.append(tile)
 	var note_parts: Array[String] = []
 	if new_count > 0:
-		note_parts.append("Lauter neue Freunde!" if new_count == last_results.size() else "%d neu im Tal" % new_count)
+		note_parts.append(tr("Lauter neue Freunde!") if new_count == last_results.size() else tr("%d neu im Tal") % new_count)
 	if essence > 0:
-		note_parts.append("+%d Essenz für bekannte Gesichter" % essence)
+		note_parts.append(tr("+%d Essenz für bekannte Gesichter") % essence)
 	var note := TalUi.centered("  ·  ".join(note_parts), "Frei", TalTheme.SCHRIFT_TEXT)
 	column.add_child(note)
 	var buttons := TalUi.hbox(18)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(buttons)
-	var again := TalUi.button("Noch zehn  ·  %d" % Summoning.TEN_COST, "crystal", "", Vector2(320, TalTheme.ZIEL))
+	var again := TalUi.button(tr("Noch zehn  ·  %d") % Summoning.TEN_COST, "crystal", "", Vector2(320, TalTheme.ZIEL))
 	again.disabled = not Summoning.can_summon_ten(profile)
 	again.pressed.connect(func() -> void:
 		close_reveal()
@@ -732,7 +732,7 @@ func _ten_tile(entry: Dictionary) -> Control:
 	stage_box.add_child(portrait)
 
 	column.add_child(TalUi.centered(MonsterCatalog.stage_name(id, stage), "Zahl", TalTheme.SCHRIFT_TEXT))
-	column.add_child(TalUi.centered("Neu im Tal!" if is_new else "+%d Splitter" % int(entry["shards"]), "Titel" if is_new else "Leise", TalTheme.SCHRIFT_KLEIN))
+	column.add_child(TalUi.centered("Neu im Tal!" if is_new else Sprache.n("+%d Splitter", "+%d Splitter", int(entry["shards"])) % int(entry["shards"]), "Titel" if is_new else "Leise", TalTheme.SCHRIFT_KLEIN))
 	tile.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
 			tile.accept_event()
@@ -845,8 +845,8 @@ func show_inspect(entry: Dictionary) -> void:
 	if not is_new:
 		var gains := TalUi.hbox(20)
 		gains.alignment = BoxContainer.ALIGNMENT_CENTER
-		gains.add_child(TalUi.amount("star", "+%d Splitter" % int(entry.get("shards", 0))))
-		gains.add_child(TalUi.amount("essence", "+%d Essenz" % int(entry.get("essence", 5))))
+		gains.add_child(TalUi.amount("star", Sprache.n("+%d Splitter", "+%d Splitter", int(entry.get("shards", 0))) % int(entry.get("shards", 0))))
+		gains.add_child(TalUi.amount("essence", tr("+%d Essenz") % int(entry.get("essence", 5))))
 		column.add_child(gains)
 	else:
 		var joined := "Kämpft ab jetzt in deinem Team." if profile.team.has(id) else "Wartet im Lager auf einen Platz im Team."

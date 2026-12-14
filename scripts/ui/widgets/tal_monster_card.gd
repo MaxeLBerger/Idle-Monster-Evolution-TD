@@ -11,6 +11,7 @@ var selected: bool = false
 var placed: bool = false
 var affordable: bool = true
 
+var _hotkey: int
 var _portrait: TalPortrait
 var _price: Label
 var _dew: TextureRect
@@ -23,13 +24,14 @@ func _init(p_id: String, p_stage: int, hotkey: int) -> void:
 	id = p_id
 	stage = p_stage
 	cost = TalInfo.price(id)
+	_hotkey = hotkey
 	custom_minimum_size = SIZE
 	theme_type_variation = "PergamentKnopf"
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	size_flags_vertical = Control.SIZE_SHRINK_END
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	tooltip_text = "%s (Taste %d)" % [MonsterCatalog.stage_name(id, stage), hotkey]
+	_retranslate()
 
 	var box := TalUi.vbox(0)
 	TalUi.full(box)
@@ -85,6 +87,15 @@ func _init(p_id: String, p_stage: int, hotkey: int) -> void:
 	_ready_mark.size = Vector2(52, 52)
 	_ready_mark.visible = false
 	add_child(_ready_mark)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_retranslate()
+
+
+func _retranslate() -> void:
+	tooltip_text = tr("%s (Taste %d)") % [tr(MonsterCatalog.stage_name(id, stage)), _hotkey]
 
 
 ## 1: Element trifft die nächste Welle hart, -1: die meisten halten dagegen, 0: nichts Besonderes.

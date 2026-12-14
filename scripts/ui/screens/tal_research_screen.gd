@@ -158,24 +158,24 @@ func _show_detail(info: Dictionary) -> void:
 	_symbol.texture = TalUi.icon_texture(ICONS.get(selected, "book"))
 	_name.text = String(info["name"])
 	if endless:
-		_level.text = "Stufe %d, ohne Ende" % int(info["level"])
+		_level.text = tr("Stufe %d, ohne Ende") % int(info["level"])
 	else:
-		_level.text = "Stufe %d von %d" % [int(info["level"]), int(info["max"])]
+		_level.text = tr("Stufe %d von %d") % [int(info["level"]), int(info["max"])]
 	_bar.visible = not endless
 	_bar.value = 0.0 if endless else float(info["level"]) / float(info["max"])
 	_text.text = String(info["text"])
-	_now.text = "Jetzt: %s" % info["effect"]
-	_after.text = "Voll erforscht!" if maxed else "Danach: %s" % info["next_effect"]
+	_now.text = tr("Jetzt: %s") % info["effect"]
+	_after.text = tr("Voll erforscht!") if maxed else tr("Danach: %s") % info["next_effect"]
 	_need.visible = not bool(info["open"])
 	if _need.visible:
-		_need.text = "Braucht zuerst %s auf Stufe %d." % [info["required_name"], int(info["need"])]
+		_need.text = tr("Braucht zuerst %s auf Stufe %d.") % [tr(info["required_name"]), int(info["need"])]
 	_show_price(info["cost"])
 	research_button.visible = not maxed
 	research_button.disabled = not bool(info["affordable"])
 	research_button.text = "Forschen"
 	research_button.icon = TalUi.icon_texture("book")
 	if not bool(info["rank_ok"]):
-		research_button.text = "Ab Rang %d" % int(info["required_rank"])
+		research_button.text = tr("Ab Rang %d") % int(info["required_rank"])
 		research_button.icon = TalUi.icon_texture("lock")
 	elif not bool(info["open"]):
 		research_button.icon = TalUi.icon_texture("lock")

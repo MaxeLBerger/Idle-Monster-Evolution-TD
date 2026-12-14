@@ -38,6 +38,7 @@ var _rank_plate: PanelContainer
 var _toast: PanelContainer
 var _toast_label: Label
 var _profile: Profile
+var _map_id: String = ""
 var _tick: float = 0.0
 
 
@@ -113,7 +114,7 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 	under.add_child(map_button)
 	under.add_child(TalUi.stretch())
 	event_button = TalUi.button("", "event", "PergamentKnopf", Vector2(330, TalTheme.ZIEL))
-	event_button.tooltip_text = tr("Wochenereignis (Taste E)")
+	event_button.tooltip_text = "Wochenereignis (Taste E)"
 	event_button.add_theme_constant_override("icon_max_width", 56)
 	event_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_TEXT)
 	event_button.visible = false
@@ -162,7 +163,7 @@ func badge_text(way: String) -> String:
 func refresh(p: Profile, animate: bool = true) -> void:
 	_profile = p
 	resources.refresh(p, animate)
-	_record.text = "Beste Welle %d" % p.best_wave
+	_record.text = tr("Beste Welle %d") % p.best_wave
 	_refresh_rank()
 	_refresh_badges()
 	_rebuild_tags()
@@ -195,17 +196,18 @@ func _refresh_event() -> void:
 
 
 func show_map(id: String) -> void:
-	map_button.text = "Karte: %s" % MapData.MAPS[id]["name"]
+	_map_id = id
+	map_button.text = tr("Karte: %s") % tr(MapData.MAPS[id]["name"])
 
 
 func _refresh_rank() -> void:
 	var progress := AccountLevel.progress(_profile)
-	_rank.text = "Rang %d" % int(progress["level"])
+	_rank.text = tr("Rang %d") % int(progress["level"])
 	_rank_bar.value = float(progress["ratio"])
 	var next := AccountLevel.next_unlock(_profile)
-	_rank_next.text = "" if next.is_empty() else "Rang %d: %s" % [int(next["level"]), next["name"]]
+	_rank_next.text = "" if next.is_empty() else tr("Rang %d: %s") % [int(next["level"]), tr(next["name"])]
 	_rank_next.visible = not next.is_empty()
-	_rank_plate.tooltip_text = "Erfahrung %d / %d" % [int(progress["xp"]), int(progress["need"])]
+	_rank_plate.tooltip_text = tr("Erfahrung %d / %d") % [int(progress["xp"]), int(progress["need"])]
 
 
 ## Namensschilder über den Figuren; Antippen öffnet das Monster.
@@ -216,7 +218,7 @@ func _rebuild_tags() -> void:
 		if not _profile.monsters.has(id):
 			continue
 		var m: Dictionary = _profile.monsters[id]
-		var tag := TalUi.button("%s\nLevel %d" % [MonsterCatalog.stage_name(id, int(m["stage"])), int(m["level"])], "", "PergamentKnopf", Vector2(150, TalTheme.ZIEL))
+		var tag := TalUi.button(tr("%s\nLevel %d") % [tr(MonsterCatalog.stage_name(id, int(m["stage"]))), int(m["level"])], "", "PergamentKnopf", Vector2(150, TalTheme.ZIEL))
 		tag.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_KLEIN)
 		tag.pressed.connect(func() -> void: monster_chosen.emit(id))
 		if Progression.can_evolve(_profile, id):
@@ -227,6 +229,16 @@ func _rebuild_tags() -> void:
 		tag.visible = false
 		_tag_layer.add_child(tag)
 		_tags[id] = tag
+
+
+## Sprachwechsel: zusammengesetzte Texte neu bauen, eine stehende Meldung verschwindet.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or _profile == null:
+		return
+	_toast.visible = false
+	refresh(_profile, false)
+	if not _map_id.is_empty():
+		show_map(_map_id)
 
 
 func show_message(text: String) -> void:

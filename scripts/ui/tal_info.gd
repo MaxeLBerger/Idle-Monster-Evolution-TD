@@ -11,7 +11,7 @@ const ELEMENT_NAMES: Dictionary = {
 
 
 static func element_name(element: String) -> String:
-	return String(ELEMENT_NAMES.get(element, element.capitalize()))
+	return Sprache.t(String(ELEMENT_NAMES.get(element, element.capitalize())))
 
 
 static func element_icon(element: String) -> String:
@@ -43,32 +43,32 @@ static func special(id: String, stage: int) -> Dictionary:
 	var def: Dictionary = MonsterCatalog.ALL[id]
 	var volley := int(def.get("volley", 0))
 	if volley > 0:
-		return {"icon": "swords", "name": "Mehrfachschuss", "text": "trifft bis zu %d Gegner zugleich" % (volley + stage - 1)}
+		return {"icon": "swords", "name": Sprache.t("Mehrfachschuss"), "text": Sprache.t("trifft bis zu %d Gegner zugleich") % (volley + stage - 1)}
 	var sunder := float(def.get("sunder", 0.0))
 	if sunder > 0.0:
-		return {"icon": "shield", "name": "Panzerbrecher", "text": "bricht Rüstung, +50 %% auf Schilde"}
+		return {"icon": "shield", "name": Sprache.t("Panzerbrecher"), "text": Sprache.t("bricht Rüstung, +50 % auf Schilde")}
 	var burn := float(def.get("burn", 0.0))
 	if burn > 0.0:
 		var aura := float(def["aura"])
 		if aura > 0.0:
-			return {"icon": "elem_feuer", "name": "Phönixglut", "text": "Brandfläche, +%d %% für Nachbarn" % roundi(aura * stage * 100.0)}
-		return {"icon": "elem_feuer", "name": "Glutbrand", "text": "steckt Ziele bei Treffern in Brand"}
+			return {"icon": "elem_feuer", "name": Sprache.t("Phönixglut"), "text": Sprache.t("Brandfläche, +%d %% für Nachbarn") % roundi(aura * stage * 100.0)}
+		return {"icon": "elem_feuer", "name": Sprache.t("Glutbrand"), "text": Sprache.t("steckt Ziele bei Treffern in Brand")}
 	var mark := float(def.get("mark", 0.0))
 	if mark > 0.0:
 		var bonus := roundi((mark + 0.05 * (stage - 1)) * 100.0)
 		if float(def["splash"]) > 0.0:
-			return {"icon": "splash", "name": "Sporenmal", "text": "%s m Fläche, +%d %% verwundbar" % [TalFormat.decimal(float(def["splash"])), bonus]}
-		return {"icon": "star", "name": "Leuchtmal", "text": "Ziele erleiden +%d %% Schaden" % bonus}
+			return {"icon": "splash", "name": Sprache.t("Sporenmal"), "text": Sprache.t("%s m Fläche, +%d %% verwundbar") % [TalFormat.decimal(float(def["splash"])), bonus]}
+		return {"icon": "star", "name": Sprache.t("Leuchtmal"), "text": Sprache.t("Ziele erleiden +%d %% Schaden") % bonus}
 	if float(def["splash"]) > 0.0 and float(def["slow"]) > 0.0:
-		return {"icon": "slow", "name": "Gezeitenwoge", "text": "%s m Fläche, %d %% langsamer" % [TalFormat.decimal(float(def["splash"])), roundi(float(def["slow"]) * 100.0)]}
+		return {"icon": "slow", "name": Sprache.t("Gezeitenwoge"), "text": Sprache.t("%s m Fläche, %d %% langsamer") % [TalFormat.decimal(float(def["splash"])), roundi(float(def["slow"]) * 100.0)]}
 	if float(def["splash"]) > 0.0:
-		return {"icon": "splash", "name": "Flächenschaden", "text": "trifft alles im Umkreis von %s m" % TalFormat.decimal(float(def["splash"]))}
+		return {"icon": "splash", "name": Sprache.t("Flächenschaden"), "text": Sprache.t("trifft alles im Umkreis von %s m") % TalFormat.decimal(float(def["splash"]))}
 	if float(def["slow"]) > 0.0:
-		return {"icon": "slow", "name": "Verlangsamen", "text": "bremst Treffer um %d %%" % roundi(float(def["slow"]) * 100.0)}
+		return {"icon": "slow", "name": Sprache.t("Verlangsamen"), "text": Sprache.t("bremst Treffer um %d %%") % roundi(float(def["slow"]) * 100.0)}
 	if int(def["chain"]) > 0:
-		return {"icon": "chain", "name": "Kettenblitz", "text": "springt auf %d Gegner" % (int(def["chain"]) - 1 + stage)}
+		return {"icon": "chain", "name": Sprache.t("Kettenblitz"), "text": Sprache.t("springt auf %d Gegner") % (int(def["chain"]) - 1 + stage)}
 	if float(def["aura"]) > 0.0:
-		return {"icon": "aura", "name": "Leuchtkraft", "text": "Monster in der Nähe: +%d %% Schaden" % roundi(float(def["aura"]) * stage * 100.0)}
+		return {"icon": "aura", "name": Sprache.t("Leuchtkraft"), "text": Sprache.t("Monster in der Nähe: +%d %% Schaden") % roundi(float(def["aura"]) * stage * 100.0)}
 	return {}
 
 
@@ -213,14 +213,14 @@ static func element_list(elements: Array) -> String:
 static func modifier_names(ids: Array) -> String:
 	var names: Array[String] = []
 	for id: String in ids:
-		names.append(String(ModifierCatalog.ALL[id]["name"]))
+		names.append(Sprache.t(ModifierCatalog.ALL[id]["name"]))
 	return " · ".join(names)
 
 
 static func trait_names(enemy_id: String) -> String:
 	var names: Array[String] = []
 	for key: String in EnemyCatalog.ALL[enemy_id].get("traits", []):
-		names.append(String(EnemyCatalog.TRAIT_NAMES.get(key, key)))
+		names.append(Sprache.t(String(EnemyCatalog.TRAIT_NAMES.get(key, key))))
 	return ", ".join(names)
 
 
@@ -245,7 +245,7 @@ static func ability_info(id: String, stage: int) -> Dictionary:
 	if ability.is_empty():
 		return {}
 	var def: Dictionary = AbilityCatalog.ALL[ability]
-	return {"name": def["name"], "desc": def["desc"], "from": from if stage < 2 else 0}
+	return {"name": Sprache.t(def["name"]), "desc": Sprache.t(def["desc"]), "from": from if stage < 2 else 0}
 
 
 ## Namen dessen, was beim Aufstieg von Rang before auf after dazukam.
@@ -254,7 +254,7 @@ static func unlocked_between(before: int, after: int) -> Array[String]:
 	for id: String in AccountLevel.UNLOCKS:
 		var need := AccountLevel.required_level(id)
 		if need > before and need <= after:
-			out.append(AccountLevel.unlock_name(id))
+			out.append(Sprache.t(AccountLevel.unlock_name(id)))
 	return out
 
 
@@ -264,7 +264,7 @@ static func maps_between(before: int, after: int) -> Array[String]:
 	for id: String in MapData.ids():
 		var need := int(MapData.MAPS[id]["unlock_wave"])
 		if need > before and need <= after:
-			out.append(String(MapData.MAPS[id]["name"]))
+			out.append(Sprache.t(MapData.MAPS[id]["name"]))
 	return out
 
 
@@ -300,7 +300,7 @@ static func evolve_needs(p: Profile, id: String) -> Array[Dictionary]:
 		return out
 	for entry: Array in [["level", "arrow_up", "Level"], ["essence", "essence", "Essenz"], ["shards", "star", "Splitter"]]:
 		var need: Dictionary = needs[entry[0]]
-		out.append({"icon": entry[1], "label": entry[2], "have": int(need["have"]), "need": int(need["need"])})
+		out.append({"icon": entry[1], "label": Sprache.t(entry[2]), "have": int(need["have"]), "need": int(need["need"])})
 	return out
 
 

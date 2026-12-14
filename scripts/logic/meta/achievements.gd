@@ -54,7 +54,7 @@ static func list(p: Profile) -> Array:
 		var target: int = tiers[index]
 		var have := value(p, def["value"])
 		out.append({
-			"id": id, "name": def["name"], "text": String(def["text"]) % target, "value": mini(have, target),
+			"id": id, "name": def["name"], "text": Sprache.t(def["text"]) % target, "value": mini(have, target),
 			"target": target, "tier": claimed, "tiers": tiers.size(), "done": not complete and have >= target,
 			"complete": complete, "reward": {"crystals": 0 if complete else int(def["crystals"][index])},
 		})

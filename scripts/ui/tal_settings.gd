@@ -5,13 +5,13 @@ extends RefCounted
 
 const DEFAULTS: Dictionary = {
 	"gesamt": 1.0, "musik": 0.8, "effekte": 1.0, "ruhig": false, "auto_wellen": false, "vollbild": false,
-	"qualitaet": "auto", "karte": "",
+	"qualitaet": "auto", "karte": "", "sprache": "",
 }
 ## Name im Audio-Mischer je Regler; fehlt der Bus, bleibt der Wert nur gespeichert.
 const BUSES: Dictionary = {"gesamt": "Master", "musik": "Musik", "effekte": "Effekte"}
 
 ## Diese Werte gehören den Meta-Regeln (GameSettings): eine Wahrheit für alle.
-const SHARED: Dictionary = {"gesamt": "volume_master", "musik": "volume_music", "effekte": "volume_sfx", "ruhig": "calm_motion", "qualitaet": "quality"}
+const SHARED: Dictionary = {"gesamt": "volume_master", "musik": "volume_music", "effekte": "volume_sfx", "ruhig": "calm_motion", "qualitaet": "quality", "sprache": "language"}
 
 static var path: String = "user://einstellungen.cfg"
 static var _values: Dictionary = {}
@@ -58,6 +58,10 @@ static func apply_audio() -> void:
 		var volume := clampf(float(get_value(key)), 0.0, 1.0)
 		AudioServer.set_bus_mute(bus, volume <= 0.001)
 		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(volume, 0.001)))
+
+
+static func apply_language() -> void:
+	Sprache.apply(String(get_value("sprache")))
 
 
 static func apply_window() -> void:

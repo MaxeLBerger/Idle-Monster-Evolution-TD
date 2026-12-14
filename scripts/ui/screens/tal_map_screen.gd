@@ -64,7 +64,7 @@ func _card(id: String) -> Control:
 	column.add_child(text)
 	column.add_child(TalUi.stretch())
 	if not open:
-		var reason := TalUi.paragraph("Erreiche Welle %d. Deine beste: %d." % [int(def["unlock_wave"]), profile.best_wave], 390, "TinteLeise", TalTheme.SCHRIFT_TEXT)
+		var reason := TalUi.paragraph(tr("Erreiche Welle %d. Deine beste: %d.") % [int(def["unlock_wave"]), profile.best_wave], 390, "TinteLeise", TalTheme.SCHRIFT_TEXT)
 		reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(reason)
 	var current := id == selected
@@ -72,7 +72,7 @@ func _card(id: String) -> Control:
 	button.add_theme_constant_override("icon_max_width", 40)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if not open:
-		button.text = "Ab Welle %d" % int(def["unlock_wave"])
+		button.text = tr("Ab Welle %d") % int(def["unlock_wave"])
 		button.icon = TalUi.icon_texture("lock")
 		button.disabled = true
 	button.pressed.connect(func() -> void: choose(id))

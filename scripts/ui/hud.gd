@@ -88,7 +88,7 @@ func bind(p_sim: BattleSim) -> void:
 	sim.enemy_leaked.connect(func(_e: EnemyUnit) -> void: _enemy_gone(true))
 	sim.priority_changed.connect(func(_m: MonsterUnit) -> void: _refresh())
 	sim.wave_modified.connect(_on_wave_modified)
-	sim.wave_called_early.connect(func(_w: int, bonus: int) -> void: _say("Vorgezogen: +%d Tau!" % bonus))
+	sim.wave_called_early.connect(func(_w: int, bonus: int) -> void: _say(tr("Vorgezogen: +%d Tau!") % bonus))
 	sim.boss_phase_changed.connect(_on_boss_phase)
 	sim.boss_breath.connect(func(_b: EnemyUnit, _m: Array, _s: float) -> void: _say("Nebelhauch! Die Monster sind kurz benommen."))
 	sim.campaign_cleared.connect(func(_w: int) -> void: _announce("Das Tal atmet auf!", "Ab jetzt zieht der Nebel endlos weiter."))
@@ -319,7 +319,7 @@ func _build_controls(area: Control) -> void:
 	for factor: int in SPEEDS:
 		var b := TalUi.button("%d×" % factor, "", "GoldKnopf" if factor == 1 else "", Vector2(TalTheme.ZIEL, TalTheme.ZIEL))
 		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = "Tempo %d (Taste F)" % factor
+		b.tooltip_text = tr("Tempo %d (Taste F)") % factor
 		b.pressed.connect(func() -> void: set_speed(factor))
 		speed_buttons[factor] = b
 		row.add_child(b)
@@ -408,20 +408,20 @@ func _sync_auto() -> void:
 
 
 func _refresh() -> void:
-	_lives.text = "Quelle %d / %d" % [sim.lives, BattleSim.START_LIVES]
+	_lives.text = tr("Quelle %d / %d") % [sim.lives, BattleSim.START_LIVES]
 	var share := float(sim.lives) / BattleSim.START_LIVES
 	_lives_bar.glide(share)
 	_lives_bar.set_colors(Color("7fc94a") if share > 0.5 else (Color("e9a52c") if share > 0.25 else Color("d9503a")))
 	if _tau.text != str(sim.tau):
 		_tau.text = str(sim.tau)
-	_wave_title.text = "Welle %d" % maxi(sim.wave, 1)
+	_wave_title.text = tr("Welle %d") % maxi(sim.wave, 1)
 	if picked != "" and sim.is_placed(picked):
 		picked = ""
 	for id: String in cards:
 		(cards[id] as TalMonsterCard).update_state(sim.tau, sim.is_placed(id), picked == id)
 	var cost := sim.mend_cost()
 	mend_button.visible = cost > 0
-	mend_button.text = "+1 Leben\n%d Tau" % cost
+	mend_button.text = tr("+1 Leben\n%d Tau") % cost
 	mend_button.disabled = sim.tau < cost
 	var next := sim.preview_wave(sim.wave + 1) if not sim.wave_active else []
 	for id: String in cards:
@@ -453,7 +453,7 @@ func _on_wave_modified(_wave: int, modifiers: Array) -> void:
 
 
 func _on_boss_phase(boss: EnemyUnit, _phase: int) -> void:
-	_announce("Der Nebelfürst wandelt sich!", "Jetzt anfällig: " + TalInfo.element_list(boss.weak))
+	_announce("Der Nebelfürst wandelt sich!", tr("Jetzt anfällig: %s") % TalInfo.element_list(boss.weak))
 
 
 func _on_placed(monster: MonsterUnit) -> void:
@@ -473,21 +473,44 @@ func _on_wave_started(wave: int) -> void:
 		_wave_gone = 0
 	_auto_left = -1.0
 	_wave_bar.value = float(_wave_gone) / maxi(_wave_total, 1)
-	_wave_left.text = "noch %d" % (_wave_total - _wave_gone)
+	_wave_left.text = tr("noch %d") % (_wave_total - _wave_gone)
+	_show_mods(wave)
+	_preview.visible = false
+	_refresh()
+	var boss := TalInfo.wave_preview(wave, sim).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
+	_announce(tr("Welle %d") % wave, "Der Nebelfürst naht!" if boss else "Der Nebel zieht heran.")
+
+
+## Besonderheiten der laufenden Welle und das Wochenereignis unter der Wellenanzeige.
+func _show_mods(wave: int) -> void:
 	var names := TalInfo.modifier_names(sim.modifiers_for(wave))
 	if sim.rule.has("name"):
 		var event := tr(String(sim.rule["name"]))
 		names = event if names.is_empty() else "%s · %s" % [event, names]
 	_wave_mods.text = names
 	_wave_mods.visible = not names.is_empty()
-	_preview.visible = false
+
+
+## Sprachwechsel: feste Texte übersetzt Godot selbst, die zusammengesetzten entstehen hier neu.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or sim == null or _root == null:
+		return
+	_hint_override = ""
+	_banner.text = ""
+	_banner_sub.text = ""
+	slot_panel.retranslate()
 	_refresh()
-	var boss := TalInfo.wave_preview(wave, sim).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
-	_announce("Welle %d" % wave, "Der Nebelfürst naht!" if boss else "Der Nebel zieht heran.")
+	if sim.wave_active:
+		_wave_left.text = tr("noch %d") % maxi(_wave_total - _wave_gone, sim.enemies.size())
+		_show_mods(sim.wave)
+	elif _preview.visible:
+		_show_preview()
+	for factor: int in speed_buttons:
+		(speed_buttons[factor] as Button).tooltip_text = tr("Tempo %d (Taste F)") % factor
 
 
 func _on_wave_cleared(wave: int, gold: int) -> void:
-	_announce("Welle %d geschafft!" % wave, "+%d Gold für die Heimkehr" % gold)
+	_announce(tr("Welle %d geschafft!") % wave, tr("+%d Gold für die Heimkehr") % gold)
 	if not sim.wave_active:
 		_wave_bar.glide(1.0)
 		_wave_left.text = "frei"
@@ -501,7 +524,7 @@ func _enemy_gone(leaked: bool) -> void:
 	if _wave_total > 0:
 		_wave_bar.value = float(_wave_gone) / _wave_total
 		# Diener und Fetzen kommen zur Vorschau hinzu.
-		_wave_left.text = "noch %d" % maxi(_wave_total - _wave_gone, sim.enemies.size())
+		_wave_left.text = tr("noch %d") % maxi(_wave_total - _wave_gone, sim.enemies.size())
 	if leaked:
 		TalUi.pop(_heart, 0.6)
 		if is_inside_tree() and not TalSettings.calm():
@@ -512,7 +535,7 @@ func _enemy_gone(leaked: bool) -> void:
 func _show_preview() -> void:
 	var next := sim.wave + 1
 	_preview.visible = true
-	_preview_title.text = "Als Nächstes: Welle %d" % next
+	_preview_title.text = tr("Als Nächstes: Welle %d") % next
 	TalUi.clear(_preview_row)
 	var elements := false
 	for entry: Dictionary in TalInfo.wave_preview(next, sim):
@@ -523,7 +546,7 @@ func _show_preview() -> void:
 		item.add_child(orb)
 		var names := TalUi.vbox(-4)
 		names.custom_minimum_size.x = 176
-		names.add_child(TalUi.label("%d× %s" % [int(entry["count"]), def["name"]], "Label", TalTheme.SCHRIFT_KLEIN))
+		names.add_child(TalUi.label("%d× %s" % [int(entry["count"]), tr(def["name"])], "Label", TalTheme.SCHRIFT_KLEIN))
 		var traits := TalInfo.trait_names(entry["id"])
 		if not traits.is_empty():
 			names.add_child(TalUi.label(traits, "Leise", 15))
@@ -540,7 +563,7 @@ func _show_preview() -> void:
 		_preview_row.add_child(item)
 	for id: String in sim.modifiers_for(next):
 		var mod: Dictionary = ModifierCatalog.ALL[id]
-		var line := TalUi.label("%s: %s" % [mod["name"], mod["desc"]], "Label", TalTheme.SCHRIFT_KLEIN)
+		var line := TalUi.label("%s: %s" % [tr(mod["name"]), tr(mod["desc"])], "Label", TalTheme.SCHRIFT_KLEIN)
 		line.add_theme_color_override("font_color", Color("cdb6ff"))
 		_preview_row.add_child(line)
 	if sim.rule.has("name"):
@@ -598,7 +621,7 @@ func _process(delta: float) -> void:
 		_hint_override = ""
 	var text := _hint_override
 	if text.is_empty() and not picked.is_empty():
-		text = "Tippe auf einen freien Bauplatz für %s." % MonsterCatalog.stage_name(picked, int(sim.team[picked]["stage"]))
+		text = tr("Tippe auf einen freien Bauplatz für %s.") % tr(MonsterCatalog.stage_name(picked, int(sim.team[picked]["stage"])))
 	elif text.is_empty() and sim.wave == 0 and sim.monsters.is_empty() and not guide.visible:
 		text = "Wähle unten ein Monster und stelle es auf einen Bauplatz."
 	var docked := guide.visible and guide.dock.has_area()
@@ -672,10 +695,10 @@ func _update_wave_button(delta: float) -> void:
 	if sim.wave_active:
 		_auto_left = -1.0
 		wave_button.disabled = not sim.can_call_early()
-		wave_button.text = "Vorziehen +%d Tau" % sim.early_bonus() if sim.can_call_early() else "Welle läuft"
+		wave_button.text = tr("Vorziehen +%d Tau") % sim.early_bonus() if sim.can_call_early() else tr("Welle läuft")
 		return
 	wave_button.disabled = sim.lost
-	wave_button.text = "Welle %d starten" % next
+	wave_button.text = tr("Welle %d starten") % next
 	# Die erste Welle beginnt immer von Hand, damit in Ruhe aufgestellt werden kann.
 	if not TalSettings.auto_waves() or sim.lost or sim.wave == 0 or paused:
 		_auto_left = -1.0
@@ -684,7 +707,7 @@ func _update_wave_button(delta: float) -> void:
 	if _auto_left <= 0.0:
 		_request_wave()
 	else:
-		wave_button.text = "Welle %d in %d" % [next, ceili(_auto_left)]
+		wave_button.text = tr("Welle %d in %d") % [next, ceili(_auto_left)]
 
 
 func _unhandled_input(event: InputEvent) -> void:

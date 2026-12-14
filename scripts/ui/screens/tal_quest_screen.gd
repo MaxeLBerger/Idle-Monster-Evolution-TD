@@ -33,7 +33,7 @@ func _init(p_profile: Profile) -> void:
 	for id: String in TABS:
 		var button := TalUi.button(String(TAB_TITLES[id]), "", "", Vector2(280, TalTheme.ZIEL))
 		if id == "erfolge" and not AccountLevel.is_unlocked(profile, "erfolge"):
-			button.text = "Erfolge ab Rang %d" % AccountLevel.required_level("erfolge")
+			button.text = tr("Erfolge ab Rang %d") % AccountLevel.required_level("erfolge")
 			button.icon = TalUi.icon_texture("lock")
 			button.add_theme_constant_override("icon_max_width", 30)
 			button.disabled = true
@@ -83,7 +83,7 @@ func show_tab(id: String) -> void:
 		"erfolge":
 			_list.columns = 2
 			for entry: Dictionary in Achievements.list(profile):
-				var title := "%s  (%d/%d)" % [entry["name"], int(entry["tier"]), int(entry["tiers"])]
+				var title := "%s  (%d/%d)" % [tr(entry["name"]), int(entry["tier"]), int(entry["tiers"])]
 				_add_row(entry["id"], entry["text"], int(entry["value"]), int(entry["target"]), bool(entry["done"]), bool(entry["complete"]), entry["reward"], 640, title)
 
 
@@ -116,7 +116,7 @@ func _show_daily() -> void:
 		if quest["done"] or quest["claimed"]:
 			finished += 1
 	_add_row("bonus", "Alle Tagesaufgaben schaffen", finished, (day["quests"] as Array).size(), bool(bonus["done"]), bool(bonus["claimed"]), bonus["reward"], 1040)
-	_note.text = "Neue Aufgaben in %s" % TalFormat.duration(int(day["resets_in"]))
+	_note.text = tr("Neue Aufgaben in %s") % TalFormat.duration(int(day["resets_in"]))
 
 
 func _add_row(id: String, text: String, progress: int, target: int, done: bool, claimed: bool, reward: Dictionary, width: float, title: String = "") -> void:

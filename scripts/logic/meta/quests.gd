@@ -68,7 +68,7 @@ static func daily(p: Profile, now: int) -> Dictionary:
 		var claimed := _claimed(p).has(id)
 		if progress >= target or claimed:
 			finished += 1
-		var text: String = def["text"]
+		var text := Sprache.t(def["text"])
 		list.append({
 			"id": id, "text": text % target if text.contains("%d") else text,
 			"progress": target if claimed else progress, "target": target,
@@ -108,7 +108,7 @@ static func ongoing(p: Profile) -> Array:
 		var target := int(def["step"]) * (tier + 1)
 		var have := p.stat(def["stat"])
 		out.append({
-			"id": id, "text": String(def["text"]) % target, "progress": mini(have, target), "target": target,
+			"id": id, "text": Sprache.t(def["text"]) % target, "progress": mini(have, target), "target": target,
 			"done": have >= target, "tier": tier,
 			"reward": {"crystals": def["crystals"], "gold": 150 * (tier + 1), "xp": 20},
 		})
