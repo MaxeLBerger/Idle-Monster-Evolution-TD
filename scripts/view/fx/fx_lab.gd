@@ -278,6 +278,7 @@ func _states() -> void:
 	var boss := _enemy("nebelfuerst", MapData.new().position_at(14.0), 1.0e9, 14.0)
 	boss.weak = ["licht"]
 	await _frames(150)
+	boss.phase = 2
 	_sim.boss_phase_changed.emit(boss, 2)
 	await _frames(16)
 	await _save("zustaende_3_boss_phase")
