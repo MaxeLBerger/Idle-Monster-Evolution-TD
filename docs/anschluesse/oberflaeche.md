@@ -2,22 +2,9 @@
 
 Alles liegt in `scripts/ui/`, `assets/ui/` und `tests/test_ui_*.gd`. Die Verträge von `Hud` und `Hub` (Signale und Methoden) gelten wie im Bauplan, In `scripts/main.gd` fehlt nur die eine Zeile unter Punkt 2.
 
-## Wünsche an die Integration (fremde Dateien)
+## Integration
 
-**1. Einzahl in Erfolgstexten**, `scripts/logic/meta/achievements.gd`. Bei Ziel 1 steht im Fenster "Schaffe 1 Verwandlungen" und "Baue Gebäude um 1 Stufen aus". Vorschlag, ohne die Regeln anzufassen:
-
-```gdscript
-"e_wandel": {"name": "Aufzucht", "text": "Verwandlungen schaffen: %d", ...
-"e_bau": {"name": "Baumeister", "text": "Gebäudestufen ausbauen: %d", ...
-```
-
-**2. Aufstellen mit der Tastatur**, `scripts/main.gd`, in `_connect_hud()` (etwa nach `hud.leave_requested.connect(end_battle)`):
-
-```gdscript
-hud.slot_picked.connect(tap)
-```
-
-Mit gewähltem Monster peilen die Pfeiltasten einen freien Bauplatz an, Enter oder Leertaste stellt auf. Ohne Wahl springen die Pfeile von Monster zu Monster.
+Offen ist nichts: `hud.slot_picked` ist in `main.gd` mit `tap` verbunden, die Erfolgstexte sind angepasst.
 
 ## Was die Oberfläche von den Regeln benutzt
 

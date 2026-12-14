@@ -10,10 +10,8 @@ Stand nach Runde 2. Verbunden sind in `main.gd`: verzögerte Niederlage, `fx.tem
 - Brandschaden nur klein in Orange, anfällige Treffer größer und heller, widerstandene kleiner und grauer, vom Schild geschluckte blassblau.
 - Verpuffen, Lebensbalken und Treffer-Blitzen der Gegner macht die Figur; hier kommen nur Bodenring und Tautropfen dazu (beim Boss das große Ende).
 
-## Offen: Figuren (`scripts/view/units/unit_views.gd`)
-Das Zucken wartet bei Angriffen schon auf den Einschlag, Brandticks zucken nur noch schwach. Noch sofort passieren:
-- das Zucken bei `last_kind == "faehigkeit"` (passend: `FxAbilities.IMPACT[source.ability] / sqrt(tempo)`),
-- das Verschwinden besiegter Gegner (bis 0,34 s vor ihrer Zahl und den Tautropfen).
+## Trefferzeitpunkt
+`UnitViews` wartet bei Treffern und Fähigkeiten bis zum Einschlag (`FxStyle.flight`, `FxAbilities.IMPACT`); besiegte Gegner verpuffen erst dann. Bei Brand zuckt die Figur sofort, aber nur leicht.
 
 ## Annahmen über fremde Teile
 - Figurenmaße kommen aus `UnitFactory` und `UnitViews.FIELD_SCALE` (`fx_sizes.gd`).
