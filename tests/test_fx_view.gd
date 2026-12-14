@@ -330,15 +330,20 @@ func test_zustaende_sind_sichtbar() -> void:
 	var fx := _view(sim)
 	sim.place("moosling", 1)
 	var e := _enemy(sim, Vector2(3, 3))
-	fx.advance(DT)
+	# Erst die Teilchen vom Aufstellen ausklingen lassen.
+	fx.advance(3.0)
+	fx.advance(3.0)
 	var before := _drawn(fx)
+	# Wurzeln, Sterne und Schildkuppel zeigt die Figur, die Effekte doppeln sie nicht.
 	e.stun_left = 2.0
 	e.stun_kind = "wurzel"
+	e.shield = 20.0
+	e.max_shield = 20.0
+	fx.advance(DT)
+	eq(_drawn(fx), before, "nichts doppelt")
 	e.burn_left = 2.0
 	e.mark_left = 2.0
 	e.break_left = 2.0
-	e.shield = 20.0
-	e.max_shield = 20.0
 	for i in 20:
 		fx.advance(DT)
 	ok(_drawn(fx) > before + 5, "Zeichen am Gegner: %d statt %d" % [_drawn(fx), before])

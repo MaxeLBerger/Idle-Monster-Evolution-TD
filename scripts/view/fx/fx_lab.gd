@@ -1,7 +1,7 @@
 extends SceneTree
 ## Entwicklerwerkzeug der Effekte: Bilder je Linie und Stufe sowie Leistungsmessung.
 ## Nur über tools/godot.ps1 (gemeinsamer Mutex) starten.
-##   --fixed-fps 60 --script res://scripts/view/fx/fx_lab.gd -- --bilder <Ordner> [--nur=<Teil>]
+##   --fixed-fps 60 --script res://scripts/view/fx/fx_lab.gd -- --bilder <Ordner> [--nur=<Teil>] [--karte=<ID>]
 ##   --rendering-method mobile --disable-vsync --script res://scripts/view/fx/fx_lab.gd -- --messen
 
 const DT := 1.0 / 60.0
@@ -12,6 +12,7 @@ var _fx: FxView
 var _rig: CameraRig
 var _dir: String = "user://fx"
 var _only: String = ""
+var _map_id: String = MapData.DEFAULT_ID
 
 
 func _initialize() -> void:
@@ -23,6 +24,8 @@ func _run() -> void:
 	for a in args:
 		if a.begins_with("--nur="):
 			_only = a.trim_prefix("--nur=")
+		elif a.begins_with("--karte="):
+			_map_id = a.trim_prefix("--karte=")
 	await process_frame
 	if args.has("--messen"):
 		await _measure()
@@ -38,7 +41,7 @@ func _run() -> void:
 func _build(frame: Rect2, with_fx: bool = true, stage: int = 3) -> void:
 	if _root != null:
 		_root.free()
-	var map := MapData.new()
+	var map := MapData.new(_map_id)
 	var team: Dictionary = {}
 	for id: String in MonsterCatalog.ALL:
 		team[id] = {"stage": stage, "level": 1}
@@ -116,6 +119,7 @@ func _pictures() -> void:
 			continue
 		# Stufe 1 bis 3 von links nach rechts, Ziel jeweils darunter.
 		_build(Rect2(-6.5, -3.4, 13, 7.4))
+		_look(Vector2(0.0, -0.4), 14.0)
 		var shooters: Array[MonsterUnit] = []
 		var targets: Array[EnemyUnit] = []
 		var chains: Array = []
@@ -167,7 +171,7 @@ func _ability(ability: String) -> void:
 		if list.has(ability):
 			id = line
 			stage = list.find(ability) + 2
-	var map := MapData.new()
+	var map := MapData.new(_map_id)
 	var slot := _busy_slot(map)
 	var home: Vector2 = map.slots[slot]
 	_build(map.bounds, true, stage)
@@ -232,7 +236,7 @@ func _near_path(map: MapData, at: Vector2, radius: float) -> Array[float]:
 
 ## Alle dauerhaften Zeichen nebeneinander, danach Boss, Teilen und Heilen.
 func _states() -> void:
-	_build(MapData.new().bounds)
+	_build(MapData.new(_map_id).bounds)
 	_look(Vector2(0.0, -0.4), 17.0)
 	var looks: Array[String] = ["wurzel", "betaeubt", "brand", "markiert", "panzerbruch", "schild", "verlangsamt"]
 	for i in looks.size():
@@ -270,12 +274,12 @@ func _states() -> void:
 	await _frames(9)
 	await _save("zustaende_2_ereignisse")
 
-	_build(MapData.new().bounds)
+	_build(MapData.new(_map_id).bounds)
 	var slot := 1
 	for id: String in ["moosling", "glutfunk", "zirpel", "kiesling"]:
-		_monster(id, 2, MapData.new().slots[slot], slot)
+		_monster(id, 2, MapData.new(_map_id).slots[slot], slot)
 		slot += 2
-	var boss := _enemy("nebelfuerst", MapData.new().position_at(14.0), 1.0e9, 14.0)
+	var boss := _enemy("nebelfuerst", MapData.new(_map_id).position_at(14.0), 1.0e9, 14.0)
 	boss.weak = ["licht"]
 	await _frames(150)
 	boss.phase = 2
@@ -333,10 +337,10 @@ func _moments() -> void:
 	await _save("momente_4_aura_verlangsamt")
 
 	# Ganzes Feld: Quelle, Wellenstart, Wellensieg, Niederlage.
-	_build(MapData.new().bounds)
+	_build(MapData.new(_map_id).bounds)
 	var slot := 1
 	for id: String in ["moosling", "glutfunk", "zirpel", "kiesling"]:
-		_monster(id, 2, MapData.new().slots[slot], slot)
+		_monster(id, 2, MapData.new(_map_id).slots[slot], slot)
 		slot += 2
 	await _frames(150)
 	_sim.wave_started.emit(1)
@@ -365,7 +369,7 @@ func _moments() -> void:
 	await _save("momente_9_niederlage")
 
 	# Getümmel mit 80 Gegnern bei vierfachem Tempo.
-	_build(MapData.new().bounds)
+	_build(MapData.new(_map_id).bounds)
 	_crowd_setup()
 	for i in 240:
 		_crowd_tick(4)
@@ -419,7 +423,7 @@ func _measure() -> void:
 	print("MESS renderer=%s adapter=%s groesse=%s" % [
 		RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name(), root.size])
 	for with_fx: bool in [false, true, false, true]:
-		_build(MapData.new().bounds, with_fx)
+		_build(MapData.new(_map_id).bounds, with_fx)
 		_crowd_setup()
 		if _fx != null:
 			_fx.set_process(false)
