@@ -69,25 +69,47 @@ func test_kampfschichten_passen_uebereinander() -> void:
 			for i in summe.size():
 				summe[i] += werte[i]
 	ok(_spitze(summe) < 0.95, "alle Schichten zusammen: %.3f" % _spitze(summe))
-	var bank := Bank.new()
-	var gesamt := bank.musik("kampf") as AudioStreamSynchronized
-	ok(gesamt != null and gesamt.stream_count == 4, "vier synchrone Schichten")
+	# Ein eigenes Kampfstück ersetzt die Schichten; ohne eins mischt das Spiel die eingebauten.
+	var gesamt := Bank.new().musik("kampf")
+	if Bank.eigene("kampf", true) != null:
+		ok(not gesamt is AudioStreamSynchronized, "eigenes Kampfstück")
+	else:
+		var schichten := gesamt as AudioStreamSynchronized
+		ok(schichten != null and schichten.stream_count == 4, "vier synchrone Schichten")
+
+
+func _pruefe_naht(strom: AudioStream, name: String) -> void:
+	var werte := _dekodiere(strom, 0.2, strom.get_length() - 0.1)
+	var mitte := int(0.1 * AudioServer.get_mix_rate())
+	var naht := 0.0
+	var sonst := 0.0
+	for i in range(1, werte.size()):
+		var sprung := absf(werte[i].x - werte[i - 1].x)
+		if absi(i - mitte) <= 12:
+			naht = maxf(naht, sprung)
+		else:
+			sonst = maxf(sonst, sprung)
+	ok(naht <= maxf(sonst * 1.5, 0.02), "%s: Sprung %.3f an der Naht, sonst %.3f" % [name, naht, sonst])
 
 
 func test_schleifen_haben_keine_naht() -> void:
 	for name: String in ["lager", "boss", "kampf_grund", "kampf_weise", "wasser", "wind"]:
-		var strom: AudioStreamWAV = load(Bank.ORT + name + ".res")
-		var werte := _dekodiere(strom, 0.2, strom.get_length() - 0.1)
-		var mitte := int(0.1 * AudioServer.get_mix_rate())
-		var naht := 0.0
-		var sonst := 0.0
-		for i in range(1, werte.size()):
-			var sprung := absf(werte[i].x - werte[i - 1].x)
-			if absi(i - mitte) <= 12:
-				naht = maxf(naht, sprung)
-			else:
-				sonst = maxf(sonst, sprung)
-		ok(naht <= maxf(sonst * 1.5, 0.02), "%s: Sprung %.3f an der Naht, sonst %.3f" % [name, naht, sonst])
+		_pruefe_naht(load(Bank.ORT + name + ".res"), name)
+
+
+## Die Dateien in assets/audio/eigene/: nicht stumm, nicht übersteuert, Schleifen ohne Sprung.
+func test_eigene_musik_spielt_sauber() -> void:
+	var bank := Bank.new()
+	for name: String in ["lager", "kampf", "boss", "welle", "sieg", "niederlage", "boss_ruf", "kampagne"]:
+		var schleift := name not in ["welle", "sieg", "niederlage", "boss_ruf", "kampagne"]
+		var strom := Bank.eigene(name, schleift)
+		if strom == null:
+			continue
+		ok(bank.musik(name) == strom, name + " ersetzt das eingebaute Stück")
+		var spitze := _spitze(_dekodiere(strom, strom.get_length()))
+		ok(spitze > 0.05 and spitze < 0.92, "eigene %s: Spitze %.3f" % [name, spitze])
+		if schleift:
+			_pruefe_naht(strom, "eigene " + name)
 
 
 func test_jeder_effekt_ist_da_kurz_und_sauber() -> void:
