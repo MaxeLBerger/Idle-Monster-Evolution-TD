@@ -10,11 +10,13 @@ Preset "Android" in `export_presets.cfg`: nur arm64, ohne Gradle, Paketname `com
 | Godot 4.7.2 (GodotSteam-Editor) | da |
 | JDK 17.0.2 (`C:\Users\maxih\Java\jdk-17.0.2`, in Godot eingetragen) | da |
 | Debug-Schlüssel (`%APPDATA%\Godot\keystores\debug.keystore`, in Godot eingetragen) | da |
-| Export-Vorlagen 4.7.2 für Windows und Android (offizielle, ohne Steam) | installiert; Windows-exe damit gebaut und geprüft |
-| Android SDK in `C:\Android\Sdk`: Command-line Tools 24.0, platform-tools 37.0.3 | installiert |
-| Android SDK: build-tools 35.0.1, Plattform android-35 | **fehlt** |
-| "Android SDK Path" in Godot | **noch leer** |
+| Export-Vorlagen 4.7.2 für Windows und Android (offizielle, ohne Steam) | installiert |
+| Android SDK in `C:\Android\Sdk`: Command-line Tools 24.0, platform-tools 37.0.3, build-tools 35.0.1, Plattform android-35 | installiert, in Godot eingetragen |
+| Debug-APK | gebaut und am PC geprüft (Signatur v2/v3, nur arm64, 16-KB-Ausrichtung) |
+| Start auf einem Handy | **noch nicht erprobt** |
 | Release-Schlüssel | **fehlt** (erst für eine Veröffentlichung nötig) |
+
+CMake und NDK, die die Godot-Anleitung zusätzlich nennt, sind für diesen Export ohne Gradle nicht nötig. Die alte Godot-Einstellung liegt als `editor_settings-4.7.tres.vor-android` neben der neuen.
 
 Jederzeit neu prüfen:
 
@@ -22,11 +24,15 @@ Jederzeit neu prüfen:
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/export.ps1 -Check
 ```
 
-Ohne all das läuft schon der Export-Rauchtest (`tools/test.ps1 -Export`): er baut die Pakete für Windows und Android und startet das Spiel daraus am PC. Er beweist nicht, dass die APK auf einem Handy läuft.
+Der Export-Rauchtest (`tools/test.ps1 -Export`) braucht nichts davon: er baut die Pakete für Windows und Android und startet das Spiel daraus am PC. Er beweist nicht, dass die APK auf einem Handy läuft.
 
-## Rest einrichten
+## Auf einem anderen Rechner
 
-1. Die zwei fehlenden Pakete installieren. Sie stehen unter den Bedingungen des Android SDK (https://developer.android.com/studio/terms); das Werkzeug zeigt sie an, fragt aber nicht nach und vermerkt sie als angenommen. `--no-metrics` schaltet die Nutzungsdaten an Google ab.
+Export-Vorlagen: `Godot_v4.7.2-stable_export_templates.tpz` (rund 1,3 GB) von github.com/godotengine/godot-builds, im Editor unter "Export-Vorlagen verwalten, Aus Datei installieren". Android: "Command line tools only" (rund 150 MB) von developer.android.com/studio nach `<SDK>\cmdline-tools\latest` entpacken, dann:
+
+```powershell
+C:\Android\Sdk\cmdline-tools\latest\bin\android.exe --no-metrics --sdk=C:\Android\Sdk sdk install platform-tools
+```
 
 ```powershell
 C:\Android\Sdk\cmdline-tools\latest\bin\android.exe --no-metrics --sdk=C:\Android\Sdk sdk install build-tools/35.0.1
@@ -36,13 +42,7 @@ C:\Android\Sdk\cmdline-tools\latest\bin\android.exe --no-metrics --sdk=C:\Androi
 C:\Android\Sdk\cmdline-tools\latest\bin\android.exe --no-metrics --sdk=C:\Android\Sdk sdk install platforms/android-35
 ```
 
-2. In Godot unter "Editor, Editor-Einstellungen, Export, Android" bei "Android SDK Path" `C:\Android\Sdk` eintragen.
-
-Die Godot-Anleitung nennt zusätzlich CMake und NDK (zusammen mehrere GB). Für den Export ohne Gradle sollten sie nicht nötig sein; die Anleitung sagt das aber nicht ausdrücklich. Erst ohne probieren.
-
-## Auf einem anderen Rechner
-
-Export-Vorlagen: `Godot_v4.7.2-stable_export_templates.tpz` (rund 1,3 GB) von github.com/godotengine/godot-builds, im Editor unter "Export-Vorlagen verwalten, Aus Datei installieren". Android: "Command line tools only" (rund 150 MB) von developer.android.com/studio nach `<SDK>\cmdline-tools\latest` entpacken, dann wie oben, zusätzlich `sdk install platform-tools`.
+Die Pakete stehen unter den Bedingungen des Android SDK (https://developer.android.com/studio/terms); das Werkzeug zeigt sie an, fragt aber nicht nach. `--no-metrics` schaltet die Nutzungsdaten an Google ab. Zum Schluss in Godot unter "Editor, Editor-Einstellungen, Export, Android" den "Android SDK Path" eintragen.
 
 ## Bauen und aufs Handy bringen
 
