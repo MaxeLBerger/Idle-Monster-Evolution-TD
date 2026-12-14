@@ -26,7 +26,7 @@ TOWER DEFENSE MIT MONSTERN
 • Nach den ersten zehn Wellen geht es endlos weiter, mit immer neuen Besonderheiten
 
 AUFZIEHEN UND VERWANDELN
-• Sechs Monsterlinien mit je drei Gestalten
+• Zwölf Monsterlinien mit je drei Gestalten
 • Level steigern, Splitter sammeln und die Verwandlung feiern
 • Neue Gefährten beschwörst du mit erspielten Kristallen. Alle Chancen stehen offen da, mit Garantie auf Seltenes
 

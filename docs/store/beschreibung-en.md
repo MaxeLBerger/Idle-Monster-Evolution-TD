@@ -30,7 +30,7 @@ TOWER DEFENSE WITH MONSTERS
 • After the first ten waves the game goes on endlessly, with new twists
 
 RAISE AND EVOLVE
-• Six monster families with three forms each
+• Twelve monster families with three forms each
 • Level up, collect shards and celebrate each evolution
 • Summon new companions with crystals you earn by playing. All odds are shown, with a guaranteed rare after a number of tries
 
