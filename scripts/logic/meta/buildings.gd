@@ -73,13 +73,14 @@ static func upgrade(p: Profile, id: String) -> bool:
 static func effect_text(id: String, l: int) -> String:
 	match id:
 		"truhe":
-			return "+%d %% Ertrag, bis %s Std." % [roundi(TRUHE_RATE * l * 100), _hours(Progression.IDLE_CAP_SECONDS + TRUHE_SECONDS * l)]
+			return Sprache.t("+%d %% Ertrag, bis %s Std.") % [roundi(TRUHE_RATE * l * 100), _hours(Progression.IDLE_CAP_SECONDS + TRUHE_SECONDS * l)]
 		"forschung":
-			return "+%d %% Schaden" % roundi(FORSCHUNG_DAMAGE * l * 100)
+			return Sprache.t("+%d %% Schaden") % roundi(FORSCHUNG_DAMAGE * l * 100)
 		"brutstaette":
-			return "%d %% günstiger aufziehen, +%d Splitter" % [roundi(BRUT_DISCOUNT * l * 100), BRUT_SHARDS * l]
+			var shards := BRUT_SHARDS * l
+			return Sprache.n("%d %% günstiger aufziehen, +%d Splitter", "%d %% günstiger aufziehen, +%d Splitter", shards) % [roundi(BRUT_DISCOUNT * l * 100), shards]
 		"beschwoerkreis":
-			return "+%d %% Gewicht für Seltene" % roundi(KREIS_WEIGHT * l * 100)
+			return Sprache.t("+%d %% Gewicht für Seltene") % roundi(KREIS_WEIGHT * l * 100)
 	return ""
 
 
@@ -123,4 +124,4 @@ static func rare_factor(p: Profile) -> float:
 
 static func _hours(seconds: int) -> String:
 	@warning_ignore("integer_division")
-	return str(seconds / 3600) if seconds % 3600 == 0 else ("%.1f" % (seconds / 3600.0)).replace(".", ",")
+	return str(seconds / 3600) if seconds % 3600 == 0 else ("%.1f" % (seconds / 3600.0)).replace(".", Sprache.decimal_mark())

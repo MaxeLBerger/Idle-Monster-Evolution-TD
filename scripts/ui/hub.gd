@@ -98,7 +98,7 @@ func open_quests() -> TalQuestScreen:
 	if title != null or _leaving or _screens.get_child_count() > 0:
 		return null
 	if not AccountLevel.is_unlocked(profile, "aufgaben"):
-		lager.show_message("Aufgaben gibt es ab Rang %d." % AccountLevel.required_level("aufgaben"))
+		lager.show_message(tr("Aufgaben gibt es ab Rang %d.") % AccountLevel.required_level("aufgaben"))
 		return null
 	var screen := TalQuestScreen.new(profile)
 	screen.changed.connect(_changed)
@@ -311,7 +311,7 @@ func _announce_rank() -> void:
 		return
 	var news := TalInfo.unlocked_between(_known_rank, rank)
 	_known_rank = rank
-	_notice_label.text = "Rang %d erreicht!" % rank + ("" if news.is_empty() else " Neu: " + ", ".join(news))
+	_notice_label.text = tr("Rang %d erreicht!") % rank + ("" if news.is_empty() else " " + tr("Neu: %s") % ", ".join(news))
 	_notice.visible = true
 	_notice.modulate.a = 1.0
 	lager.refresh(profile, true)
@@ -394,6 +394,12 @@ func _fade_from_dark() -> void:
 	var tween := create_tween()
 	tween.tween_property(_fade, "color:a", 0.0, 0.45)
 	tween.tween_callback(_fade.hide)
+
+
+## Die Meldung zum Rang ist fertig zusammengesetzt und würde in der alten Sprache stehen bleiben.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _notice != null:
+		_notice.visible = false
 
 
 func _on_visibility_changed() -> void:

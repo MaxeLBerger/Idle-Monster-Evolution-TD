@@ -112,17 +112,17 @@ func refresh() -> void:
 	elif seconds >= cap:
 		_time_label.text = "Die Truhe ist voll. Leere sie, damit sie weiter sammelt."
 	elif seconds < 60:
-		_time_label.text = "Gerade geleert. Sie sammelt weiter, bis zu %s lang." % TalFormat.duration(cap)
+		_time_label.text = tr("Gerade geleert. Sie sammelt weiter, bis zu %s lang.") % TalFormat.duration(cap)
 	else:
-		_time_label.text = "Gesammelt seit %s (fasst %s)" % [TalFormat.duration(seconds), TalFormat.duration(cap)]
+		_time_label.text = tr("Gesammelt seit %s (fasst %s)") % [TalFormat.duration(seconds), TalFormat.duration(cap)]
 	if shards > 0:
 		var names: Array[String] = []
 		var parts: Dictionary = reward["shards"]
 		for id: String in parts:
-			names.append("%s %d" % [MonsterCatalog.stage_name(id, int(profile.monsters[id]["stage"])), int(parts[id])])
-		_time_label.text += "\nSplitter: " + ", ".join(names)
+			names.append("%s %d" % [tr(MonsterCatalog.stage_name(id, int(profile.monsters[id]["stage"]))), int(parts[id])])
+		_time_label.text += "\n" + tr("Splitter: %s") % ", ".join(names)
 	var rates := IdleChest.rate(profile)
-	_rate.text = "Je Stunde %s Gold und %s Essenz. Höhere Rekordwellen füllen schneller." % [TalFormat.number(int(rates["gold"])), TalFormat.number(int(rates["essence"]))]
+	_rate.text = tr("Je Stunde %s Gold und %s Essenz. Höhere Rekordwellen füllen schneller.") % [TalFormat.number(int(rates["gold"])), TalFormat.number(int(rates["essence"]))]
 	collect_button.disabled = int(reward["gold"]) <= 0 and int(reward["essence"]) <= 0
 	collect_button.text = "Noch leer" if collect_button.disabled else "Truhe leeren"
 
@@ -136,7 +136,7 @@ func _show_lines(reward: Dictionary) -> void:
 		_lines.add_child(TalUi.label(line["label"], "Leise", TalTheme.SCHRIFT_KLEIN))
 		for key: String in ["gold", "essence"]:
 			var value := int(line[key])
-			var part := TalUi.label("%s %s" % ["+" + TalFormat.number(value), "Gold" if key == "gold" else "Essenz"] if value != 0 else "", "Label", TalTheme.SCHRIFT_KLEIN)
+			var part := TalUi.label("%s %s" % ["+" + TalFormat.number(value), tr("Gold") if key == "gold" else tr("Essenz")] if value != 0 else "", "Label", TalTheme.SCHRIFT_KLEIN)
 			part.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			_lines.add_child(part)
 
@@ -150,9 +150,10 @@ func collect() -> Dictionary:
 	resources.refresh(profile, true)
 	refresh()
 	_chest.texture = TalUi.icon_texture("chest_big_open")
-	_floating.text = "+%s Gold   +%s Essenz" % [TalFormat.number(int(reward["gold"])), TalFormat.number(int(reward["essence"]))]
+	_floating.text = tr("+%s Gold   +%s Essenz") % [TalFormat.number(int(reward["gold"])), TalFormat.number(int(reward["essence"]))]
 	if TalInfo.shard_count(reward) > 0:
-		_floating.text += "   +%d Splitter" % TalInfo.shard_count(reward)
+		var shards := TalInfo.shard_count(reward)
+		_floating.text += "   " + Sprache.n("+%d Splitter", "+%d Splitter", shards) % shards
 	_burst.strength = 1.2
 	_opened = 2.5
 	TalUi.pop(_chest, 0.22)

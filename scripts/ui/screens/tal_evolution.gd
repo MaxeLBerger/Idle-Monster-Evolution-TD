@@ -45,7 +45,7 @@ func _init(p_id: String, p_from: int, p_to: int, p_level: int) -> void:
 	add_child(safe)
 	var column := TalUi.vbox(6)
 	safe.add_child(column)
-	_headline = TalUi.centered("%s regt sich …" % MonsterCatalog.stage_name(id, from_stage), "Titel", TalTheme.SCHRIFT_TITEL)
+	_headline = TalUi.centered(tr("%s regt sich …") % tr(MonsterCatalog.stage_name(id, from_stage)), "Titel", TalTheme.SCHRIFT_TITEL)
 	column.add_child(_headline)
 	_subline = TalUi.stars(from_stage, MonsterCatalog.MAX_STAGE, 46)
 	column.add_child(_subline)
@@ -120,7 +120,7 @@ func reveal() -> void:
 	_hint.modulate.a = 1.0
 	_burst.gather = false
 	_burst.strength = 0.9
-	_headline.text = "%s ist jetzt %s!" % [MonsterCatalog.stage_name(id, from_stage), MonsterCatalog.stage_name(id, to_stage)]
+	_headline.text = tr("%s ist jetzt %s!") % [tr(MonsterCatalog.stage_name(id, from_stage)), tr(MonsterCatalog.stage_name(id, to_stage))]
 	for i in _subline.get_child_count():
 		(_subline.get_child(i) as TextureRect).texture = TalUi.icon_texture("star" if i < to_stage else "star_empty")
 	_fill_facts()
@@ -169,7 +169,7 @@ func _fact(symbol: String, caption: String, value: String) -> PanelContainer:
 	var texts := TalUi.vbox(0)
 	row.add_child(texts)
 	texts.add_child(TalUi.label(caption, "Leise", TalTheme.SCHRIFT_KLEIN))
-	var line := TalUi.paragraph(value, 230, "Zahl", TalTheme.SCHRIFT_KNOPF if value.length() < 20 else TalTheme.SCHRIFT_KLEIN)
+	var line := TalUi.paragraph(value, 230, "Zahl", TalTheme.SCHRIFT_KNOPF if tr(value).length() < 20 else TalTheme.SCHRIFT_KLEIN)
 	texts.add_child(line)
 	return plate
 

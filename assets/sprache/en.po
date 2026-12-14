@@ -1,0 +1,1588 @@
+# Englische Übersetzung. msgid ist der deutsche Text aus dem Code (siehe scripts/data/sprache.gd).
+msgid ""
+msgstr ""
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Monster: Stufen und Rollen
+
+msgid "Moosling"
+msgstr "Mossling"
+
+msgid "Mooswart"
+msgstr "Mosswarden"
+
+msgid "Wurzelkoloss"
+msgstr "Root Colossus"
+
+msgid "Glutfunk"
+msgstr "Emberspark"
+
+msgid "Glutfuchs"
+msgstr "Emberfox"
+
+msgid "Sonnenwolf"
+msgstr "Sunwolf"
+
+msgid "Tröpfling"
+msgstr "Dripling"
+
+msgid "Bachmolch"
+msgstr "Brook Newt"
+
+msgid "Quellwächter"
+msgstr "Spring Warden"
+
+msgid "Wolkling"
+msgstr "Cloudling"
+
+msgid "Böenhüpfer"
+msgstr "Gusthopper"
+
+msgid "Himmelswidder"
+msgstr "Sky Ram"
+
+msgid "Kiesling"
+msgstr "Pebbling"
+
+msgid "Felsbock"
+msgstr "Cragbuck"
+
+msgid "Bergriese"
+msgstr "Hill Giant"
+
+msgid "Pilzling"
+msgstr "Shroomling"
+
+msgid "Sporenwicht"
+msgstr "Spore Imp"
+
+msgid "Myzelkönig"
+msgstr "Mycel King"
+
+msgid "Leuchtling"
+msgstr "Glowling"
+
+msgid "Mondfalter"
+msgstr "Moon Moth"
+
+msgid "Astralschwinge"
+msgstr "Astral Wing"
+
+msgid "Zirpel"
+msgstr "Chirplet"
+
+msgid "Donnerkäfer"
+msgstr "Thunder Beetle"
+
+msgid "Gewitterhorn"
+msgstr "Stormhorn"
+
+msgid "Perling"
+msgstr "Pearling"
+
+msgid "Korallenotter"
+msgstr "Coral Otter"
+
+msgid "Gezeitenfürst"
+msgstr "Tide Lord"
+
+msgid "Kristalling"
+msgstr "Crystling"
+
+msgid "Edelpanzer"
+msgstr "Gemshell"
+
+msgid "Prismakoloss"
+msgstr "Prism Colossus"
+
+msgid "Pusteling"
+msgstr "Puffling"
+
+msgid "Lichtschirm"
+msgstr "Sunshade"
+
+msgid "Sternenblüte"
+msgstr "Starbloom"
+
+msgid "Flammling"
+msgstr "Flameling"
+
+msgid "Glutgefieder"
+msgstr "Ember Plume"
+
+msgid "Sonnenphönix"
+msgstr "Sun Phoenix"
+
+msgid "Flächenschaden"
+msgstr "Area Damage"
+
+msgid "Einzelziel"
+msgstr "Single Target"
+
+msgid "Verlangsamen"
+msgstr "Slow"
+
+msgid "Mehrfachschuss"
+msgstr "Multishot"
+
+msgid "Schwere Treffer"
+msgstr "Heavy Hits"
+
+msgid "Sporenmal"
+msgstr "Spore Mark"
+
+msgid "Leuchtschütze"
+msgstr "Light Archer"
+
+msgid "Kettenblitz"
+msgstr "Chain Lightning"
+
+msgid "Gezeitenwoge"
+msgstr "Tidal Surge"
+
+msgid "Panzerbrecher"
+msgstr "Armour Breaker"
+
+msgid "Stärkt Nachbarn"
+msgstr "Boosts Neighbours"
+
+msgid "Phönixglut"
+msgstr "Phoenix Fire"
+
+# Fähigkeiten
+
+msgid "Wurzelgriff"
+msgstr "Root Grip"
+
+msgid "Wurzeln packen die Gegner rund um das Ziel und halten sie fest."
+msgstr "Roots seize the enemies around the target and hold them fast."
+
+msgid "Dornenwald"
+msgstr "Thorn Forest"
+
+msgid "Ein Dornendickicht hält eine große Gruppe fest und zerkratzt sie."
+msgstr "A thicket of thorns holds a large group and scratches them."
+
+msgid "Glutstoß"
+msgstr "Ember Strike"
+
+msgid "Ein gewaltiger Treffer, der das Ziel in Brand setzt."
+msgstr "A mighty blow that sets the target on fire."
+
+msgid "Sonnenheulen"
+msgstr "Sun Howl"
+
+msgid "Ein Heulen wie die Mittagssonne: Alles in Reichweite brennt."
+msgstr "A howl like the midday sun: everything in range burns."
+
+msgid "Flutwelle"
+msgstr "Flood Wave"
+
+msgid "Eine Welle spült die Gegner ein Stück den Weg zurück."
+msgstr "A wave washes the enemies some way back along the path."
+
+msgid "Springflut"
+msgstr "Spring Tide"
+
+msgid "Die Springflut reißt Schilde fort, spült weit zurück und bremst."
+msgstr "The spring tide tears shields away, washes foes far back and slows them."
+
+msgid "Wirbelwind"
+msgstr "Whirlwind"
+
+msgid "Ein frischer Wirbelsturm drängt Gegner ums Ziel zurück und bremst sie."
+msgstr "A fresh whirlwind drives back the enemies around the target and slows them."
+
+msgid "Wolkenbruch"
+msgstr "Cloudburst"
+
+msgid "Ein tobender Wolkenbruch reißt Schilde fort, wirbelt Gruppen zurück und lähmt ihren Schritt."
+msgstr "A raging cloudburst tears shields away, hurls groups back and hampers their steps."
+
+msgid "Beben"
+msgstr "Quake"
+
+msgid "Der Boden bebt und betäubt alles in Reichweite."
+msgstr "The ground shakes and stuns everything in range."
+
+msgid "Bergsturz"
+msgstr "Rockslide"
+
+msgid "Felsen prasseln herab, betäuben und zertrümmern jede Panzerung."
+msgstr "Rocks rain down, stun and shatter all armour."
+
+msgid "Sporenwolke"
+msgstr "Spore Cloud"
+
+msgid "Dichte Leuchtsporen bremsen eine Gruppe stark aus und machen sie verwundbar."
+msgstr "Thick glowing spores slow a group heavily and make it vulnerable."
+
+msgid "Schlummerhain"
+msgstr "Slumber Grove"
+
+msgid "Ein leuchtender Pilzring schläfert Gegner ein, entblößt sie und zehrt an ihrer Kraft."
+msgstr "A glowing mushroom ring lulls enemies to sleep, exposes them and saps their strength."
+
+msgid "Mondstrahl"
+msgstr "Moonbeam"
+
+msgid "Gebündeltes Mondlicht trifft die zwei stärksten Ziele, zerbricht Schilde und entblößt sie."
+msgstr "Focused moonlight hits the two strongest targets, breaks shields and exposes them."
+
+msgid "Sternenschauer"
+msgstr "Star Shower"
+
+msgid "Sternschnuppen schlagen in bis zu fünf starke Gegner ein, brechen Schilde und blenden sie."
+msgstr "Shooting stars strike up to five strong enemies, break shields and dazzle them."
+
+msgid "Blitzschlag"
+msgstr "Lightning Strike"
+
+msgid "Blitze schlagen in die vier stärksten Gegner in Reichweite."
+msgstr "Lightning strikes the four strongest enemies in range."
+
+msgid "Donnerchor"
+msgstr "Thunder Choir"
+
+msgid "Der Donner trifft und lähmt alles in Reichweite."
+msgstr "Thunder hits and stuns everything in range."
+
+msgid "Quellstrudel"
+msgstr "Spring Vortex"
+
+msgid "Ein reißender Strudel hält Gegner rund um das Ziel fest und bremst sie nachhaltig."
+msgstr "A torrent holds the enemies around the target and slows them for a long time."
+
+msgid "Gezeitenbruch"
+msgstr "Tide Breaker"
+
+msgid "Die Gezeitenwoge bricht Schilde, spült alles zurück und erfrischt nahe Verbündete."
+msgstr "The tidal surge breaks shields, washes everything back and refreshes nearby allies."
+
+msgid "Prismenstoß"
+msgstr "Prism Burst"
+
+msgid "Kristallspitzen brechen unter drei starken Gegnern hervor und zertrümmern Schild wie Panzer."
+msgstr "Crystal spikes erupt under three strong enemies and shatter shields and armour."
+
+msgid "Kristallgewitter"
+msgstr "Crystal Storm"
+
+msgid "Ein funkelndes Kristallgewitter zerschmettert im Umkreis jede Deckung und beflügelt Nachbarn."
+msgstr "A sparkling crystal storm smashes all cover nearby and spurs on neighbours."
+
+msgid "Pollenschauer"
+msgstr "Pollen Shower"
+
+msgid "Leuchtende Pollen: Monster in der Nähe greifen schneller an."
+msgstr "Glowing pollen: nearby monsters attack faster."
+
+msgid "Sternenlicht beflügelt Verbündete, entblößt Gegner und heilt einmal je Welle die Quelle."
+msgstr "Starlight spurs on allies, exposes enemies and heals the spring once per wave."
+
+msgid "Flammenschwinge"
+msgstr "Flame Wing"
+
+msgid "Ein feuriger Flügelschlag fegt über eine Gegnergruppe und steckt sie lichterloh in Brand."
+msgstr "A fiery wingbeat sweeps over a group of enemies and sets them ablaze."
+
+msgid "Phönixglanz"
+msgstr "Phoenix Radiance"
+
+msgid "Sonnenfeuer verbrennt alles in Reichweite, feuert Verbündete an und heilt einmal je Welle die Quelle."
+msgstr "Sunfire burns everything in range, rouses allies and heals the spring once per wave."
+
+# Gegner
+
+msgid "Nebling"
+msgstr "Mistling"
+
+msgid "Huschschatten"
+msgstr "Dartshade"
+
+msgid "Dunstklotz"
+msgstr "Haze Lump"
+
+msgid "Schattenmotte"
+msgstr "Shadow Moth"
+
+msgid "Borkenkriecher"
+msgstr "Bark Crawler"
+
+msgid "Irrlicht"
+msgstr "Wisp"
+
+msgid "Schleierwächter"
+msgstr "Veil Guard"
+
+msgid "Dunstweberin"
+msgstr "Haze Weaver"
+
+msgid "Dunstblase"
+msgstr "Haze Bubble"
+
+msgid "Nebelfetzen"
+msgstr "Mist Shred"
+
+msgid "Nebelfürst"
+msgstr "Mist Lord"
+
+msgid "Schnell"
+msgstr "Fast"
+
+msgid "Gepanzert"
+msgstr "Armoured"
+
+msgid "Schild"
+msgstr "Shield"
+
+msgid "Heilt"
+msgstr "Heals"
+
+msgid "Teilt sich"
+msgstr "Splits"
+
+msgid "Sprintet"
+msgstr "Dashes"
+
+msgid "Ein Fetzen Nebel mit Augen. Harmlos, aber selten allein."
+msgstr "A scrap of mist with eyes. Harmless, but rarely alone."
+
+msgid "Rennt, so schnell es kann."
+msgstr "Runs as fast as it can."
+
+msgid "Träge und sehr zäh. Wurzeln dringen durch."
+msgstr "Sluggish and very tough. Roots get through."
+
+msgid "Kommt in Schwärmen."
+msgstr "Comes in swarms."
+
+msgid "Harte Borke, die nur Feuer schätzt."
+msgstr "Hard bark that only fears fire."
+
+msgid "Zuckt immer wieder blitzschnell voran."
+msgstr "Keeps darting forward in a flash."
+
+msgid "Ein Schleier fängt Schaden ab und wächst nach, wenn man ihm Ruhe lässt."
+msgstr "A veil absorbs damage and grows back if left alone."
+
+msgid "Webt die Wunden der Nachbarn zu. Zuerst ausschalten."
+msgstr "Weaves its neighbours' wounds shut. Take it out first."
+
+msgid "Zerplatzt in drei Fetzen."
+msgstr "Bursts into three shreds."
+
+msgid "Der Rest einer Dunstblase."
+msgstr "What is left of a haze bubble."
+
+msgid "Herr des Nebels. Ruft Diener, wechselt seine Schwäche und haucht Monster benommen."
+msgstr "Lord of the mist. Calls servants, changes weakness and breathes monsters into a daze."
+
+# Elemente und Seltenheit
+
+msgid "Wald"
+msgstr "Nature"
+
+msgid "Feuer"
+msgstr "Fire"
+
+msgid "Wasser"
+msgstr "Water"
+
+msgid "Stein"
+msgstr "Stone"
+
+msgid "Sturm"
+msgstr "Storm"
+
+msgid "Licht"
+msgstr "Light"
+
+msgid "Gewöhnlich"
+msgstr "Common"
+
+msgid "Selten"
+msgstr "Rare"
+
+msgid "Episch"
+msgstr "Epic"
+
+msgid "Legendär"
+msgstr "Legendary"
+
+# Karten
+
+msgid "Quellwiese"
+msgstr "Spring Meadow"
+
+msgid "Drei lange Kehren über die Wiese."
+msgstr "Three long bends across the meadow."
+
+msgid "Wasserfallklamm"
+msgstr "Waterfall Gorge"
+
+msgid "Enge Schleifen zwischen den Felsen. Wenig Platz für weite Würfe."
+msgstr "Tight loops between the rocks. Little room for long throws."
+
+msgid "Mondhain"
+msgstr "Moon Grove"
+
+msgid "Ein Spiralweg zur Quelle in der Mitte. Gute Plätze sind rar."
+msgstr "A spiral path to the spring in the middle. Good spots are scarce."
+
+msgid "Karten"
+msgstr "Maps"
+
+msgid "Karte: %s"
+msgstr "Map: %s"
+
+msgid "Karte wählen (Taste K)"
+msgstr "Choose map (K key)"
+
+msgid "Erreiche Welle %d. Deine beste: %d."
+msgstr "Reach wave %d. Your best: %d."
+
+msgid "Gewählt"
+msgstr "Selected"
+
+msgid "Wählen"
+msgstr "Select"
+
+msgid "Ab Welle %d"
+msgstr "From wave %d"
+
+# Endlos-Besonderheiten
+
+msgid "Eiliger Nebel"
+msgstr "Hasty Mist"
+
+msgid "Gegner sind 20 % schneller."
+msgstr "Enemies are 20% faster."
+
+msgid "Dichter Nebel"
+msgstr "Dense Mist"
+
+msgid "Gegner haben 25 % mehr Leben."
+msgstr "Enemies have 25% more health."
+
+msgid "Harte Schale"
+msgstr "Hard Shell"
+
+msgid "Gegner tragen zusätzliche Panzerung."
+msgstr "Enemies wear extra armour."
+
+msgid "Schleierdunst"
+msgstr "Veil Haze"
+
+msgid "Alle Gegner tragen einen Schleier."
+msgstr "All enemies wear a veil."
+
+msgid "Schwarm"
+msgstr "Swarm"
+
+msgid "Viel mehr, aber schwächere Gegner."
+msgstr "Many more, but weaker enemies."
+
+msgid "Zäher Nebel"
+msgstr "Stubborn Mist"
+
+msgid "Gegner erholen sich langsam."
+msgstr "Enemies slowly recover."
+
+msgid "Tauregen"
+msgstr "Dew Rain"
+
+msgid "Besiegte Gegner geben 50 % mehr Tau."
+msgstr "Defeated enemies give 50% more dew."
+
+# Wochenereignisse
+
+msgid "Eilnebel"
+msgstr "Rushing Mist"
+
+msgid "Ein scharfer Wind treibt den Nebel durchs Tal."
+msgstr "A sharp wind drives the mist through the valley."
+
+msgid "Nebelwesen sind 20 % schneller, dafür geben sie 40 % mehr Tau."
+msgstr "Mist creatures are 20% faster but give 40% more dew."
+
+msgid "Mottenzug"
+msgstr "Moth Flight"
+
+msgid "Vom Berg kommen ganze Wolken von Nebelwesen."
+msgstr "Whole clouds of mist creatures pour down the mountain."
+
+msgid "50 % mehr Nebelwesen, jedes mit 30 % weniger Leben und 25 % weniger Tau."
+msgstr "50% more mist creatures, each with 30% less health and 25% less dew."
+
+msgid "Borkenfrost"
+msgstr "Bark Frost"
+
+msgid "Über Nacht hat der Frost den Nebel hart gemacht."
+msgstr "Overnight the frost has hardened the mist."
+
+msgid "Nebelwesen tragen +2 Panzerung, dafür laden Fähigkeiten 30 % schneller."
+msgstr "Mist creatures wear +2 armour, but abilities recharge 30% faster."
+
+msgid "Quellfest"
+msgstr "Spring Festival"
+
+msgid "Die Quelle sprudelt, und der Nebel drängt dichter heran."
+msgstr "The spring is bubbling, and the mist presses closer."
+
+msgid "Du beginnst mit 160 Tau mehr, die Nebelwesen haben 20 % mehr Leben."
+msgstr "You start with 160 more dew, the mist creatures have 20% more health."
+
+msgid "Ereignis"
+msgstr "Event"
+
+msgid "Wochenereignis (Taste E)"
+msgstr "Weekly event (E key)"
+
+msgid "Abgeholt: %s"
+msgstr "Claimed: %s"
+
+msgid "Erreichte Stufen werden am Ende des Ereignisses von selbst gutgeschrieben."
+msgstr "Tiers you reach are credited automatically when the event ends."
+
+msgid "Vom letzten Ereignis gutgeschrieben: %s"
+msgstr "Credited from the last event: %s"
+
+msgid "Die Regel gilt in jedem Kampf, solange das Ereignis läuft."
+msgstr "The rule applies to every battle while the event lasts."
+
+msgid "Abgewehrte Wellen: %s"
+msgstr "Waves held off: %s"
+
+msgid "Vertriebene Nebelwesen: %s"
+msgstr "Mist creatures driven off: %s"
+
+msgid "Stufe %d"
+msgstr "Tier %d"
+
+msgid "ab %s Wellen"
+msgstr "at %s waves"
+
+msgid "ab %s Nebelwesen"
+msgstr "at %s creatures"
+
+msgid "Erfahrung"
+msgstr "Experience"
+
+msgid "Abholen"
+msgstr "Claim"
+
+msgid "Erledigt"
+msgstr "Done"
+
+msgid "Noch %s"
+msgstr "%s left"
+
+msgid "noch %s"
+msgstr "%s left"
+
+msgid "%s Gold"
+msgstr "%s gold"
+
+msgid "%s Essenz"
+msgstr "%s essence"
+
+msgid "%s Kristalle"
+msgstr "%s crystals"
+
+msgid "%s Erfahrung"
+msgstr "%s experience"
+
+# Rang und Freischaltungen
+
+msgid "Beschwören"
+msgstr "Summon"
+
+msgid "Aufgaben"
+msgstr "Quests"
+
+msgid "Erfolge"
+msgstr "Feats"
+
+msgid "Vierter Teamplatz"
+msgstr "Fourth team slot"
+
+msgid "Wochenereignisse"
+msgstr "Weekly events"
+
+msgid "Schatztruhe ausbauen"
+msgstr "Chest upgrades"
+
+msgid "Kampfschule"
+msgstr "Battle School"
+
+msgid "Zehnfach beschwören"
+msgstr "Summon ten at once"
+
+msgid "Brutstätte"
+msgstr "Hatchery"
+
+msgid "Beschwörkreis"
+msgstr "Summoning Circle"
+
+msgid "Fünfter Teamplatz"
+msgstr "Fifth team slot"
+
+msgid "Rang %d"
+msgstr "Rank %d"
+
+msgid "Rang %d: %s"
+msgstr "Rank %d: %s"
+
+msgid "Rang %d erreicht!"
+msgstr "Rank %d reached!"
+
+msgid "Ab Rang %d"
+msgstr "From rank %d"
+
+msgid "höchster Rang"
+msgstr "top rank"
+
+msgid "Erfahrung %d / %d"
+msgstr "Experience %d / %d"
+
+msgid "Neu: %s"
+msgstr "New: %s"
+
+msgid "Neue Karte: %s"
+msgstr "New map: %s"
+
+# Aufgaben und Erfolge
+
+msgid "Wehre %d Wellen ab"
+msgstr "Hold off %d waves"
+
+msgid "Bestehe %d Kämpfe"
+msgstr "Complete %d battles"
+
+msgid "Ziehe Monster %d Level höher"
+msgstr "Raise monsters by %d levels"
+
+msgid "Vertreibe %d Nebelwesen"
+msgstr "Drive off %d mist creatures"
+
+msgid "Leere die Schatztruhe"
+msgstr "Empty the treasure chest"
+
+msgid "Beschwöre ein Monster"
+msgstr "Summon a monster"
+
+msgid "Besiege einen Nebelfürsten"
+msgstr "Defeat a Mist Lord"
+
+msgid "Wehre insgesamt %d Wellen ab"
+msgstr "Hold off %d waves in total"
+
+msgid "Vertreibe insgesamt %d Nebelwesen"
+msgstr "Drive off %d mist creatures in total"
+
+msgid "Steigere Level insgesamt %d Mal"
+msgstr "Level up %d times in total"
+
+msgid "Beschwöre insgesamt %d Mal"
+msgstr "Summon %d times in total"
+
+msgid "Verwandle insgesamt %d Mal"
+msgstr "Evolve %d times in total"
+
+msgid "Talwächter"
+msgstr "Valley Guardian"
+
+msgid "Erreiche Welle %d"
+msgstr "Reach wave %d"
+
+msgid "Nebelbrecher"
+msgstr "Mistbreaker"
+
+msgid "Monsterfreund"
+msgstr "Monster Friend"
+
+msgid "Sammle %d Monster"
+msgstr "Collect %d monsters"
+
+msgid "Aufzucht"
+msgstr "Raising"
+
+msgid "Verwandlungen schaffen: %d"
+msgstr "Evolutions achieved: %d"
+
+msgid "Baumeister"
+msgstr "Builder"
+
+msgid "Stufen erforschen: %d"
+msgstr "Research levels: %d"
+
+msgid "Hüter der Quelle"
+msgstr "Keeper of the Spring"
+
+msgid "Erreiche Rang %d"
+msgstr "Reach rank %d"
+
+msgid "Sternenstunde"
+msgstr "Shining Hour"
+
+msgid "Beschwöre %d legendäres Monster"
+msgstr "Summon %d legendary monster"
+
+msgid "Heute"
+msgstr "Today"
+
+msgid "Dauerhaft"
+msgstr "Ongoing"
+
+msgid "Erfolge ab Rang %d"
+msgstr "Feats from rank %d"
+
+msgid "Alle Tagesaufgaben schaffen"
+msgstr "Complete all daily quests"
+
+msgid "Neue Aufgaben in %s"
+msgstr "New quests in %s"
+
+msgid "Aufgaben gibt es ab Rang %d."
+msgstr "Quests unlock at rank %d."
+
+msgid "Aufgaben und Erfolge (Taste A)"
+msgstr "Quests and feats (A key)"
+
+# Forschung
+
+msgid "Kampf"
+msgstr "Combat"
+
+msgid "Sammeln"
+msgstr "Gathering"
+
+msgid "Forschung"
+msgstr "Research"
+
+msgid "Forschen"
+msgstr "Research"
+
+msgid "Schatztruhe"
+msgstr "Treasure Chest"
+
+msgid "Sammelt mehr und länger, während du fort bist."
+msgstr "Gathers more, and for longer, while you are away."
+
+msgid "Alle Monster schlagen härter zu."
+msgstr "All monsters hit harder."
+
+msgid "Aufziehen wird günstiger, Doppelte geben mehr Splitter."
+msgstr "Raising gets cheaper, duplicates give more shards."
+
+msgid "Seltene Monster erscheinen häufiger."
+msgstr "Rare monsters appear more often."
+
+msgid "Tauvorrat"
+msgstr "Dew Stock"
+
+msgid "Jeder Kampf beginnt mit mehr Tau."
+msgstr "Every battle starts with more dew."
+
+msgid "Kraftquell"
+msgstr "Power Font"
+
+msgid "Fähigkeiten sind schneller wieder bereit."
+msgstr "Abilities are ready again sooner."
+
+msgid "Kampfkunst"
+msgstr "Battle Craft"
+
+msgid "Jede Stufe macht alle Monster ein wenig stärker."
+msgstr "Each level makes all monsters a little stronger."
+
+msgid "Splitterkunde"
+msgstr "Shard Lore"
+
+msgid "Aus jedem Kampf bringst du mehr Splitter mit."
+msgstr "You bring more shards home from every battle."
+
+msgid "Zuchtwissen"
+msgstr "Breeding Lore"
+
+msgid "Jede Stufe macht das Aufziehen ein wenig günstiger."
+msgstr "Each level makes raising a little cheaper."
+
+msgid "Beutesinn"
+msgstr "Loot Sense"
+
+msgid "Kämpfe bringen mehr Gold nach Hause."
+msgstr "Battles bring more gold home."
+
+msgid "Essenzfang"
+msgstr "Essence Catch"
+
+msgid "Kämpfe bringen mehr Essenz nach Hause."
+msgstr "Battles bring more essence home."
+
+msgid "Sammelkunst"
+msgstr "Gathering Craft"
+
+msgid "Jede Stufe füllt Truhe und Taschen ein wenig mehr."
+msgstr "Each level fills chest and pockets a little more."
+
+msgid "+%d Tau zu Kampfbeginn"
+msgstr "+%d dew at battle start"
+
+msgid "Fähigkeiten %d %% früher bereit"
+msgstr "Abilities ready %d%% sooner"
+
+msgid "Aufziehen %s %% günstiger"
+msgstr "Raising %s%% cheaper"
+
+msgid "+%d %% Gold aus Kämpfen"
+msgstr "+%d%% gold from battles"
+
+msgid "+%d %% Essenz aus Kämpfen"
+msgstr "+%d%% essence from battles"
+
+msgid "+%d %% Ertrag aus Truhe und Kämpfen"
+msgstr "+%d%% yield from chest and battles"
+
+msgid "+%d %% Ertrag, bis %s Std."
+msgstr "+%d%% yield, up to %s h"
+
+msgid "+%d %% Schaden"
+msgstr "+%d%% damage"
+
+msgid "+%d %% Gewicht für Seltene"
+msgstr "+%d%% weight for rare ones"
+
+msgid "Einzelheiten"
+msgstr "Details"
+
+msgid "Stufe %d, ohne Ende"
+msgstr "Level %d, endless"
+
+msgid "Stufe %d von %d"
+msgstr "Level %d of %d"
+
+msgid "Jetzt: %s"
+msgstr "Now: %s"
+
+msgid "Danach: %s"
+msgstr "Next: %s"
+
+msgid "Voll erforscht!"
+msgstr "Fully researched!"
+
+msgid "Braucht zuerst %s auf Stufe %d."
+msgstr "Needs %s at level %d first."
+
+# Führung
+
+msgid "Nebel kriecht ins Quelltal. Deine Monster helfen dir, die Quelle zu schützen."
+msgstr "Mist is creeping into Quelltal. Your monsters help you protect the spring."
+
+msgid "Brich auf in den Kampf!"
+msgstr "Set off into battle!"
+
+msgid "Wähle ein Monster und tippe auf einen Bauplatz am Weg."
+msgstr "Pick a monster and tap a spot beside the path."
+
+msgid "Bereit? Rufe die erste Welle."
+msgstr "Ready? Call the first wave."
+
+msgid "Deine Monster kämpfen allein. Besiegte Nebelwesen geben Tau für neue Helfer."
+msgstr "Your monsters fight on their own. Defeated mist creatures give dew for new helpers."
+
+msgid "Gut gemacht! Kehre ins Lager zurück und nimm deine Beute mit."
+msgstr "Well done! Return to camp and take your loot with you."
+
+msgid "Mit Gold ziehst du deine Monster auf. Steigere ein Level."
+msgstr "You raise your monsters with gold. Gain a level."
+
+msgid "Im Beschwörkreis warten neue Gefährten."
+msgstr "New companions are waiting in the summoning circle."
+
+msgid "Jeden Tag gibt es neue Aufgaben mit Belohnungen."
+msgstr "Every day brings new quests with rewards."
+
+msgid "Führung beenden"
+msgstr "End tutorial"
+
+msgid "Weiter"
+msgstr "Continue"
+
+# Kampfanzeige
+
+msgid "Quelle %d / %d"
+msgstr "Spring %d / %d"
+
+msgid "Welle %d"
+msgstr "Wave %d"
+
+msgid "noch %d"
+msgstr "%d left"
+
+msgid "frei"
+msgstr "clear"
+
+msgid "Vorgezogen: +%d Tau!"
+msgstr "Called early: +%d dew!"
+
+msgid "Nebelhauch! Die Monster sind kurz benommen."
+msgstr "Mist breath! The monsters are dazed for a moment."
+
+msgid "Das Tal atmet auf!"
+msgstr "The valley breathes again!"
+
+msgid "Ab jetzt zieht der Nebel endlos weiter."
+msgstr "From now on the mist never stops coming."
+
+msgid "Wähle zuerst unten ein Monster."
+msgstr "Pick a monster below first."
+
+msgid "Noch nicht genug Tau. Nebelwesen und Wellen bringen mehr."
+msgstr "Not enough dew yet. Mist creatures and waves bring more."
+
+msgid "Quelle stärken: ein Leben gegen Tau (Taste H)"
+msgstr "Mend the spring: one life for dew (H key)"
+
+msgid "+1 Leben\n%d Tau"
+msgstr "+1 life\n%d dew"
+
+msgid "Leben der Quelle und dein Tau zum Aufstellen"
+msgstr "Life of the spring and your dew for placing monsters"
+
+msgid "Als Nächstes"
+msgstr "Up next"
+
+msgid "Als Nächstes: Welle %d"
+msgstr "Up next: wave %d"
+
+msgid "Tempo %d (Taste F)"
+msgstr "Speed %d (F key)"
+
+msgid "Wellen von selbst starten"
+msgstr "Start waves automatically"
+
+msgid "Wellen starten von selbst."
+msgstr "Waves start on their own."
+
+msgid "Wellen startest du selbst."
+msgstr "You start the waves yourself."
+
+msgid "Pause (Taste P oder Esc)"
+msgstr "Pause (P or Esc key)"
+
+msgid "Leertaste"
+msgstr "Space bar"
+
+msgid "Abbrechen"
+msgstr "Cancel"
+
+msgid "Die Fähigkeit lädt noch."
+msgstr "The ability is still recharging."
+
+msgid "Fähigkeiten wirken nur während einer Welle."
+msgstr "Abilities only work during a wave."
+
+msgid "Gerade kein lohnendes Ziel in Reichweite."
+msgstr "No worthwhile target in range right now."
+
+msgid "Der Nebelfürst wandelt sich!"
+msgstr "The Mist Lord is changing!"
+
+msgid "Jetzt anfällig: %s"
+msgstr "Now weak to: %s"
+
+msgid "Der Nebelfürst naht!"
+msgstr "The Mist Lord is coming!"
+
+msgid "Der Nebel zieht heran."
+msgstr "The mist rolls in."
+
+msgid "Welle %d geschafft!"
+msgstr "Wave %d cleared!"
+
+msgid "+%d Gold für die Heimkehr"
+msgstr "+%d gold to take home"
+
+msgid "anfällig"
+msgstr "weak to"
+
+msgid "hält stand"
+msgstr "resists"
+
+msgid "Tippe auf einen freien Bauplatz für %s."
+msgstr "Tap a free spot for %s."
+
+msgid "Wähle unten ein Monster und stelle es auf einen Bauplatz."
+msgstr "Pick a monster below and place it on a spot."
+
+msgid "Vorziehen +%d Tau"
+msgstr "Call early +%d dew"
+
+msgid "Welle läuft"
+msgstr "Wave running"
+
+msgid "Welle %d starten"
+msgstr "Start wave %d"
+
+msgid "Welle %d in %d"
+msgstr "Wave %d in %d"
+
+msgid "%s (Taste %d)"
+msgstr "%s (%d key)"
+
+msgid "im Einsatz"
+msgstr "deployed"
+
+# Platz-Fenster
+
+msgid "Fähigkeit"
+msgstr "Ability"
+
+msgid "Taste Q"
+msgstr "Q key"
+
+msgid "Auto\nan"
+msgstr "Auto\non"
+
+msgid "Auto\naus"
+msgstr "Auto\noff"
+
+msgid "Selbstauslöser (Taste E)"
+msgstr "Auto-cast (E key)"
+
+msgid "Fähigkeit ab der Verwandlung"
+msgstr "Ability after evolving"
+
+msgid "Stärken"
+msgstr "Boost"
+
+msgid "Taste U"
+msgstr "U key"
+
+msgid "Ziel"
+msgstr "Target"
+
+msgid "Wen zuerst angreifen (Taste T)"
+msgstr "Whom to attack first (T key)"
+
+msgid "Zurückrufen"
+msgstr "Recall"
+
+msgid "Zurückrufen (Taste R)"
+msgstr "Recall (R key)"
+
+msgid "Voll gestärkt"
+msgstr "Fully boosted"
+
+msgid "Stärken · %d Tau"
+msgstr "Boost · %d dew"
+
+msgid "Ziel:\n%s"
+msgstr "Target:\n%s"
+
+msgid "Zurückrufen\n+%d Tau"
+msgstr "Recall\n+%d dew"
+
+msgid "Benommen"
+msgstr "Dazed"
+
+msgid "%s (Taste Q)"
+msgstr "%s (Q key)"
+
+msgid "Schließen (Esc)"
+msgstr "Close (Esc)"
+
+msgid "Vorderster"
+msgstr "First"
+
+msgid "Hinterster"
+msgstr "Last"
+
+msgid "Stärkster"
+msgstr "Strongest"
+
+msgid "Schwächster"
+msgstr "Weakest"
+
+msgid "Schnellster"
+msgstr "Fastest"
+
+msgid "Anfälligster"
+msgstr "Most exposed"
+
+# Besonderheiten der Monster
+
+msgid "trifft bis zu %d Gegner zugleich"
+msgstr "hits up to %d enemies at once"
+
+msgid "bricht Rüstung, +50 % auf Schilde"
+msgstr "breaks armour, +50% vs shields"
+
+msgid "Brandfläche, +%d %% für Nachbarn"
+msgstr "Burning area, +%d%% for neighbours"
+
+msgid "Glutbrand"
+msgstr "Ember Burn"
+
+msgid "steckt Ziele bei Treffern in Brand"
+msgstr "sets targets on fire when it hits"
+
+msgid "%s m Fläche, +%d %% verwundbar"
+msgstr "%s m area, +%d%% vulnerable"
+
+msgid "Leuchtmal"
+msgstr "Light Mark"
+
+msgid "Ziele erleiden +%d %% Schaden"
+msgstr "targets take +%d%% damage"
+
+msgid "%s m Fläche, %d %% langsamer"
+msgstr "%s m area, %d%% slower"
+
+msgid "trifft alles im Umkreis von %s m"
+msgstr "hits everything within %s m"
+
+msgid "bremst Treffer um %d %%"
+msgstr "slows targets hit by %d%%"
+
+msgid "springt auf %d Gegner"
+msgstr "jumps to %d enemies"
+
+msgid "Leuchtkraft"
+msgstr "Radiance"
+
+msgid "Monster in der Nähe: +%d %% Schaden"
+msgstr "nearby monsters: +%d%% damage"
+
+# Monster-Fenster
+
+msgid "Monster"
+msgstr "Monsters"
+
+msgid "Im Team: %d von %d"
+msgstr "In team: %d of %d"
+
+msgid "Unbekannt"
+msgstr "Unknown"
+
+msgid "Level %d"
+msgstr "Level %d"
+
+msgid "Noch nicht im Tal. Beschwöre neue Monster mit Kristallen."
+msgstr "Not in the valley yet. Summon new monsters with crystals."
+
+msgid "Level +"
+msgstr "Level +"
+
+msgid "Level"
+msgstr "Level"
+
+msgid "Verwandlung!"
+msgstr "Evolve!"
+
+msgid "Ins Team"
+msgstr "Add to team"
+
+msgid "Aus dem Team"
+msgstr "Leave team"
+
+msgid "Das Team ist voll."
+msgstr "The team is full."
+
+msgid "Schaden"
+msgstr "Damage"
+
+msgid "Tempo"
+msgstr "Speed"
+
+msgid "Reichweite"
+msgstr "Range"
+
+msgid "Training"
+msgstr "Training"
+
+msgid "+8 % Schaden"
+msgstr "+8% damage"
+
+msgid "Level hoch"
+msgstr "Level up"
+
+msgid "Höchstlevel"
+msgstr "Max level"
+
+msgid "Höchste Stufe erreicht.\nMajestätisch!"
+msgstr "Highest stage reached.\nMajestic!"
+
+msgid "Verwandlung"
+msgstr "Evolution"
+
+msgid "Verwandeln"
+msgstr "Evolve"
+
+msgid "Ziehen bewegt in 3D, Antippen freut."
+msgstr "Drag to turn in 3D, tap to cheer up."
+
+msgid "Splitter aus Beschwörungen: %d"
+msgstr "Shards from summoning: %d"
+
+msgid "Fähigkeit: %s"
+msgstr "Ability: %s"
+
+msgid "Fähigkeit ab %s: %s"
+msgstr "Ability from %s: %s"
+
+msgid "Essenz"
+msgstr "Essence"
+
+msgid "Splitter"
+msgstr "Shards"
+
+msgid "%s regt sich …"
+msgstr "%s is stirring …"
+
+msgid "%s ist jetzt %s!"
+msgstr "%s is now %s!"
+
+msgid "Ziehen bewegt in 3D  ·  Antippen freut"
+msgstr "Drag to turn in 3D  ·  Tap to cheer up"
+
+msgid "Wunderbar!"
+msgstr "Wonderful!"
+
+# Beschwören
+
+msgid "Ruf an die Quelle  ·  %d"
+msgstr "Call to the spring  ·  %d"
+
+msgid "Der nächste Ruf bringt sicher Selten oder besser!"
+msgstr "The next call is sure to bring rare or better!"
+
+msgid "Selten oder besser spätestens in %d Rufen"
+msgstr "Rare or better within %d calls"
+
+msgid "Die Quelle antwortet ab Rang %d."
+msgstr "The spring answers from rank %d."
+
+msgid "Zehn Rufe  ·  %d"
+msgstr "Ten calls  ·  %d"
+
+msgid "Zehnfach ab Rang %d"
+msgstr "Tenfold from rank %d"
+
+msgid "%s (Umriss)"
+msgstr "%s (silhouette)"
+
+msgid "%s  ·  Ziehen bewegt in 3D, Antippen freut"
+msgstr "%s  ·  Drag to turn in 3D, tap to cheer up"
+
+msgid "Chancen: nächster Ruf (Garantie)"
+msgstr "Odds: next call (guaranteed)"
+
+msgid "Chancen je Ruf"
+msgstr "Odds per call"
+
+msgid "Tippe auf ein Monster für Wunschruf und 3D-Vorschau. Doppelte schenken 10 Splitter und 5 Essenz."
+msgstr "Tap a monster for a wish call and 3D preview. Duplicates give 10 shards and 5 essence."
+
+msgid "Wunschruf & 3D-Vorschau: %s (erneut tippen hebt auf). Doppelte schenken 10 Splitter und 5 Essenz."
+msgstr "Wish call & 3D preview: %s (tap again to clear). Duplicates give 10 shards and 5 essence."
+
+msgid "Wunschruf und 3D-Vorschau abwählen"
+msgstr "Clear wish call and 3D preview"
+
+msgid "Als Wunschruf und 3D-Vorschau zeigen (höhere Chance in dieser Stufe)"
+msgstr "Set as wish call and 3D preview (better odds within this rarity)"
+
+msgid "Zehn Kristalle sinken in die Quelle …"
+msgstr "Ten crystals sink into the spring …"
+
+msgid "Die Quelle erwacht …"
+msgstr "The spring awakens …"
+
+msgid "Ein Ruf hallt durch das Tal"
+msgstr "A call echoes through the valley"
+
+msgid "Antippen zum Überspringen"
+msgstr "Tap to skip"
+
+msgid "Das Quellwasser leuchtet auf …"
+msgstr "The spring water lights up …"
+
+msgid "Seltenes Quelllicht steigt empor!"
+msgstr "Rare spring light rises!"
+
+msgid "Epische Essenz durchströmt das Tal!"
+msgstr "Epic essence flows through the valley!"
+
+msgid "Ein legendärer Ruf aus der Tiefe!"
+msgstr "A legendary call from the deep!"
+
+msgid "Neu im Tal!"
+msgstr "New in the valley!"
+
+msgid "Ein alter Freund!"
+msgstr "An old friend!"
+
+msgid "+5 Essenz"
+msgstr "+5 essence"
+
+msgid "+%d Essenz"
+msgstr "+%d essence"
+
+msgid "Kämpft ab jetzt in deinem Team."
+msgstr "Now fights in your team."
+
+msgid "Wartet im Lager auf einen Platz im Team."
+msgstr "Waits in camp for a place in the team."
+
+msgid "Noch einmal  ·  %d"
+msgstr "Again  ·  %d"
+
+msgid "Zehn Rufe!"
+msgstr "Ten calls!"
+
+msgid "Ziehen bewegt jedes Monster in 3D  ·  Antippen öffnet die Nahansicht"
+msgstr "Drag to turn any monster in 3D  ·  Tap for a close-up"
+
+msgid "Lauter neue Freunde!"
+msgstr "All new friends!"
+
+msgid "%d neu im Tal"
+msgstr "%d new in the valley"
+
+msgid "+%d Essenz für bekannte Gesichter"
+msgstr "+%d essence for familiar faces"
+
+msgid "Noch zehn  ·  %d"
+msgstr "Ten more  ·  %d"
+
+msgid "Ziehen bewegt in 3D, Antippen öffnet die Nahansicht."
+msgstr "Drag to turn in 3D, tap for a close-up."
+
+msgid "Nahansicht"
+msgstr "Close-up"
+
+msgid "Zurück zu den 10 Rufen"
+msgstr "Back to the 10 calls"
+
+# Schatztruhe und Vorräte
+
+msgid "Truhe leeren"
+msgstr "Empty chest"
+
+msgid "Noch leer"
+msgstr "Still empty"
+
+msgid "Die Uhr deines Geräts geht zurück. Die Truhe wartet, bis die Zeit aufgeholt hat."
+msgstr "Your device clock has gone backwards. The chest waits until time has caught up."
+
+msgid "Die Truhe ist voll. Leere sie, damit sie weiter sammelt."
+msgstr "The chest is full. Empty it so it can keep gathering."
+
+msgid "Gerade geleert. Sie sammelt weiter, bis zu %s lang."
+msgstr "Just emptied. It keeps gathering for up to %s."
+
+msgid "Gesammelt seit %s (fasst %s)"
+msgstr "Gathering for %s (holds %s)"
+
+msgid "Splitter: %s"
+msgstr "Shards: %s"
+
+msgid "Je Stunde %s Gold und %s Essenz. Höhere Rekordwellen füllen schneller."
+msgstr "%s gold and %s essence per hour. Higher record waves fill it faster."
+
+msgid "Gold"
+msgstr "Gold"
+
+msgid "+%s Gold   +%s Essenz"
+msgstr "+%s gold   +%s essence"
+
+msgid "Grundertrag"
+msgstr "Base yield"
+
+msgid "Beste Welle %d"
+msgstr "Best wave %d"
+
+msgid "Schatztruhe Stufe %d (+%d %%)"
+msgstr "Treasure Chest level %d (+%d%%)"
+
+msgid "Sammelkunst Stufe %d (+%d %%)"
+msgstr "Gathering Craft level %d (+%d%%)"
+
+msgid "Gold: für Levelaufstiege"
+msgstr "Gold: for level-ups"
+
+msgid "Essenz: für Verwandlungen"
+msgstr "Essence: for evolutions"
+
+msgid "Kristalle: für Beschwörungen"
+msgstr "Crystals: for summoning"
+
+# Lager, Titel, Pause, Ergebnis
+
+msgid "In den Kampf"
+msgstr "To Battle"
+
+msgid "Höchste geschaffte Welle"
+msgstr "Highest wave cleared"
+
+msgid "Voll!"
+msgstr "Full!"
+
+msgid "%s\nLevel %d"
+msgstr "%s\nLevel %d"
+
+msgid "Noch einmal für Zurück"
+msgstr "Press back again"
+
+msgid "Heimgebracht: %d Gold, %d Essenz, %s"
+msgstr "Brought home: %d gold, %d essence, %s"
+
+msgid "Monster aufziehen. Das Tal schützen."
+msgstr "Raise monsters. Protect the valley."
+
+msgid "Spielen"
+msgstr "Play"
+
+msgid "Zurück (Esc)"
+msgstr "Back (Esc)"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Weiterkämpfen"
+msgstr "Keep fighting"
+
+msgid "Das nimmst du mit:"
+msgstr "You take home:"
+
+msgid "Heimkehren"
+msgstr "Head home"
+
+msgid "Die Quelle ist getrübt"
+msgstr "The spring is clouded"
+
+msgid "Heimgekehrt!"
+msgstr "Home again!"
+
+msgid "Gut gehütet!"
+msgstr "Well guarded!"
+
+msgid "Der Nebel war diesmal stärker. Stärke deine Monster und kehre zurück."
+msgstr "The mist was stronger this time. Strengthen your monsters and come back."
+
+msgid "Das Tal atmet auf."
+msgstr "The valley breathes again."
+
+msgid "Neue beste Welle: %d"
+msgstr "New best wave: %d"
+
+msgid "Kristalle"
+msgstr "Crystals"
+
+msgid "%s Nebelwesen vertrieben  ·  Quelle %d von %d"
+msgstr "%s mist creatures driven off  ·  Spring %d of %d"
+
+msgid "Noch einmal"
+msgstr "Again"
+
+msgid "Ins Lager"
+msgstr "To camp"
+
+# Einstellungen
+
+msgid "Einstellungen"
+msgstr "Settings"
+
+msgid "Gesamt"
+msgstr "Master"
+
+msgid "Musik"
+msgstr "Music"
+
+msgid "Effekte"
+msgstr "Effects"
+
+msgid "Ruhige Bewegung"
+msgstr "Calm motion"
+
+msgid "Dämpft Wackeln, Blitzen und Schweben."
+msgstr "Reduces shaking, flashing and floating."
+
+msgid "Die nächste Welle beginnt nach kurzer Pause."
+msgstr "The next wave starts after a short break."
+
+msgid "Vollbild"
+msgstr "Fullscreen"
+
+msgid "Sprache"
+msgstr "Language"
+
+msgid "Grafik (gilt ab dem nächsten Kampf)"
+msgstr "Graphics (from the next battle)"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Niedrig"
+msgstr "Low"
+
+msgid "Mittel"
+msgstr "Medium"
+
+msgid "Hoch"
+msgstr "High"
+
+msgid "%d %%"
+msgstr "%d%%"
+
+msgid "%s %%"
+msgstr "%s%%"
+
+msgid "1 Tag %d h"
+msgstr "1 day %d h"
+
+msgid "%d Tage %d h"
+msgstr "%d days %d h"
+
+# Einzahl und Mehrzahl
+
+msgid "%d Kristall"
+msgid_plural "%d Kristalle"
+msgstr[0] "%d crystal"
+msgstr[1] "%d crystals"
+
+msgid "+%d Splitter je Heimkehr"
+msgid_plural "+%d Splitter je Heimkehr"
+msgstr[0] "+%d shard per return"
+msgstr[1] "+%d shards per return"
+
+msgid "%d %% günstiger aufziehen, +%d Splitter"
+msgid_plural "%d %% günstiger aufziehen, +%d Splitter"
+msgstr[0] "raising %d%% cheaper, +%d shard"
+msgstr[1] "raising %d%% cheaper, +%d shards"
+
+msgid "+%d Splitter"
+msgid_plural "+%d Splitter"
+msgstr[0] "+%d shard"
+msgstr[1] "+%d shards"
+
+msgid "Legendär spätestens in %d Ruf"
+msgid_plural "Legendär spätestens in %d Rufen"
+msgstr[0] "Legendary within %d call"
+msgstr[1] "Legendary within %d calls"
+
+msgid "Noch %d Kristall. Neue Rekordwellen bringen Kristalle."
+msgid_plural "Noch %d Kristalle. Neue Rekordwellen bringen Kristalle."
+msgstr[0] "%d more crystal needed. New record waves bring crystals."
+msgstr[1] "%d more crystals needed. New record waves bring crystals."
+
+msgid "%d Welle geschafft"
+msgid_plural "%d Wellen geschafft"
+msgstr[0] "%d wave cleared"
+msgstr[1] "%d waves cleared"

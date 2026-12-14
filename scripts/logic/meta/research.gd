@@ -212,22 +212,23 @@ static func prepare(p: Profile, sim: BattleSim) -> void:
 static func effect_text(id: String, l: int) -> String:
 	match id:
 		"vorrat":
-			return "+%d Tau zu Kampfbeginn" % (VORRAT_TAU * l)
+			return Sprache.t("+%d Tau zu Kampfbeginn") % (VORRAT_TAU * l)
 		"ruhe":
-			return "Fähigkeiten %d %% früher bereit" % roundi(RUHE_COOLDOWN * l * 100)
+			return Sprache.t("Fähigkeiten %d %% früher bereit") % roundi(RUHE_COOLDOWN * l * 100)
 		"kampfkunst":
-			return "+%d %% Schaden" % roundi(KAMPFKUNST_DAMAGE * l * 100)
+			return Sprache.t("+%d %% Schaden") % roundi(KAMPFKUNST_DAMAGE * l * 100)
 		"splitterkunde":
-			return "+%d Splitter je Heimkehr" % (SPLITTER_SHARDS * l)
+			var shards := SPLITTER_SHARDS * l
+			return Sprache.n("+%d Splitter je Heimkehr", "+%d Splitter je Heimkehr", shards) % shards
 		"zuchtwissen":
 			var share := 100.0 - 100.0 / (1.0 + ZUCHT_DISCOUNT * l)
-			return "Aufziehen %s %% günstiger" % ("%.1f" % share).replace(".", ",")
+			return Sprache.t("Aufziehen %s %% günstiger") % ("%.1f" % share).replace(".", Sprache.decimal_mark())
 		"beute":
-			return "+%d %% Gold aus Kämpfen" % roundi(BEUTE_GOLD * l * 100)
+			return Sprache.t("+%d %% Gold aus Kämpfen") % roundi(BEUTE_GOLD * l * 100)
 		"essenzfang":
-			return "+%d %% Essenz aus Kämpfen" % roundi(ESSENZ_BATTLE * l * 100)
+			return Sprache.t("+%d %% Essenz aus Kämpfen") % roundi(ESSENZ_BATTLE * l * 100)
 		"sammelkunst":
-			return "+%d %% Ertrag aus Truhe und Kämpfen" % roundi(SAMMEL_RATE * l * 100)
+			return Sprache.t("+%d %% Ertrag aus Truhe und Kämpfen") % roundi(SAMMEL_RATE * l * 100)
 	return Buildings.effect_text(id, l)
 
 

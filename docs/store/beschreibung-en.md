@@ -2,7 +2,7 @@
 
 Google Play limits: name 30, short description 80, full description 4000 characters.
 
-**Wichtig:** Das Spiel ist noch nur deutsch. Bis die Übersetzung da ist, bleibt der Satz "The game is currently in German." in der Beschreibung; danach streichen, die Bilder auf Englisch neu aufnehmen und die Namen der Monster und Karten mit dem Spiel abgleichen.
+**Wichtig:** Das Spiel ist deutsch und englisch; die englischen Namen stehen in `assets/sprache/en.po`. Vor dem Hochladen noch die Bilder auf Englisch neu aufnehmen.
 
 ## Name
 
@@ -19,7 +19,7 @@ Mist is creeping into Quelltal, the valley of the spring. Your monsters hold it 
 
 Place them along the path, call the next wave and watch roots, sparks and water drive the mist creatures away before they reach the spring. Between battles you raise your companions in camp until the little one has grown into something majestic.
 
-The game is currently in German.
+Play in English or German.
 
 TOWER DEFENSE WITH MONSTERS
 • Every monster family fights differently: area damage, slowing, chain lightning, heavy single hits or support for neighbours

@@ -11,6 +11,8 @@ var volume_music: float = 0.7
 var volume_sfx: float = 0.9
 var calm_motion: bool = false
 var quality: String = "auto"
+## "de" oder "en", "" folgt der Systemsprache (Sprache.code).
+var language: String = ""
 
 
 ## Löst "auto" auf: "niedrig", "mittel" oder "hoch".
@@ -27,7 +29,7 @@ static func to_db(volume: float) -> float:
 
 func to_dict() -> Dictionary:
 	return {"volume_master": volume_master, "volume_music": volume_music, "volume_sfx": volume_sfx,
-		"calm_motion": calm_motion, "quality": quality}
+		"calm_motion": calm_motion, "quality": quality, "language": language}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -39,6 +41,9 @@ func from_dict(data: Dictionary) -> void:
 	var q: Variant = data.get("quality")
 	if q is String and QUALITIES.has(q):
 		quality = q
+	var spoken: Variant = data.get("language")
+	if spoken is String and Sprache.CODES.has(spoken):
+		language = spoken
 
 
 func save(path: String = DEFAULT_PATH) -> bool:

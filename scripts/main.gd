@@ -41,6 +41,7 @@ func _ready() -> void:
 		# Prüfläufe rühren die Einstellungen des Spielers nicht an.
 		TalSettings.path = "user://pruef_einstellungen.cfg"
 		TalSettings.reset_cache()
+	TalSettings.apply_language()
 	profile = Profile.load_from(save_path)
 	if profile.last_collect == 0:
 		profile.last_collect = GameClock.now()
@@ -182,7 +183,9 @@ func end_battle() -> void:
 	_rewarded = true
 	var reward := Progression.apply_battle(profile, sim.waves_cleared, sim.gold_earned, {"kills": sim.kills})
 	save_profile()
-	open_hub("Heimgebracht: %d Gold, %d Essenz, %d Kristalle" % [reward["gold"], reward["essence"], reward["crystals"]])
+	var crystals := int(reward["crystals"])
+	open_hub(tr("Heimgebracht: %d Gold, %d Essenz, %s") % [reward["gold"], reward["essence"],
+		Sprache.n("%d Kristall", "%d Kristalle", crystals) % crystals])
 
 
 func _process(_delta: float) -> void:

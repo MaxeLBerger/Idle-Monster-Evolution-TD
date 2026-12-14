@@ -56,9 +56,9 @@ func show_info(info: Dictionary, selected: bool) -> void:
 	_level.theme_type_variation = "Leise" if dark else "Tinte"
 	_name.text = String(info["name"])
 	if bool(info["endless"]):
-		_level.text = "Stufe %d, ohne Ende" % int(info["level"])
+		_level.text = tr("Stufe %d, ohne Ende") % int(info["level"])
 	else:
-		_level.text = "Stufe %d von %d" % [int(info["level"]), int(info["max"])]
+		_level.text = tr("Stufe %d von %d") % [int(info["level"]), int(info["max"])]
 	_symbol.modulate = Color.WHITE if usable or owned else Color(0.55, 0.5, 0.46, 0.85)
 	_mark.visible = true
 	if not usable and not owned:

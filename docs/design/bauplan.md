@@ -31,6 +31,11 @@ Braucht eine Session etwas aus fremden Dateien (neuer Aufruf in `main.gd`, neues
 - `Hud.bind(sim)`, `show_slot(slot)` und seine Signale; `Hub.open(profile, message)`, `battle_requested`, `profile_changed`.
 - `AudioDirector.play_hub()`, `bind(sim)`, `ui(name)`. Knopfklänge hängt die Klang-Session selbst an (`SceneTree.node_added`).
 
+## Sprachen
+Deutsch ist die Ausgangssprache und zugleich der Schlüssel (`msgid`); Englisch steht in `assets/sprache/en.po`.
+- Jeder neue sichtbare Text braucht dort seinen Eintrag, sonst schlägt `tests/test_sprache.gd` fehl.
+- Feste Texte an Knöpfen und Beschriftungen übersetzt Godot selbst. Zusammengesetzte Texte gehen über `tr()`, in `logic/` und `data/` über `Sprache.t()` / `Sprache.n()` (Mehrzahl), und werden bei `NOTIFICATION_TRANSLATION_CHANGED` neu gesetzt.
+
 ## Fertig heißt
 1. `tools/test.ps1` grün, neue Regeln mit eigenen Tests.
 2. Sichtbares selbst angesehen (`tools/shot.ps1` oder eigene Bildläufe) und so lange verbessert, bis es zur Kunstbibel passt.

@@ -133,7 +133,7 @@ func toggle_team() -> bool:
 
 func refresh(animate: bool = true) -> void:
 	resources.refresh(profile, animate)
-	_team_count.text = "Im Team: %d von %d" % [profile.team.size(), TalInfo.team_limit(profile)]
+	_team_count.text = tr("Im Team: %d von %d") % [profile.team.size(), TalInfo.team_limit(profile)]
 	_refresh_card_badges()
 	_refresh_detail(animate)
 
@@ -171,7 +171,7 @@ func _card(id: String) -> Button:
 	box.add_child(TalUi.centered(MonsterCatalog.stage_name(id, stage) if owned else "Unbekannt", ink, TalTheme.SCHRIFT_TEXT))
 	if owned:
 		box.add_child(TalUi.stars(stage, MonsterCatalog.MAX_STAGE, 26))
-		var lvl := TalUi.centered("Level %d" % int(profile.monsters[id]["level"]), "TinteLeise", TalTheme.SCHRIFT_KLEIN)
+		var lvl := TalUi.centered(tr("Level %d") % int(profile.monsters[id]["level"]), "TinteLeise", TalTheme.SCHRIFT_KLEIN)
 		_card_levels[id] = lvl
 		box.add_child(lvl)
 		card.pressed.connect(func() -> void: select(id))
@@ -208,7 +208,7 @@ func _refresh_card_badges() -> void:
 		if not profile.monsters.has(id):
 			continue
 		if _card_levels.has(id):
-			(_card_levels[id] as Label).text = "Level %d" % int(profile.monsters[id]["level"])
+			(_card_levels[id] as Label).text = tr("Level %d") % int(profile.monsters[id]["level"])
 		var text := "Verwandlung!" if Progression.can_evolve(profile, id) else ("Level +" if TalInfo.can_level(profile, id) else "")
 		TalUi.set_badge(_card_badges[id], text)
 
@@ -405,7 +405,7 @@ func _refresh_detail(animate: bool) -> void:
 		_portrait.show_monster(selected, stage)
 		_refresh_pictures(stage)
 	_name.text = MonsterCatalog.stage_name(selected, stage)
-	_level.text = "Level %d" % level
+	_level.text = tr("Level %d") % level
 	for i in _stars.get_child_count():
 		(_stars.get_child(i) as TextureRect).texture = TalUi.icon_texture("star" if i < stage else "star_empty")
 	var def: Dictionary = MonsterCatalog.ALL[selected]
@@ -441,7 +441,7 @@ func _refresh_detail(animate: bool) -> void:
 		_special.add_child(special_text)
 		_special.tooltip_text = "%s: %s" % [special["name"], special["text"]]
 	var shards := int(m["shards"])
-	_shards.text = "Splitter aus Beschwörungen: %d" % shards if shards > 0 else ""
+	_shards.text = tr("Splitter aus Beschwörungen: %d") % shards if shards > 0 else ""
 	_show_ability(selected, int(profile.monsters[selected]["stage"]))
 
 	var maxed_level := level >= Progression.MAX_LEVEL
@@ -509,5 +509,5 @@ func _show_ability(id: String, stage: int) -> void:
 	if info.is_empty():
 		return
 	var from := int(info["from"])
-	_ability.text = "Fähigkeit: %s" % info["name"] if from == 0 else "Fähigkeit ab %s: %s" % [MonsterCatalog.stage_name(id, from), info["name"]]
+	_ability.text = tr("Fähigkeit: %s") % info["name"] if from == 0 else tr("Fähigkeit ab %s: %s") % [tr(MonsterCatalog.stage_name(id, from)), info["name"]]
 	_ability.tooltip_text = info["desc"]

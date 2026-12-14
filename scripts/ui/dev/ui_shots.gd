@@ -2,6 +2,7 @@ extends SceneTree
 ## Bildlauf durch alle Bildschirme der Oberfläche mit dem echten Spiel. Braucht ein Fenster.
 ## Godot immer über den gemeinsamen Mutex starten (tools/godot.ps1), Aufruf:
 ##   godot --path . --fixed-fps 60 --script res://scripts/ui/dev/ui_shots.gd -- --out <Ordner> [--only a,b]
+## --lang de|en wählt die Sprache (ohne Angabe Deutsch).
 ## Nutzt eigene Spielstand- und Einstellungsdateien, der echte Stand bleibt unberührt.
 
 const SAVE := "user://ui_shot_spielstand.json"
@@ -9,6 +10,7 @@ const SETTINGS := "user://ui_shot_einstellungen.cfg"
 
 var _dir: String = "user://ui_shots"
 var _only: PackedStringArray = []
+var _lang: String = "de"
 
 
 func _initialize() -> void:
@@ -19,6 +21,9 @@ func _initialize() -> void:
 	i = args.find("--only")
 	if i >= 0 and i + 1 < args.size():
 		_only = args[i + 1].split(",")
+	i = args.find("--lang")
+	if i >= 0 and i + 1 < args.size():
+		_lang = args[i + 1]
 	DirAccess.make_dir_recursive_absolute(_dir)
 	_run.call_deferred()
 
@@ -27,6 +32,7 @@ func _run() -> void:
 	DirAccess.remove_absolute(SETTINGS)
 	TalSettings.path = SETTINGS
 	TalSettings.reset_cache()
+	TalSettings.set_value("sprache", _lang)
 	_write_profile()
 	var main: Main = load("res://main.tscn").instantiate()
 	main.save_path = SAVE
@@ -242,7 +248,8 @@ func _guide(main: Main) -> void:
 		(main.hub.current_screen() as TalResultScreen).continue_button.pressed.emit()
 	await _shot("42_fuehrung_heimkehr", 30)
 	_check_guide(main, "42")
-	main.hub.lager.show_message("Heimgebracht: 120 Gold, 4 Essenz, 20 Kristalle")
+	main.hub.lager.show_message(Sprache.t("Heimgebracht: %d Gold, %d Essenz, %s") % [120, 4,
+		Sprache.n("%d Kristall", "%d Kristalle", 20) % 20])
 	await _shot("43_fuehrung_mit_meldung", 30)
 	_check_guide(main, "43")
 
