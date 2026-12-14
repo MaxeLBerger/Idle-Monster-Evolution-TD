@@ -1,0 +1,276 @@
+extends RefCounted
+## Rezepte für alle Effektklänge (mono). Jede Monsterlinie hat ihren eigenen Angriff und Einschlag.
+## `rechne(name, variante)` liefert den fertigen Puffer; die Spitze legt die Lautheit im Spiel fest.
+
+const Synth := preload("synth.gd")
+
+const LINIEN: Array[String] = ["moosling", "glutfunk", "troepfling", "kiesling", "zirpel", "pusteling", "standard"]
+
+## Name -> [Anzahl Varianten, Spitze]
+const KLAENGE := {
+	"gegner_tod": [3, 0.36],
+	"boss_tod": [1, 0.75],
+	"quelle": [1, 0.72],
+	"setzen": [1, 0.55],
+	"staerken": [1, 0.50],
+	"rueckruf": [1, 0.45],
+	"welle_start": [1, 0.55],
+	"verwandlung": [1, 0.70],
+	"beschwoerung": [1, 0.65],
+	"ui_klick": [1, 0.34],
+	"ui_kauf": [1, 0.48],
+	"ui_fehler": [1, 0.42],
+	"ui_zurueck": [1, 0.34],
+	"ui_muenzen": [1, 0.48],
+	"ui_level": [1, 0.52],
+	"vogel": [4, 0.30],
+}
+
+
+## Alle Namen samt Variantenzahl und Spitze, inklusive angriff_<linie> und einschlag_<linie>.
+static func liste() -> Dictionary:
+	var out := KLAENGE.duplicate()
+	for linie in LINIEN:
+		out["angriff_" + linie] = [2, 0.46]
+		out["einschlag_" + linie] = [2, 0.50]
+	return out
+
+
+static func rechne(name: String, variante: int = 0) -> PackedFloat32Array:
+	var saat := hash(name) % 100000 + variante * 101
+	var out: PackedFloat32Array
+	match name:
+		"angriff_moosling":
+			out = _wisch(0.22, 500.0, 1100.0, saat, 1.6)
+			Synth.mische(out, Synth.holz(196.0 + variante * 14.0, 0.25, 0.8), _s(0.05), 1.0)
+		"einschlag_moosling":
+			out = Synth.gleitton(0.35, 190.0, 82.0, 24.0, 13.0)
+			Synth.mische(out, _rascheln(0.3, saat), _s(0.01), 0.7)
+		"angriff_glutfunk":
+			out = _wisch(0.28, 700.0, 2600.0, saat, 1.0)
+			Synth.mische(out, _knistern(0.25, saat + 1, 26), 0, 0.5)
+		"einschlag_glutfunk":
+			out = _knistern(0.32, saat, 60)
+			Synth.mische(out, Synth.gleitton(0.2, 420.0, 120.0, 30.0, 18.0), 0, 0.8)
+		"angriff_troepfling":
+			out = Synth.gleitton(0.2, 300.0 + variante * 40.0, 900.0, 14.0, 12.0)
+			Synth.rampen(out, 0.006, 0.05)
+			Synth.mische(out, Synth.gleitton(0.12, 600.0, 1500.0, 22.0, 26.0), _s(0.07), 0.45)
+		"einschlag_troepfling":
+			out = _wisch(0.3, 2400.0, 600.0, saat, 0.9)
+			for i in 3:
+				Synth.mische(out, _tropfen(700.0 + 260.0 * i + 90.0 * variante), _s(0.05 + 0.055 * i), 0.55 - 0.1 * i)
+		"angriff_kiesling":
+			out = Synth.rauschen(0.3, saat)
+			Synth.filter(out, "tief", 320.0, 1.4)
+			Synth.huelle(out, 0.09, 0.14, 0.16)
+			Synth.skaliere(out, 2.5)
+			Synth.mische(out, Synth.schlag("klapper"), _s(0.02), 0.45)
+		"einschlag_kiesling":
+			out = Synth.gleitton(0.6, 130.0, 46.0, 14.0, 7.5)
+			Synth.mische(out, _knistern(0.45, saat, 45, 1400.0), _s(0.02), 1.3)
+			var bruch := Synth.rauschen(0.12, saat + 2)
+			Synth.filter(bruch, "tief", 1500.0)
+			Synth.huelle(bruch, 0.001, 0.01, 0.1)
+			Synth.mische(out, bruch, 0, 0.8)
+		"angriff_zirpel":
+			out = Synth.leer(0.22)
+			for i in 3:
+				var zirp := Synth.gleitton(0.05, 2900.0 + 200.0 * variante, 4100.0, 30.0, 30.0)
+				Synth.rampen(zirp, 0.004, 0.015)
+				Synth.mische(out, zirp, _s(0.045 * i), 0.6)
+			Synth.mische(out, _zapp(0.14, 180.0, saat), _s(0.06), 0.8)
+		"einschlag_zirpel":
+			out = _zapp(0.3, 95.0 + 12.0 * variante, saat)
+			Synth.mische(out, _knistern(0.3, saat + 3, 30, 3500.0), _s(0.02), 0.8)
+		"angriff_pusteling":
+			out = Synth.leer(0.5)
+			var grund := 1318.5 if variante == 0 else 1480.0
+			Synth.mische(out, Synth.glocke(grund, 0.45, 0.5), 0, 0.6)
+			Synth.mische(out, Synth.glocke(grund * 1.5, 0.4, 0.4), _s(0.05), 0.45)
+			Synth.mische(out, _wisch(0.3, 2000.0, 5200.0, saat, 1.2), 0, 0.2)
+		"einschlag_pusteling":
+			out = Synth.leer(0.45)
+			for i in 3:
+				Synth.mische(out, Synth.glocke([1760.0, 2217.0, 2637.0][i], 0.3, 0.3), _s(0.035 * i + 0.01 * variante), 0.5)
+		"angriff_standard":
+			out = Synth.zupf(330.0 + 40.0 * variante, 0.3, 0.6, 0.985, saat)
+		"einschlag_standard":
+			out = Synth.holz(262.0 + 30.0 * variante, 0.25, 0.8)
+		"gegner_tod":
+			# Ein weiches Verpuffen und ein Tautropfen, der zur Anzeige fliegt.
+			out = _wisch(0.4, 1500.0, 380.0, saat, 0.8)
+			Synth.mische(out, Synth.gleitton(0.18, 520.0 - 50.0 * variante, 240.0, 16.0, 18.0), 0, 0.5)
+			Synth.mische(out, _tropfen(1500.0 + 190.0 * variante), _s(0.13), 0.4)
+		"boss_tod":
+			out = Synth.leer(2.2)
+			Synth.mische(out, _wisch(1.6, 2400.0, 120.0, saat, 0.6), 0, 0.9)
+			Synth.mische(out, Synth.schlag("pauke"), 0, 1.0)
+			for i in 5:
+				Synth.mische(out, Synth.glocke([587.3, 740.0, 880.0, 1174.7, 1480.0][i], 1.4, 0.8), _s(0.45 + 0.11 * i), 0.35)
+		"quelle":
+			# Die Quelle wird getroffen: tiefe, leicht verstimmte Glocke und ein Platschen.
+			out = Synth.leer(1.0)
+			Synth.mische(out, Synth.glocke(233.1, 1.0, 0.8), 0, 0.9)
+			Synth.mische(out, Synth.glocke(246.9, 1.0, 0.7), 0, 0.6)
+			Synth.mische(out, _wisch(0.35, 1600.0, 300.0, saat, 0.8), 0, 0.5)
+			Synth.mische(out, Synth.gleitton(0.3, 140.0, 62.0, 18.0, 10.0), 0, 0.9)
+		"setzen":
+			out = Synth.leer(0.5)
+			Synth.mische(out, Synth.gleitton(0.12, 260.0, 720.0, 26.0, 20.0), 0, 0.7)
+			Synth.mische(out, Synth.holz(392.0, 0.3, 0.7), _s(0.07), 0.8)
+			Synth.mische(out, Synth.holz(587.3, 0.3, 0.5), _s(0.14), 0.6)
+		"staerken":
+			out = Synth.leer(0.9)
+			for i in 4:
+				Synth.mische(out, Synth.zupf([392.0, 493.9, 587.3, 784.0][i], 0.55, 0.65, 0.994, 4), _s(0.065 * i), 0.7)
+			Synth.mische(out, Synth.glocke(1568.0, 0.6, 0.6), _s(0.24), 0.4)
+		"rueckruf":
+			out = Synth.leer(0.55)
+			Synth.mische(out, _wisch(0.4, 2600.0, 500.0, saat, 1.4), 0, 0.6)
+			Synth.mische(out, Synth.holz(523.3, 0.25, 0.4), _s(0.05), 0.6)
+			Synth.mische(out, Synth.holz(349.2, 0.3, 0.4), _s(0.16), 0.6)
+		"welle_start":
+			# Zwei Rufe auf der Holzflöte über einem Paukenschlag.
+			out = Synth.leer(1.3)
+			Synth.mische(out, Synth.floete(587.3, 0.2), 0, 0.8)
+			Synth.mische(out, Synth.floete(880.0, 0.55), _s(0.26), 0.9)
+			Synth.mische(out, Synth.floete(440.0, 0.55), _s(0.26), 0.4)
+			Synth.mische(out, Synth.schlag("pauke"), _s(0.26), 0.55)
+		"verwandlung":
+			# Aufsteigender Schimmer, dann ein strahlender Akkord.
+			out = Synth.leer(2.8)
+			var leiter: Array = [293.7, 370.0, 440.0, 587.3, 740.0, 880.0, 1174.7, 1480.0, 1760.0]
+			for i in leiter.size():
+				Synth.mische(out, Synth.zupf(leiter[i], 0.9, 0.55, 0.996, 3), _s(0.095 * i), 0.35 + 0.03 * i)
+				Synth.mische(out, Synth.glocke(float(leiter[i]) * 2.0, 0.6, 0.5), _s(0.095 * i + 0.03), 0.12)
+			Synth.mische(out, _schwellen(1.0, saat), 0, 0.35)
+			for f: float in [587.3, 740.0, 880.0, 1174.7]:
+				Synth.mische(out, Synth.glocke(f, 1.7, 1.2), _s(0.98), 0.4)
+				Synth.mische(out, Synth.streicher(f * 0.5, 1.1, 0.4, 0.15, 0.6), _s(0.95), 0.22)
+			Synth.mische(out, Synth.schlag("pauke"), _s(0.98), 0.7)
+		"beschwoerung":
+			# Wirbelndes Wasser, dann drei Glockenschläge.
+			out = Synth.leer(2.2)
+			Synth.mische(out, _schwellen(0.8, saat), 0, 0.5)
+			for i in 9:
+				Synth.mische(out, _tropfen(480.0 + 130.0 * i), _s(0.075 * i), 0.3)
+			for i in 3:
+				var f: float = [784.0, 987.8, 1174.7][i]
+				Synth.mische(out, Synth.glocke(f, 1.3, 1.0), _s(0.75 + 0.14 * i), 0.55)
+				Synth.mische(out, Synth.zupf(f * 0.5, 0.9, 0.5, 0.996, 8), _s(0.75 + 0.14 * i), 0.5)
+		"ui_klick":
+			out = Synth.holz(698.5, 0.11, 0.6)
+		"ui_kauf":
+			out = Synth.leer(0.5)
+			Synth.mische(out, Synth.holz(523.3, 0.2, 0.6), 0, 0.7)
+			Synth.mische(out, Synth.glocke(1318.5, 0.35, 0.4), _s(0.06), 0.7)
+			Synth.mische(out, Synth.glocke(1976.0, 0.35, 0.4), _s(0.12), 0.6)
+		"ui_fehler":
+			out = Synth.leer(0.4)
+			Synth.mische(out, Synth.holz(220.0, 0.18, 0.5), 0, 0.8)
+			Synth.mische(out, Synth.holz(185.0, 0.22, 0.5), _s(0.13), 0.9)
+		"ui_zurueck":
+			out = Synth.leer(0.24)
+			Synth.mische(out, Synth.holz(587.3, 0.12, 0.4), 0, 0.7)
+			Synth.mische(out, Synth.holz(440.0, 0.16, 0.4), _s(0.07), 0.7)
+		"ui_muenzen":
+			out = Synth.leer(0.7)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = saat
+			for i in 7:
+				Synth.mische(out, Synth.glocke(rng.randf_range(2100.0, 3300.0), 0.25, 0.25), _s(0.05 * i + rng.randf() * 0.02), rng.randf_range(0.4, 0.7))
+		"ui_level":
+			out = Synth.leer(0.8)
+			for i in 3:
+				Synth.mische(out, Synth.zupf([587.3, 740.0, 880.0][i], 0.5, 0.6, 0.994, 6), _s(0.08 * i), 0.7)
+			Synth.mische(out, Synth.glocke(1760.0, 0.55, 0.6), _s(0.22), 0.45)
+		"vogel":
+			out = Synth.vogel(variante)
+		_:
+			push_error("Unbekannter Klang: " + name)
+			out = Synth.leer(0.05)
+	Synth.rampen(out, 0.001, 0.015)
+	var spitzen: Array = liste().get(name, [1, 0.4])
+	Synth.normiere(out, float(spitzen[1]))
+	return out
+
+
+static func _s(sekunden: float) -> int:
+	return int(sekunden * Synth.RATE)
+
+
+## Luftzug: Rauschen durch ein wanderndes Bandfilter.
+static func _wisch(sekunden: float, von: float, nach: float, saat: int, guete: float) -> PackedFloat32Array:
+	var out := Synth.rauschen(sekunden, saat)
+	var tief := 0.0
+	var band := 0.0
+	var daempf := 1.0 / maxf(guete, 0.3)
+	var n := out.size()
+	var f := 0.0
+	for i in n:
+		if (i & 31) == 0:
+			var u := float(i) / float(n)
+			f = 2.0 * sin(PI * minf(von * pow(nach / von, u), Synth.RATE * 0.16) / Synth.RATE)
+		tief += f * band
+		var hoch := out[i] - tief - daempf * band
+		band += f * hoch
+		out[i] = band * sin(PI * pow(float(i) / float(n), 0.6))
+	return out
+
+
+## Viele winzige Knackser (Feuer, Geröll, Funken), zum Ende hin dünner.
+static func _knistern(sekunden: float, saat: int, anzahl: int, freq: float = 2600.0) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = saat
+	var out := Synth.leer(sekunden)
+	var n := out.size()
+	for k in anzahl:
+		var ab := int(pow(rng.randf(), 1.7) * float(n - 200))
+		var amp := rng.randf_range(0.2, 1.0) * (1.0 - float(ab) / float(n))
+		var laenge := rng.randi_range(12, 90)
+		for i in laenge:
+			out[ab + i] += (rng.randf() * 2.0 - 1.0) * amp * (1.0 - float(i) / float(laenge))
+	Synth.filter(out, "band", freq, 0.8)
+	Synth.skaliere(out, 1.8)
+	return out
+
+
+static func _rascheln(sekunden: float, saat: int) -> PackedFloat32Array:
+	var out := _knistern(sekunden, saat, 70, 3200.0)
+	Synth.huelle(out, 0.02, sekunden * 0.3, sekunden * 0.7)
+	return out
+
+
+static func _tropfen(freq: float) -> PackedFloat32Array:
+	var out := Synth.gleitton(0.09, freq, freq * 1.7, 30.0, 34.0)
+	Synth.rampen(out, 0.003, 0.02)
+	return out
+
+
+## Elektrisches Britzeln: rechteckig moduliertes Rauschen über einem Brummen.
+static func _zapp(sekunden: float, freq: float, saat: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = saat
+	var out := Synth.leer(sekunden)
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / Synth.RATE
+		phase += freq * (1.0 + 0.3 * sin(TAU * 37.0 * t)) / Synth.RATE
+		var rechteck := 1.0 if fmod(phase, 1.0) < 0.5 else -1.0
+		out[i] = rechteck * (0.45 + 0.55 * rng.randf()) * exp(-t * 11.0)
+	Synth.filter(out, "tief", 4200.0)
+	Synth.rampen(out, 0.002, 0.03)
+	return out
+
+
+## Anschwellendes Rauschen als Anlauf vor Verwandlung und Beschwörung.
+static func _schwellen(sekunden: float, saat: int) -> PackedFloat32Array:
+	var out := Synth.rauschen(sekunden + 0.2, saat)
+	Synth.filter(out, "band", 2800.0, 0.7)
+	var n := out.size()
+	var spitze := int(sekunden * Synth.RATE)
+	for i in n:
+		var e := pow(float(i) / float(spitze), 2.2) if i < spitze else 1.0 - float(i - spitze) / float(n - spitze)
+		out[i] *= e
+	return out
