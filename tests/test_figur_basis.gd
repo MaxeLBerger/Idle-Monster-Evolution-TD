@@ -308,3 +308,25 @@ func test_faehigkeit_und_todesstoss_warten_auf_den_einschlag() -> void:
 	views._process(0.4)
 	ok(figure.is_vanishing(), "beim Einschlag verpufft")
 	views.free()
+
+
+func test_auch_wartende_besiegte_bleiben_begrenzt() -> void:
+	var sim := BattleSim.new(MapData.new(), {"moosling": {"stage": 1, "level": 1}})
+	var views := UnitViews.new()
+	views.bind(sim)
+	views.tempo = 1.0
+	var monster := sim.place("moosling", 1)
+	var figures: Array[UnitFigure] = []
+	for i in UnitViews.MAX_VANISHING + 3:
+		var e: EnemyUnit = sim.call("_spawn", "nebling", 1, float(i))
+		figures.append(views.figure_of(e))
+		e.alive = false
+		e.last_kind = "treffer"
+		sim.enemy_damaged.emit(e, 1.0, monster)
+		sim.enemy_died.emit(e)
+	var seen := 0
+	for figure in figures:
+		if not figure.is_queued_for_deletion():
+			seen += 1
+	eq(seen, UnitViews.MAX_VANISHING, "höchstens so viele Besiegte stehen noch da")
+	views.free()

@@ -8,7 +8,7 @@ const FIELD_SCALE: Array[float] = [1.65, 1.38, 1.12]
 
 ## So stark zuckt ein Gegner bei Brandschaden, der alle halbe Sekunde kommt.
 const BURN_TWITCH := 0.3
-## So viele Gegner schrumpfen höchstens zugleich; weitere verschwinden sofort in ihren Funken.
+## So viele besiegte Gegner sind höchstens zugleich noch zu sehen (wartend oder schrumpfend); weitere verschwinden sofort in ihren Funken.
 const MAX_VANISHING := 10
 
 var sim: BattleSim
@@ -222,15 +222,15 @@ func _on_enemy_gone(e: EnemyUnit) -> void:
 	for hit in _pending:
 		if hit["enemy"] == e and not e.alive:
 			left = maxf(left, float(hit["left"]))
-	if left > 0.0:
+	_drop_gone()
+	var crowded := _vanishing.size() + _dying.size() >= MAX_VANISHING
+	if left > 0.0 and not crowded:
 		_dying.append({"figure": figure, "left": left})
 	else:
-		_vanish(figure)
+		_vanish(figure, crowded)
 
 
-func _vanish(figure: UnitFigure) -> void:
-	_drop_gone()
-	var crowded := _vanishing.size() >= MAX_VANISHING
+func _vanish(figure: UnitFigure, crowded: bool = false) -> void:
 	figure.vanish(crowded)
 	if not crowded:
 		_vanishing.append(figure)
