@@ -195,21 +195,87 @@ func _enemies(main: Main) -> void:
 	main.hub.close_screens()
 
 
-## Ein neuer Stand: die Führung durch Lager und erste Welle.
+## Ein neuer Stand: die Führung durch Lager und erste Welle, samt Peilung mit den Pfeiltasten.
 func _guide(main: Main) -> void:
-	if not _wanted(["33", "34", "35", "36"]):
+	if not _wanted(["33", "34", "35", "36", "40", "41", "42", "43"]):
 		return
 	main.profile = Profile.new()
 	main.profile.last_collect = int(Time.get_unix_time_from_system())
 	main.open_hub()
 	await _shot("33_fuehrung_start", 40)
+	_check_guide(main, "33")
 	main.hub.guide.next_button.pressed.emit()
 	await _shot("34_fuehrung_kampfknopf", 30)
+	_check_guide(main, "34")
 	main.start_battle()
 	await _shot("35_fuehrung_aufstellen", 50)
+	_check_guide(main, "35")
 	main.hud.pick("moosling")
 	main.tap(1)
 	await _shot("36_fuehrung_welle", 30)
+	_check_guide(main, "36")
+	main.sim.start_wave()
+	await _shot("40_fuehrung_abwehren", 30)
+	_check_guide(main, "40")
+	main.sim.tau = 500
+	main.sim.resources_changed.emit()
+	main.hud.pick("glutfunk")
+	main.hud._hotkey(KEY_RIGHT)
+	await _shot("41_tastatur_peilung", 20)
+	# Mit dem echten main.gd aufstellen; verbindet es das Signal noch nicht selbst, tut es der Lauf.
+	if not main.hud.slot_picked.is_connected(main.tap):
+		main.hud.slot_picked.connect(main.tap)
+	var aimed := main.hud.cursor_slot
+	main.hud._hotkey(KEY_ENTER)
+	if not main.sim.monsters.has(aimed):
+		push_error("Mit der Tastatur wurde nichts aufgestellt (Platz %d)." % aimed)
+	main.end_battle()
+	await _frames(40)
+	if main.hub.current_screen() is TalResultScreen:
+		(main.hub.current_screen() as TalResultScreen).continue_button.pressed.emit()
+	await _shot("42_fuehrung_heimkehr", 30)
+	_check_guide(main, "42")
+	main.hub.lager.show_message("Heimgebracht: 120 Gold, 4 Essenz, 20 Kristalle")
+	await _shot("43_fuehrung_mit_meldung", 30)
+	_check_guide(main, "43")
+
+
+## Die Blase darf im Kampf weder Weg, Bauplätze noch Leisten verdecken,
+## im Lager weder Monster, Namensschilder noch die obere Leiste.
+func _check_guide(main: Main, label: String) -> void:
+	var fighting := main.sim != null
+	var guide: TalGuide = main.hud.guide if fighting else main.hub.guide
+	if not guide.visible:
+		push_error(label + ": die Führung fehlt")
+		return
+	var bubble := guide.bubble.get_global_rect()
+	var blocks: Dictionary = {}
+	var points: Dictionary = {}
+	if fighting:
+		var camera := root.get_camera_3d()
+		var map := main.sim.map
+		for i in map.slots.size():
+			points["Bauplatz %d" % i] = camera.unproject_position(Vector3(map.slots[i].x, 0.6, map.slots[i].y))
+		for i in int(map.length() * 2.0):
+			var at := map.position_at(i * 0.5)
+			points["Weg bei %d" % i] = camera.unproject_position(Vector3(at.x, 0.6, at.y))
+		blocks["Quellen-Anzeige"] = main.hud._status_column.get_global_rect()
+		blocks["Tempo-Knöpfe"] = main.hud._controls.get_global_rect()
+	else:
+		var lager := main.hub.lager
+		blocks["obere Leiste"] = lager.top_bar.get_global_rect()
+		blocks["Kartenknopf"] = lager.map_button.get_global_rect()
+		if lager.toast_panel().is_visible_in_tree():
+			blocks["Meldung"] = lager.toast_panel().get_global_rect()
+		for id: String in lager._tags:
+			blocks["Schild " + id] = (lager._tags[id] as Control).get_global_rect()
+			points["Kopf " + id] = lager.backdrop.head_point(id)
+	for name: String in blocks:
+		if bubble.intersects(blocks[name]):
+			push_error("%s: die Blase verdeckt %s (%s über %s)" % [label, name, bubble, blocks[name]])
+	for name: String in points:
+		if bubble.has_point(points[name]):
+			push_error("%s: die Blase verdeckt %s (%s)" % [label, name, points[name]])
 
 
 func _wanted(numbers: Array) -> bool:

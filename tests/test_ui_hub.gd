@@ -102,10 +102,7 @@ func test_forschung_und_einstellungen_oeffnen() -> void:
 	settings.toggles["ruhig"].button_pressed = true
 	settings.toggles["ruhig"].toggled.emit(true)
 	ok(TalSettings.calm(), "ruhige Bewegung gemerkt")
-	var rules := TalMeta.script_of("game_settings")
-	if rules != null:
-		var shared: RefCounted = rules.call("load_from", TalSettings.shared_path())
-		ok(bool(shared.get("calm_motion")), "auch in den gemeinsamen Einstellungen")
+	ok(GameSettings.load_from(TalSettings.shared_path()).calm_motion, "auch in den gemeinsamen Einstellungen")
 	TalSettings.set_value("ruhig", false)
 	hub.free()
 	DirAccess.remove_absolute(TalSettings.path)

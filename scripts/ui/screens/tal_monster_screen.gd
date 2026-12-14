@@ -120,7 +120,7 @@ func toggle_team() -> bool:
 
 func refresh(animate: bool = true) -> void:
 	resources.refresh(profile, animate)
-	_team_count.text = "Im Team: %d von %d" % [profile.team.size(), TalMeta.team_limit(profile)]
+	_team_count.text = "Im Team: %d von %d" % [profile.team.size(), TalInfo.team_limit(profile)]
 	_refresh_detail(animate)
 
 
@@ -405,14 +405,14 @@ func _refresh_detail(animate: bool) -> void:
 	_shards.text = "Splitter aus Beschwörungen: %d" % shards if shards > 0 else ""
 	_show_ability(selected, int(profile.monsters[selected]["stage"]))
 
-	var maxed_level := TalMeta.max_level() > 0 and level >= TalMeta.max_level()
-	_level_cost.text = "Höchstlevel" if maxed_level else TalFormat.number(TalMeta.level_cost(profile, level))
+	var maxed_level := level >= Progression.MAX_LEVEL
+	_level_cost.text = "Höchstlevel" if maxed_level else TalFormat.number(Progression.level_cost(level, profile))
 	level_button.disabled = not TalInfo.can_level(profile, selected)
 
 	var in_team := profile.team.has(selected)
 	team_button.text = "Aus dem Team" if in_team else "Ins Team"
 	team_button.icon = TalUi.icon_texture("minus" if in_team else "plus")
-	team_button.disabled = (in_team and profile.team.size() <= 1) or (not in_team and profile.team.size() >= TalMeta.team_limit(profile))
+	team_button.disabled = (in_team and profile.team.size() <= 1) or (not in_team and profile.team.size() >= TalInfo.team_limit(profile))
 	team_button.tooltip_text = "Das Team ist voll." if team_button.disabled and not in_team else ""
 
 	var state := TalInfo.evolve_state(profile, selected)

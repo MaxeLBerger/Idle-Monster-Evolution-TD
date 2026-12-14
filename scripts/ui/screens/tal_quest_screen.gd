@@ -89,7 +89,7 @@ func claim(id: String) -> Dictionary:
 	var reward: Dictionary
 	match tab:
 		"heute":
-			reward = Quests.claim_bonus(profile, TalMeta.now()) if id == "bonus" else Quests.claim_daily(profile, id, TalMeta.now())
+			reward = Quests.claim_bonus(profile, GameClock.now()) if id == "bonus" else Quests.claim_daily(profile, id, GameClock.now())
 		"dauer":
 			reward = Quests.claim_ongoing(profile, id)
 		_:
@@ -104,7 +104,7 @@ func claim(id: String) -> Dictionary:
 
 func _show_daily() -> void:
 	_list.columns = 1
-	var day := Quests.daily(profile, TalMeta.now())
+	var day := Quests.daily(profile, GameClock.now())
 	for quest: Dictionary in day["quests"]:
 		_add_row(quest["id"], quest["text"], int(quest["progress"]), int(quest["target"]), bool(quest["done"]), bool(quest["claimed"]), quest["reward"], 1040)
 	var bonus: Dictionary = day["bonus"]

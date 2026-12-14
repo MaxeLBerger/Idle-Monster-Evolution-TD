@@ -62,16 +62,19 @@ static func evolve_state(p: Profile, id: String) -> Dictionary:
 	if m.is_empty():
 		return {"owned": false, "max": false, "needs": [], "ready": false}
 	var maxed := int(m["stage"]) >= MonsterCatalog.MAX_STAGE
-	return {"owned": true, "max": maxed, "needs": TalMeta.evolve_needs(p, id), "ready": not maxed and Progression.can_evolve(p, id)}
+	return {"owned": true, "max": maxed, "needs": evolve_needs(p, id), "ready": not maxed and Progression.can_evolve(p, id)}
 
 
 static func can_level(p: Profile, id: String) -> bool:
-	return TalMeta.can_level(p, id)
+	return Progression.can_level_up(p, id)
 
 
 ## Chance je Monster bei einem Ruf mit mindestens dieser Seltenheit.
 static func odds_by_monster(p: Profile, min_rarity: int = 0) -> Dictionary:
-	return TalMeta.odds(p, min_rarity)
+	var out: Dictionary = {}
+	for entry: Dictionary in Summoning.odds(p, min_rarity):
+		out[String(entry["id"])] = float(entry["chance"])
+	return out
 
 
 static func odds_by_rarity(p: Profile, min_rarity: int = 0) -> Array[float]:
@@ -90,7 +93,7 @@ static func pity_left(p: Profile) -> int:
 ## Marken für die Hauptwege im Lager: wo gibt es etwas zu tun?
 static func badges(p: Profile, now: int) -> Dictionary:
 	var build := 0
-	for card: Dictionary in TalMeta.buildings(p):
+	for card: Dictionary in buildings(p):
 		if bool(card["affordable"]):
 			build += 1
 	var evolve := 0
@@ -104,9 +107,9 @@ static func badges(p: Profile, now: int) -> Dictionary:
 	return {
 		"evolve": evolve,
 		"level": level,
-		"summons": int(p.crystals / float(Progression.SUMMON_COST)) if TalMeta.unlocked(p, "beschwoeren") else 0,
+		"summons": int(p.crystals / float(Progression.SUMMON_COST)) if AccountLevel.is_unlocked(p, "beschwoeren") else 0,
 		"chest_gold": int(reward["gold"]),
-		"chest_full": int(reward["seconds"]) >= TalMeta.chest_cap(p),
+		"chest_full": int(reward["seconds"]) >= Buildings.idle_cap_seconds(p),
 		"buildings": build,
 	}
 
@@ -120,7 +123,7 @@ static func toggle_team(p: Profile, id: String) -> bool:
 			return false
 		p.team.erase(id)
 		return true
-	if p.team.size() >= TalMeta.team_limit(p):
+	if p.team.size() >= team_limit(p):
 		return false
 	p.team.append(id)
 	return true
@@ -153,10 +156,9 @@ static func snapshot(p: Profile) -> Dictionary:
 	var shards := 0
 	for id: String in p.monsters:
 		shards += int(p.monsters[id]["shards"])
-	var rank := TalMeta.rank(p)
 	return {
 		"gold": p.gold, "essence": p.essence, "crystals": p.crystals, "best_wave": p.best_wave,
-		"shards": shards, "rank": int(rank.get("level", 0)), "xp": p.account_xp,
+		"shards": shards, "rank": AccountLevel.level(p), "xp": p.account_xp,
 	}
 
 
@@ -261,3 +263,40 @@ static func quest_badge(p: Profile, now: int) -> int:
 	if AccountLevel.is_unlocked(p, "erfolge"):
 		waiting += Achievements.claimable_count(p)
 	return waiting
+
+
+## Bedingungen der nächsten Verwandlung als [{"icon", "label", "have", "need"}], leer wenn fertig.
+static func evolve_needs(p: Profile, id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	# Die Preise kommen aus den Regeln: die Essenz steigt mit jeder Verwandlung im Stand.
+	var needs := Progression.evolve_requirements(p, id)
+	if needs.is_empty():
+		return out
+	for entry: Array in [["level", "arrow_up", "Level"], ["essence", "essence", "Essenz"], ["shards", "star", "Splitter"]]:
+		var need: Dictionary = needs[entry[0]]
+		out.append({"icon": entry[1], "label": entry[2], "have": int(need["have"]), "need": int(need["need"])})
+	return out
+
+
+static func team_limit(p: Profile) -> int:
+	# Alte Stände dürfen ihre Aufstellung behalten.
+	return mini(maxi(AccountLevel.team_size(p), p.team.size()), Profile.TEAM_SIZE)
+
+
+## Gebäudekarten, Forschung zuerst.
+static func buildings(p: Profile) -> Array[Dictionary]:
+	var out: Array[Dictionary] = [Buildings.info(p, "forschung")]
+	for id: String in Buildings.ALL:
+		if id != "forschung":
+			out.append(Buildings.info(p, id))
+	return out
+
+
+## Splitter in einer Truhenausbeute (Monster-ID -> Anzahl).
+static func shard_count(reward: Dictionary) -> int:
+	var total := 0
+	var shards: Dictionary = reward.get("shards", {})
+	for id: String in shards:
+		total += int(shards[id])
+	return total
+
