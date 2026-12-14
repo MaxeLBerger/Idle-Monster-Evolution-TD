@@ -248,21 +248,27 @@ static func maps_between(before: int, after: int) -> Array[String]:
 	return out
 
 
+## Wie viele Belohnungen je Aufgaben-Reiter warten ("heute", "dauer", "erfolge").
+static func quest_tab_badges(p: Profile, now: int) -> Dictionary:
+	var day := Quests.daily(p, now)
+	var heute := 1 if day["bonus"]["done"] and not day["bonus"]["claimed"] else 0
+	for quest: Dictionary in day["quests"]:
+		if quest["done"] and not quest["claimed"]:
+			heute += 1
+	var dauer := 0
+	for quest: Dictionary in Quests.ongoing(p):
+		if quest["done"]:
+			dauer += 1
+	var erfolge := Achievements.claimable_count(p) if AccountLevel.is_unlocked(p, "erfolge") else 0
+	return {"heute": heute, "dauer": dauer, "erfolge": erfolge}
+
+
 ## Wie viele Belohnungen bei Aufgaben und Erfolgen warten; Gesperrtes zählt nicht.
 static func quest_badge(p: Profile, now: int) -> int:
 	if not AccountLevel.is_unlocked(p, "aufgaben"):
 		return 0
-	var day := Quests.daily(p, now)
-	var waiting := 1 if day["bonus"]["done"] and not day["bonus"]["claimed"] else 0
-	for quest: Dictionary in day["quests"]:
-		if quest["done"] and not quest["claimed"]:
-			waiting += 1
-	for quest: Dictionary in Quests.ongoing(p):
-		if quest["done"]:
-			waiting += 1
-	if AccountLevel.is_unlocked(p, "erfolge"):
-		waiting += Achievements.claimable_count(p)
-	return waiting
+	var tabs := quest_tab_badges(p, now)
+	return int(tabs["heute"]) + int(tabs["dauer"]) + int(tabs["erfolge"])
 
 
 ## Bedingungen der nächsten Verwandlung als [{"icon", "label", "have", "need"}], leer wenn fertig.

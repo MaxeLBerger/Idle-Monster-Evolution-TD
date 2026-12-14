@@ -37,6 +37,8 @@ var _compare: GridContainer
 var _requirements: VBoxContainer
 var _max_note: Label
 var _grid: GridContainer
+var _card_badges: Dictionary = {}
+var _card_levels: Dictionary = {}
 var _hold: Timer
 var _portrait_key: String = ""
 
@@ -121,17 +123,21 @@ func toggle_team() -> bool:
 func refresh(animate: bool = true) -> void:
 	resources.refresh(profile, animate)
 	_team_count.text = "Im Team: %d von %d" % [profile.team.size(), TalInfo.team_limit(profile)]
+	_refresh_card_badges()
 	_refresh_detail(animate)
 
 
 func _rebuild_cards() -> void:
 	TalUi.clear(_grid)
 	cards.clear()
+	_card_badges.clear()
+	_card_levels.clear()
 	for id: String in MonsterCatalog.ALL:
 		var card := _card(id)
 		cards[id] = card
 		_grid.add_child(card)
 	_style_cards()
+	_refresh_card_badges()
 
 
 func _card(id: String) -> Button:
@@ -154,18 +160,16 @@ func _card(id: String) -> Button:
 	box.add_child(TalUi.centered(MonsterCatalog.stage_name(id, stage) if owned else "Unbekannt", ink, TalTheme.SCHRIFT_TEXT))
 	if owned:
 		box.add_child(TalUi.stars(stage, MonsterCatalog.MAX_STAGE, 26))
-		box.add_child(TalUi.centered("Level %d" % int(profile.monsters[id]["level"]), "TinteLeise", TalTheme.SCHRIFT_KLEIN))
+		var lvl := TalUi.centered("Level %d" % int(profile.monsters[id]["level"]), "TinteLeise", TalTheme.SCHRIFT_KLEIN)
+		_card_levels[id] = lvl
+		box.add_child(lvl)
 		card.pressed.connect(func() -> void: select(id))
 		if profile.team.has(id):
 			var flag := TalUi.icon("check", 40)
 			flag.position = Vector2(-10, -12)
 			flag.size = Vector2(40, 40)
 			card.add_child(flag)
-		if Progression.can_evolve(profile, id):
-			var up := TalUi.icon("arrow_up", 40)
-			up.position = Vector2(160, -12)
-			up.size = Vector2(40, 40)
-			card.add_child(up)
+		_card_badges[id] = TalUi.badge(card, -14)
 	else:
 		var rarity := TalInfo.rarity(id)
 		var note := TalUi.centered(TalInfo.RARITY_NAMES[rarity], "Label", TalTheme.SCHRIFT_KLEIN)
@@ -186,6 +190,16 @@ func _style_cards() -> void:
 	for id: String in cards:
 		if profile.monsters.has(id):
 			(cards[id] as Button).theme_type_variation = "GoldKnopf" if id == selected else "PergamentKnopf"
+
+
+func _refresh_card_badges() -> void:
+	for id: String in _card_badges:
+		if not profile.monsters.has(id):
+			continue
+		if _card_levels.has(id):
+			(_card_levels[id] as Label).text = "Level %d" % int(profile.monsters[id]["level"])
+		var text := "Verwandlung!" if Progression.can_evolve(profile, id) else ("Level +" if TalInfo.can_level(profile, id) else "")
+		TalUi.set_badge(_card_badges[id], text)
 
 
 func _build_detail(detail: PanelContainer) -> void:

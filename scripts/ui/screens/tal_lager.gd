@@ -133,36 +133,11 @@ func _way_button(way: String) -> Button:
 
 ## Rote Marke mittig über einem Knopf.
 func _add_badge(key: String, b: Button, top: float) -> void:
-	var badge := PanelContainer.new()
-	var style := TalStyle.new()
-	style.radius = 22.0
-	style.rim = 3.0
-	style.face_top = Color("f0704f")
-	style.face_bottom = Color("b5321f")
-	style.shadow = 5.0
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 4
-	style.content_margin_bottom = 6
-	badge.add_theme_stylebox_override("panel", style)
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var text := TalUi.centered("", "Zahl", TalTheme.SCHRIFT_TEXT)
-	text.custom_minimum_size.x = 20
-	text.add_theme_constant_override("outline_size", 4)
-	badge.add_child(text)
-	badge.anchor_left = 0.5
-	badge.anchor_right = 0.5
-	badge.offset_top = top
-	badge.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	b.add_child(badge)
-	_badges[key] = badge
-	badge.visible = false
+	_badges[key] = TalUi.badge(b, top)
 
 
 func set_badge(way: String, text: String) -> void:
-	var badge: PanelContainer = _badges[way]
-	badge.visible = not text.is_empty()
-	(badge.get_child(0) as Label).text = text
+	TalUi.set_badge(_badges[way], text)
 
 
 func badge_text(way: String) -> String:
@@ -187,7 +162,8 @@ func _refresh_badges() -> void:
 	set_badge("beschwoeren", "%d×" % int(b["summons"]) if int(b["summons"]) > 0 else "")
 	var gold := int(b["chest_gold"])
 	set_badge("truhe", "Voll!" if bool(b["chest_full"]) else ("+" + TalFormat.number(gold) if gold >= 10 else ""))
-	set_badge("forschung", "")
+	var buildings := int(b["buildings"])
+	set_badge("forschung", str(buildings) if buildings > 0 else "")
 	var waiting := TalInfo.quest_badge(_profile, GameClock.now())
 	set_badge("aufgaben", str(waiting) if waiting > 0 else "")
 

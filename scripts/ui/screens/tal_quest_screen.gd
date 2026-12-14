@@ -15,6 +15,7 @@ var tab_buttons: Dictionary = {}
 ## Aufgaben- oder Erfolgs-ID ("bonus" für den Tagesbonus) -> Abholknopf.
 var claim_buttons: Dictionary = {}
 
+var _tab_badges: Dictionary = {}
 var _list: GridContainer
 var _note: Label
 
@@ -38,6 +39,7 @@ func _init(p_profile: Profile) -> void:
 			button.disabled = true
 		button.pressed.connect(func() -> void: show_tab(id))
 		tab_buttons[id] = button
+		_add_tab_badge(id, button)
 		tabs.add_child(button)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -67,6 +69,7 @@ func show_tab(id: String) -> void:
 	tab = id
 	for key: String in tab_buttons:
 		(tab_buttons[key] as Button).theme_type_variation = "GoldKnopf" if key == tab else ""
+	_refresh_tab_badges()
 	TalUi.clear(_list)
 	claim_buttons.clear()
 	_note.text = ""
@@ -161,3 +164,19 @@ func _add_row(id: String, text: String, progress: int, target: int, done: bool, 
 	button.pressed.connect(func() -> void: claim(id))
 	claim_buttons[id] = button
 	row.add_child(button)
+
+
+func _add_tab_badge(id: String, b: Button) -> void:
+	_tab_badges[id] = TalUi.badge(b, -18)
+
+
+func _refresh_tab_badges() -> void:
+	var counts := TalInfo.quest_tab_badges(profile, GameClock.now())
+	for id: String in _tab_badges:
+		var count := int(counts.get(id, 0))
+		TalUi.set_badge(_tab_badges[id], str(count) if count > 0 else "")
+
+
+func tab_badge_text(id: String) -> String:
+	var badge: PanelContainer = _tab_badges[id]
+	return (badge.get_child(0) as Label).text if badge.visible else ""

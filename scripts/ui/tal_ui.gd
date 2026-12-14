@@ -145,6 +145,39 @@ static func amount(symbol: String, text: String, variation: String = "Zahl", siz
 	return box
 
 
+## Rote Marke mittig über einem Knopf oder einer Karte.
+static func badge(parent: Control, top: float = -18.0) -> PanelContainer:
+	var panel_node := PanelContainer.new()
+	var style := TalStyle.new()
+	style.radius = 22.0
+	style.rim = 3.0
+	style.face_top = Color("f0704f")
+	style.face_bottom = Color("b5321f")
+	style.shadow = 5.0
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 4
+	style.content_margin_bottom = 6
+	panel_node.add_theme_stylebox_override("panel", style)
+	panel_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var text := centered("", "Zahl", TalTheme.SCHRIFT_TEXT)
+	text.custom_minimum_size.x = 20
+	text.add_theme_constant_override("outline_size", 4)
+	panel_node.add_child(text)
+	panel_node.anchor_left = 0.5
+	panel_node.anchor_right = 0.5
+	panel_node.offset_top = top
+	panel_node.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel_node.visible = false
+	parent.add_child(panel_node)
+	return panel_node
+
+
+static func set_badge(badge_node: PanelContainer, text: String) -> void:
+	badge_node.visible = not text.is_empty()
+	(badge_node.get_child(0) as Label).text = text
+
+
 static func full(c: Control) -> Control:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
