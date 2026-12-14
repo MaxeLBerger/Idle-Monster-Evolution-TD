@@ -62,6 +62,13 @@ Ausgaben und Fehler des laufenden Spiels:
 C:\Android\Sdk\platform-tools\adb.exe logcat -s godot
 ```
 
+## Debug-APK aus der CI
+
+Der Job "CI - Android Debug-APK" in `.github/workflows/ci.yml` baut bei Pull Requests und Pushes auf `main` und `dev` eine Debug-APK und legt sie sieben Tage als Artefakt `quelltal-android-debug` ab. Er braucht keine Geheimnisse.
+
+- **Der Workflow ist noch nie auf GitHub gelaufen.** Lokal nachgestellt ist nur der Godot-Teil (leeres Profil, nur `android_debug.apk` als Vorlage, minimale Editor-Einstellungen, frisch erzeugter Schlüssel); Downloads, Zwischenspeicher und Linux-Pfade sind unerprobt.
+- Der Debug-Schlüssel entsteht in jedem Lauf neu. Android ersetzt damit keine schon installierte App: vorher deinstallieren, dabei geht der Spielstand auf dem Handy verloren.
+
 ## Leistung auf dem Handy messen
 
 Ziel: mindestens 30 FPS auf Mittelklasse-Geräten, auch mit 80 Gegnern. Dafür in `export_presets.cfg` beim Android-Preset vorübergehend `command_line/extra_args="-- --bench"` setzen, Debug-APK bauen, starten. Die Zeilen `BENCH` und `SUMMARY suite=bench` stehen in `adb logcat -s godot`. Danach die Zeile wieder entfernen.
