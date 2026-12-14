@@ -1,0 +1,101 @@
+extends RefCounted
+## Einfache Aufstell-Strategie für den Balance-Läufer und die Balance-Tests.
+## Sie setzt das Team auf die Plätze mit dem meisten Weg in Reichweite, stärkt, sobald Tau da ist,
+## stärkt zur Not die Quelle und ruft auf Wunsch die nächste Welle früher.
+
+enum Style { NOTHING, CLUMSY, SENSIBLE, EAGER }
+
+const DT := 1.0 / 60.0
+## Reihenfolge beim Aufstellen: erst Schaden, dann Unterstützung.
+const ORDER: Array[String] = ["glutfunk", "moosling", "zirpel", "kiesling", "troepfling", "pusteling"]
+
+
+## Spielt bis zur Niederlage oder bis max_wave besiegt ist. Liefert Kennzahlen.
+static func play(sim: BattleSim, style: Style, max_wave: int = 10) -> Dictionary:
+	var lives_after: Array[int] = []
+	var steps := 0
+	var counted := 0
+	while not sim.lost and sim.waves_cleared < max_wave and steps < 60 * 60 * 120:
+		if steps % 15 == 0:
+			act(sim, style, max_wave)
+		if not sim.wave_active:
+			sim.start_wave()
+		sim.tick(DT)
+		steps += 1
+		while counted < sim.waves_cleared:
+			lives_after.append(sim.lives)
+			counted += 1
+	return {
+		"cleared": sim.waves_cleared, "lost": sim.lost, "lives": sim.lives, "kills": sim.kills,
+		"gold": sim.gold_earned, "seconds": int(steps * DT), "lives_after": lives_after,
+	}
+
+
+static func act(sim: BattleSim, style: Style, max_wave: int = 10) -> void:
+	if style == Style.NOTHING:
+		return
+	var waiting := false
+	for id: String in ORDER:
+		if not sim.team.has(id) or sim.is_placed(id):
+			continue
+		var slot := best_slot(sim, id, style == Style.CLUMSY)
+		if slot >= 0 and sim.place(id, slot) == null:
+			waiting = true
+	if style == Style.CLUMSY:
+		return
+	if not waiting:
+		_upgrade(sim)
+	_aim(sim)
+	if sim.lives <= 10 and sim.mend_cost() > 0:
+		sim.mend()
+	if style == Style.EAGER and sim.can_call_early() and sim.wave < max_wave and sim.enemies.size() <= 4:
+		sim.start_wave()
+
+
+## Freier Platz mit dem meisten Weg in Reichweite, für die Unterstützung der mit den meisten Nachbarn.
+static func best_slot(sim: BattleSim, id: String, worst: bool = false) -> int:
+	var reach := float(MonsterCatalog.stats(id, int(sim.team[id]["stage"]), 1)["range"])
+	var support := float(MonsterCatalog.ALL[id]["aura"]) > 0.0
+	var best := -1
+	var best_score := 0.0
+	for slot in sim.map.slots.size():
+		if sim.monsters.has(slot):
+			continue
+		var score := sim.map.coverage(slot, reach)
+		if support:
+			score += 100.0 * sim.monsters_within(sim.map.slots[slot], reach).size()
+		if worst:
+			score = -score
+		if best < 0 or score > best_score:
+			best = slot
+			best_score = score
+	return best
+
+
+## Steht der Nebelfürst auf dem Feld, halten die Einzelziel-Monster auf den Stärksten.
+static func _aim(sim: BattleSim) -> void:
+	var boss := sim.enemies.any(func(e: EnemyUnit) -> bool: return e.is_boss())
+	for slot: int in sim.monsters:
+		var m: MonsterUnit = sim.monsters[slot]
+		if float(m.stats["splash"]) > 0.0 or int(m.stats["chain"]) > 0:
+			continue
+		var wanted := MonsterUnit.Priority.STRONG if boss else MonsterUnit.Priority.FIRST
+		if m.priority != wanted:
+			sim.set_priority(slot, wanted)
+
+
+## Stärkt das bezahlbare Monster, bei dem der Tau den meisten zusätzlichen Schaden bringt.
+static func _upgrade(sim: BattleSim) -> void:
+	var best := -1
+	var best_value := 0.0
+	for slot: int in sim.monsters:
+		var cost := sim.upgrade_cost(slot)
+		if cost <= 0 or cost > sim.tau:
+			continue
+		var m: MonsterUnit = sim.monsters[slot]
+		var value := float(m.stats["damage"]) / float(m.stats["interval"]) / cost
+		if value > best_value:
+			best = slot
+			best_value = value
+	if best >= 0:
+		sim.upgrade(best)
