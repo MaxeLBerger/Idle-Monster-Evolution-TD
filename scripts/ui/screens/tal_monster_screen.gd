@@ -53,11 +53,16 @@ func _init(p_profile: Profile) -> void:
 	row.add_child(left)
 	_team_count = TalUi.label("", "Frei", TalTheme.SCHRIFT_KNOPF)
 	left.add_child(_team_count)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.x = 612
+	left.add_child(scroll)
 	_grid = GridContainer.new()
 	_grid.columns = 3
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
-	left.add_child(_grid)
+	scroll.add_child(_grid)
 
 	var detail := TalUi.panel("Pergament")
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL

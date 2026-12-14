@@ -17,6 +17,8 @@ var last_collect: int = 0
 var last_seen: int = 0
 var summons_since_rare: int = 0
 var summons_since_legendary: int = 0
+## Optionales Wunschmonster an der Quelle (erhöht die Chance innerhalb seiner Seltenheit).
+var summon_focus: String = ""
 var account_xp: int = 0
 ## id -> {"level": int, "stage": int, "shards": int}
 var monsters: Dictionary = {
@@ -70,6 +72,7 @@ func to_dict() -> Dictionary:
 		"version": VERSION, "gold": gold, "essence": essence, "crystals": crystals,
 		"best_wave": best_wave, "last_collect": last_collect, "last_seen": last_seen,
 		"summons_since_rare": summons_since_rare, "summons_since_legendary": summons_since_legendary,
+		"summon_focus": summon_focus,
 		"account_xp": account_xp, "monsters": all_monsters, "team": team.duplicate(),
 		"buildings": buildings.duplicate(), "stats": stats.duplicate(), "daily": daily.duplicate(true),
 		"quest_tiers": quest_tiers.duplicate(), "achievements": achievements.duplicate(),
@@ -89,6 +92,8 @@ func from_dict(raw: Dictionary) -> void:
 	last_seen = maxi(_int(data.get("last_seen"), last_seen), 0)
 	summons_since_rare = maxi(_int(data.get("summons_since_rare"), summons_since_rare), 0)
 	summons_since_legendary = maxi(_int(data.get("summons_since_legendary"), summons_since_legendary), 0)
+	var focus_raw: Variant = data.get("summon_focus", "")
+	summon_focus = String(focus_raw) if focus_raw is String and MonsterCatalog.ALL.has(focus_raw) else ""
 	account_xp = maxi(_int(data.get("account_xp"), account_xp), 0)
 	_read_monsters(_dict(data.get("monsters")))
 	_read_team(data.get("team"))

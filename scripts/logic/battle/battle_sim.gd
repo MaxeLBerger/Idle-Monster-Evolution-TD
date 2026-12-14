@@ -41,6 +41,9 @@ const MAX_BOOST := 5
 const BOOST_DAMAGE := 0.5
 const SELL_SHARE := 0.6
 const SLOW_SECONDS := 1.6
+const MARK_SECONDS := 2.4
+const ATTACK_BURN_SECONDS := 2.5
+const SUNDER_SHIELD_BONUS := 0.5
 const CHAIN_RADIUS := 2.4
 ## So viele Wellen dürfen durch vorzeitiges Rufen gleichzeitig laufen.
 const MAX_OPEN_WAVES := 3
@@ -311,6 +314,9 @@ func pick_target(m: MonsterUnit) -> EnemyUnit:
 func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String = "treffer") -> void:
 	if not e.alive:
 		return
+	var sunder := float(source.stats.get("sunder", 0.0)) if kind == "treffer" else 0.0
+	if sunder > 0.0:
+		break_armor(e, sunder)
 	e.last_effect = ElementCatalog.effect(source.element(), e.weak, e.resist)
 	e.last_kind = kind
 	var rest := amount * ElementCatalog.factor(e.last_effect)
@@ -318,9 +324,10 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 		rest *= 1.0 + e.mark
 	var absorbed := 0.0
 	if e.shield > 0.0:
-		absorbed = minf(e.shield, rest)
+		var shield_hit := rest * (1.0 + SUNDER_SHIELD_BONUS if sunder > 0.0 else 1.0)
+		absorbed = minf(e.shield, shield_hit)
 		e.shield -= absorbed
-		rest -= absorbed
+		rest = maxf(rest - absorbed / (1.0 + SUNDER_SHIELD_BONUS if sunder > 0.0 else 1.0), 0.0)
 		if e.shield <= 0.0:
 			shield_broken.emit(e)
 	e.shield_wait = SHIELD_PAUSE
@@ -334,9 +341,16 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 	e.hp -= dealt
 	e.last_absorbed = absorbed
 	source.damage_dealt += dealt + absorbed
-	var slow := float(source.stats["slow"])
-	if kind == "treffer" and slow > 0.0:
-		slow_enemy(e, slow, SLOW_SECONDS)
+	if kind == "treffer" and e.alive:
+		var slow := float(source.stats.get("slow", 0.0))
+		if slow > 0.0:
+			slow_enemy(e, slow, SLOW_SECONDS)
+		var mark_bonus := float(source.stats.get("mark", 0.0))
+		if mark_bonus > 0.0:
+			mark_enemy(e, mark_bonus + 0.05 * (source.stage - 1), MARK_SECONDS)
+		var burn_share := float(source.stats.get("burn", 0.0))
+		if burn_share > 0.0:
+			burn_enemy(e, attack_damage(source) * burn_share, ATTACK_BURN_SECONDS, source)
 	enemy_damaged.emit(e, dealt + absorbed, source)
 	if e.hp <= 0.0:
 		_kill(e)
@@ -672,10 +686,20 @@ func _score(m: MonsterUnit, e: EnemyUnit) -> float:
 
 func _victims(m: MonsterUnit, target: EnemyUnit) -> Array:
 	var out: Array = [target]
+	var volley := int(m.stats.get("volley", 0))
+	if volley > 0:
+		var reach := float(m.stats["range"])
+		var candidates: Array = []
+		for e in enemies:
+			if e != target and e.pos.distance_to(m.pos) <= reach:
+				candidates.append(e)
+		candidates.sort_custom(func(a: EnemyUnit, b: EnemyUnit) -> bool: return _score(m, a) > _score(m, b))
+		for i in mini(volley + m.stage - 2, candidates.size()):
+			out.append(candidates[i])
 	var splash := float(m.stats["splash"])
 	if splash > 0.0:
 		for e in enemies:
-			if e != target and e.pos.distance_to(target.pos) <= splash:
+			if not out.has(e) and e.pos.distance_to(target.pos) <= splash:
 				out.append(e)
 	var chain := int(m.stats["chain"])
 	if chain > 0:

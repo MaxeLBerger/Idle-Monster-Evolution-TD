@@ -122,3 +122,31 @@ func test_zu_teuer() -> void:
 	p.crystals = Progression.SUMMON_COST - 1
 	eq(Summoning.summon(p, _rng(1)), {}, "nichts")
 	eq(p.crystals, Progression.SUMMON_COST - 1, "unverändert")
+
+
+func test_stufenquoten_und_wunschruf() -> void:
+	var p := Profile.new()
+	var base_tiers := Summoning.rarity_odds(p)
+	ok(is_equal_approx(base_tiers[0], 0.70) and is_equal_approx(base_tiers[1], 0.20)
+			and is_equal_approx(base_tiers[2], 0.08) and is_equal_approx(base_tiers[3], 0.02), "70/20/8/2 Stufenquoten")
+	var before := float(TalInfo.odds_by_monster(p)["flammling"])
+	ok(not Summoning.set_focus(p, "gibtesnicht"), "unbekannt abgelehnt")
+	ok(Summoning.set_focus(p, "flammling"), "Wunschruf gesetzt")
+	var after := float(TalInfo.odds_by_monster(p)["flammling"])
+	ok(after > before * 1.35, "Wunschmonster innerhalb seiner Stufe häufiger")
+	var focused_tiers := Summoning.rarity_odds(p)
+	for r in 4:
+		ok(is_equal_approx(focused_tiers[r], base_tiers[r]), "Stufenquote %d bleibt unverändert" % r)
+	var saved := Profile.new()
+	saved.from_dict(p.to_dict())
+	eq(saved.summon_focus, "flammling", "Wunschruf wird mitgespeichert")
+	ok(Summoning.set_focus(p, "flammling") and p.summon_focus.is_empty(), "erneutes Wählen hebt auf")
+
+
+func test_alle_zwoelf_monster_lassen_sich_beschwoeren() -> void:
+	var p := Profile.new()
+	var rng := _rng(42)
+	for i in 450:
+		p.crystals = Progression.SUMMON_COST
+		Summoning.summon(p, rng)
+	eq(p.monsters.size(), MonsterCatalog.ALL.size(), "alle zwölf Linien im Tal versammelt")

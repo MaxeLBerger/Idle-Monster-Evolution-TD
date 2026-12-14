@@ -41,6 +41,26 @@ static func view_stats(id: String, stage: int, level: int) -> Dictionary:
 ## Besondere Fähigkeit als {"icon", "name", "text"}; leer, wenn die Linie keine hat.
 static func special(id: String, stage: int) -> Dictionary:
 	var def: Dictionary = MonsterCatalog.ALL[id]
+	var volley := int(def.get("volley", 0))
+	if volley > 0:
+		return {"icon": "swords", "name": "Mehrfachschuss", "text": "trifft bis zu %d Gegner zugleich" % (volley + stage - 1)}
+	var sunder := float(def.get("sunder", 0.0))
+	if sunder > 0.0:
+		return {"icon": "shield", "name": "Panzerbrecher", "text": "bricht Rüstung (%s s), +50 %% gegen Schilde" % TalFormat.decimal(sunder)}
+	var burn := float(def.get("burn", 0.0))
+	if burn > 0.0:
+		var aura := float(def["aura"])
+		if aura > 0.0:
+			return {"icon": "elem_feuer", "name": "Phönixglut", "text": "Brand im Umkreis, Nachbarn +%d %% Schaden" % roundi(aura * stage * 100.0)}
+		return {"icon": "elem_feuer", "name": "Glutbrand", "text": "steckt Ziele bei jedem Treffer in Brand"}
+	var mark := float(def.get("mark", 0.0))
+	if mark > 0.0:
+		var bonus := roundi((mark + 0.05 * (stage - 1)) * 100.0)
+		if float(def["splash"]) > 0.0:
+			return {"icon": "splash", "name": "Sporenmal", "text": "%s m Umkreis, Ziele +%d %% verwundbar" % [TalFormat.decimal(float(def["splash"])), bonus]}
+		return {"icon": "star", "name": "Leuchtmal", "text": "getroffene Ziele erleiden +%d %% Schaden" % bonus}
+	if float(def["splash"]) > 0.0 and float(def["slow"]) > 0.0:
+		return {"icon": "slow", "name": "Gezeitenwoge", "text": "%s m Umkreis und %d %% langsamer" % [TalFormat.decimal(float(def["splash"])), roundi(float(def["slow"]) * 100.0)]}
 	if float(def["splash"]) > 0.0:
 		return {"icon": "splash", "name": "Flächenschaden", "text": "trifft alles im Umkreis von %s m" % TalFormat.decimal(float(def["splash"]))}
 	if float(def["slow"]) > 0.0:

@@ -6,13 +6,19 @@ extends RefCounted
 ## Sekunden bei Tempo 1, bis die Wirkung trifft.
 const IMPACT: Dictionary = {
 	"wurzelgriff": 0.18, "dornenwald": 0.22, "glutstoss": 0.22, "sonnenheulen": 0.26,
-	"flutwelle": 0.24, "springflut": 0.28, "beben": 0.18, "bergsturz": 0.34,
-	"blitzschlag": 0.06, "donnerchor": 0.14, "pollenschauer": 0.3, "sternenbluete": 0.34,
+	"flutwelle": 0.24, "springflut": 0.28, "wirbelwind": 0.2, "wolkenbruch": 0.26,
+	"beben": 0.18, "bergsturz": 0.34, "sporenwolke": 0.22, "schlummerhain": 0.28,
+	"mondstrahl": 0.14, "sternenschauer": 0.24, "blitzschlag": 0.06, "donnerchor": 0.14,
+	"quellstrudel": 0.22, "gezeitenbruch": 0.28, "prismenstoss": 0.18, "kristallgewitter": 0.3,
+	"pollenschauer": 0.3, "sternenbluete": 0.34, "flammenschwinge": 0.2, "phoenixglanz": 0.28,
 }
 ## Kamerawackeln beim Einschlag.
 const SHAKE: Dictionary = {
 	"dornenwald": 0.25, "glutstoss": 0.4, "sonnenheulen": 0.3, "springflut": 0.35,
-	"beben": 0.6, "bergsturz": 0.85, "blitzschlag": 0.35, "donnerchor": 0.45,
+	"wolkenbruch": 0.4, "beben": 0.6, "bergsturz": 0.85, "schlummerhain": 0.25,
+	"mondstrahl": 0.25, "sternenschauer": 0.4, "blitzschlag": 0.35, "donnerchor": 0.45,
+	"quellstrudel": 0.25, "gezeitenbruch": 0.45, "prismenstoss": 0.45, "kristallgewitter": 0.7,
+	"flammenschwinge": 0.35, "phoenixglanz": 0.5,
 }
 const GOLD := Color("ffd76a")
 const VINE := Color("4f8a2a")
@@ -56,6 +62,30 @@ static func cast(kit: FxKit, ability: String, m: MonsterUnit, at: Vector2, targe
 			_pollen(kit, home, reach, targets, s)
 		"sternenbluete":
 			_star_bloom(kit, home, size, reach, targets, s)
+		"wirbelwind":
+			_vortex(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
+		"wolkenbruch":
+			_vortex(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, true)
+		"sporenwolke":
+			_spores(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
+		"schlummerhain":
+			_spores(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, true)
+		"mondstrahl":
+			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, false)
+		"sternenschauer":
+			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, true)
+		"quellstrudel":
+			_whirlpool(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s)
+		"gezeitenbruch":
+			_flood(kit, home, reach, targets, s, true)
+		"prismenstoss":
+			_prism_burst(kit, home, reach, targets, s, false)
+		"kristallgewitter":
+			_prism_burst(kit, home, reach, targets, s, true)
+		"flammenschwinge":
+			_phoenix_wing(kit, home + Vector3.UP * size.x, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s)
+		"phoenixglanz":
+			_howl(kit, home, size, reach, targets, s)
 		_:
 			# Unbekannte Fähigkeit: Welle in Elementfarbe bis zur Reichweite.
 			kit.ring_out(home, 0.4, reach, 0.6, Color(s.core, 0.9))
@@ -451,3 +481,148 @@ static func _star_bloom(kit: FxKit, home: Vector3, size: Vector3, reach: float, 
 		if mouth.distance_to(heart) > 0.8:
 			_beam(kit.streak, heart, mouth, 0.3, Color(s.light, 0.85), 0.55, 0.22)
 		_bless_mark(kit, ally, s)
+
+
+## Wirbelwind und Wolkenbruch: kreisende Sturmbänder, Wölkchen und Blitzeinschläge.
+static func _vortex(kit: FxKit, center: Vector3, targets: Array, radius: float, s: FxStyle, storm: bool) -> void:
+	for w in (3 if storm else 2):
+		kit.ring_out(center, 0.3, radius * (0.85 + 0.15 * w), 0.45, Color(s.light if w % 2 == 0 else s.core, 0.9), w * 0.08, w > 0)
+	kit.puffs(center + Vector3.UP * 0.4, 14 if storm else 8, radius * 0.8, Color(0.95, 0.98, 1.0, 0.48), 1.2 if storm else 0.85, 1.0, 0.65)
+	for i in kit.amount(28 if storm else 18):
+		var a := TAU * i / (28.0 if storm else 18.0)
+		var r := radius * kit.rand(0.25, 0.95)
+		var at := center + Vector3(cos(a) * r, kit.rand(0.15, 1.4), sin(a) * r)
+		var p := kit.spark.emit(at, Vector3.UP * kit.rand(1.4, 3.4), kit.rand(0.45, 0.85), 0.45, 0.1, s.light if i % 2 == 0 else GOLD, kit.rand(0.0, 0.15))
+		p.swirl = 6.5 if storm else 4.5
+		p.center = center
+		p.hold = 0.5
+	if storm:
+		var shown := 0
+		for e: EnemyUnit in targets:
+			if shown >= 8:
+				break
+			var hit := Vector3(e.pos.x, FxSizes.enemy(e.id).x, e.pos.y)
+			_sky_bolt(kit, hit + Vector3(kit.rand(-0.8, 0.8), 6.0, 0.0), hit, 0.14, s, 0.06 + shown * 0.025)
+			shown += 1
+
+
+## Sporenwolke und Schlummerhain: leuchtender Pilzring und schwebende Sporenwolken.
+static func _spores(kit: FxKit, center: Vector3, targets: Array, radius: float, s: FxStyle, grove: bool) -> void:
+	var spore_col := Color("a8ff9e")
+	var cap_col := Color("e25d52")
+	kit.stain(center, radius * 2.1, 2.0 if grove else 1.4, Color(0.22, 0.36, 0.14, 0.38))
+	kit.ring_out(center, 0.25, radius, 0.48, Color(spore_col, 0.95))
+	if grove:
+		kit.ring_out(center, 0.35, radius * 1.15, 0.6, Color(GOLD, 0.85), 0.1, true)
+	var mushrooms := kit.amount(14 if grove else 8)
+	for i in mushrooms:
+		var a := TAU * i / mushrooms
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var base := center + out * radius * kit.rand(0.65, 0.98)
+		var tip := kit.thorn(base, out * 0.2, 0.24, 0.55 if grove else 0.38, Color("fff0d4"), 1.2 if grove else 0.8, i * 0.015)
+		kit.orb.emit(tip, Vector3.ZERO, 1.2 if grove else 0.8, 0.38 if grove else 0.26, 0.22, cap_col, i * 0.015).hold = 0.7
+	kit.puffs(center + Vector3.UP * 0.45, 14 if grove else 9, radius * 0.85, Color(spore_col, 0.36), 1.25 if grove else 0.95, 1.1, 0.7)
+	for i in kit.amount(28 if grove else 18):
+		var at := center + kit.ground_dir() * kit.rand(0.0, radius) + Vector3.UP * kit.rand(0.2, 1.1)
+		var p := kit.glow.emit(at, Vector3.UP * kit.rand(0.4, 1.3), kit.rand(0.75, 1.35), 0.36, 0.08,
+				spore_col if i % 2 == 0 else GOLD, kit.rand(0.02, 0.22))
+		p.swirl = kit.rand(-2.2, 2.2)
+		p.center = center
+		p.hold = 0.55
+	for e: EnemyUnit in targets:
+		var foot := Vector3(e.pos.x, 0.4, e.pos.y)
+		kit.spark.emit(foot, Vector3.UP * 0.8, 0.55, 0.7, 0.2, spore_col, 0.14)
+
+
+## Mondstrahl und Sternenschauer: silbrig-goldene Lichtsäulen und Sternschnuppen von oben.
+static func _moon_shower(kit: FxKit, crown: Vector3, targets: Array, s: FxStyle, shower: bool) -> void:
+	var mint := Color("9ef5e8")
+	kit.spark.emit(crown + Vector3.UP * 0.8, Vector3.UP * 0.4, 0.5, 1.4, 2.4, mint).spin = 2.0
+	var idx := 0
+	for e: EnemyUnit in targets:
+		var size := FxSizes.enemy(e.id)
+		var hit := Vector3(e.pos.x, size.x, e.pos.y)
+		var ground := Vector3(e.pos.x, 0.0, e.pos.y)
+		var wait := 0.04 + idx * 0.045
+		var sky := hit + Vector3(kit.rand(-1.4, 1.4) if shower else 0.0, 6.5, kit.rand(-0.5, 0.5))
+		_beam(kit.band, sky, hit, 0.42 if not shower else 0.32, Color(mint, 0.85), 0.32, wait)
+		_beam(kit.streak, sky, hit, 0.16, Color.WHITE, 0.3, wait)
+		var star := kit.spark.emit(hit, Vector3.ZERO, 0.38, 2.1, 0.4, GOLD if idx % 2 else mint, wait + 0.04)
+		star.spin = 3.5
+		kit.ring_out(ground, 0.2, 1.35, 0.38, Color(mint, 0.92), wait + 0.04)
+		for n in kit.amount(5):
+			var dir := kit.ground_dir() + Vector3.UP * kit.rand(0.5, 1.4)
+			kit.spark.emit(hit, dir.normalized() * kit.rand(2.2, 4.5), 0.45, 0.36, 0.08, GOLD if n % 2 else s.light, wait + 0.04)
+		idx += 1
+
+
+## Quellstrudel: kreisender Wassertrichter mit aufsteigenden Perlenblasen.
+static func _whirlpool(kit: FxKit, center: Vector3, targets: Array, radius: float, s: FxStyle) -> void:
+	kit.stain(center, radius * 2.1, 1.5, Color(s.core, 0.28))
+	for w in 3:
+		kit.ring_out(center, radius * (1.0 - 0.15 * w), 0.25, 0.45, Color(s.light if w % 2 == 0 else s.core, 0.92), w * 0.08, w > 0)
+	for i in kit.amount(26):
+		var a := TAU * i / 26.0
+		var r := radius * kit.rand(0.3, 1.0)
+		var at := center + Vector3(cos(a) * r, kit.rand(0.1, 0.7), sin(a) * r)
+		var bubble := kit.orb.emit(at, Vector3.UP * kit.rand(1.0, 2.6), kit.rand(0.5, 0.9), kit.rand(0.22, 0.4), 0.08,
+				s.light if i % 2 == 0 else Color("e6ffff"), kit.rand(0.0, 0.14))
+		bubble.swirl = 5.5
+		bubble.center = center
+		bubble.hold = 0.6
+	for e: EnemyUnit in targets:
+		var foot := Vector3(e.pos.x, 0.0, e.pos.y)
+		kit.ring_out(foot, 0.2, 1.0, 0.35, Color(s.light, 0.9), 0.14, true)
+
+
+## Prismenstoß und Kristallgewitter: bunte Kristallstacheln brechen hervor.
+static func _prism_burst(kit: FxKit, home: Vector3, reach: float, targets: Array, s: FxStyle, storm: bool) -> void:
+	var cols: Array[Color] = [Color("7af6ff"), GOLD, Color("ff92e2"), s.accent]
+	if storm:
+		_cracks(kit, home, reach, 7)
+		kit.ring_out(home, 0.5, reach, 0.45, Color(cols[0], 0.92))
+		kit.ring_out(home, 0.5, reach * 1.08, 0.56, Color(cols[2], 0.85), 0.1, true)
+	var idx := 0
+	for e: EnemyUnit in targets:
+		if idx >= 12:
+			break
+		var foot := Vector3(e.pos.x, 0.0, e.pos.y)
+		var wait := 0.04 + idx * 0.02
+		for n in kit.amount(4):
+			var a := TAU * n / 4.0 + idx * 0.5
+			var out := Vector3(cos(a), 0.0, sin(a))
+			kit.thorn(foot + out * 0.55, -out * 0.25, 0.28, 0.95 if storm else 0.78, cols[(n + idx) % cols.size()], 0.85, wait)
+		kit.spark.emit(foot + Vector3.UP * 0.6, Vector3.ZERO, 0.35, 1.7, 0.3, cols[idx % cols.size()], wait + 0.05)
+		kit.ring_out(foot, 0.2, 1.2, 0.34, Color(cols[0], 0.9), wait + 0.05)
+		idx += 1
+	for i in kit.amount(24 if storm else 14):
+		var base := home if storm else (Vector3((targets[0] as EnemyUnit).pos.x, 0.0, (targets[0] as EnemyUnit).pos.y) if not targets.is_empty() else home)
+		var span := reach if storm else 1.8
+		var at := base + kit.ground_dir() * kit.rand(0.2, span) + Vector3.UP * kit.rand(0.3, 1.8)
+		var shard := kit.spark.emit(at, Vector3.UP * kit.rand(1.2, 3.0), kit.rand(0.45, 0.85), 0.5, 0.1, cols[i % cols.size()], kit.rand(0.0, 0.18))
+		shard.spin = kit.rand(-5.0, 5.0)
+		shard.hold = 0.5
+
+
+## Flammenschwinge: feuriger Sichelbogen vom Phönix zum Zielgebiet.
+static func _phoenix_wing(kit: FxKit, mouth: Vector3, center: Vector3, _targets: Array, radius: float, s: FxStyle) -> void:
+	var t: float = IMPACT["flammenschwinge"]
+	for i in 12:
+		var k := float(i) / 11.0
+		var at := mouth.lerp(center + Vector3.UP * 0.45, k) + Vector3.UP * sin(k * PI) * 0.5
+		kit.streak.emit(at, Vector3.UP * 0.6, 0.22, 0.9 + k * 0.6, 0.2, GOLD if i % 2 == 0 else s.core, k * t)
+	kit.ring_out(center, 0.3, radius, 0.38, Color(GOLD, 0.95), t)
+	kit.ring_out(center, 0.3, radius * 1.15, 0.52, Color(s.core, 0.88), t + 0.06, true)
+	kit.stain(center, radius * 2.0, 1.8, Color(0.22, 0.08, 0.05, 0.4), t)
+	for i in kit.amount(22):
+		var dir := kit.ground_dir()
+		var fire := kit.puff.emit(center + dir * kit.rand(0.1, radius * 0.6) + Vector3.UP * 0.25,
+				dir * kit.rand(1.4, 3.6) + Vector3.UP * kit.rand(0.6, 2.4), kit.rand(0.3, 0.55), 0.85, 1.6,
+				Color(GOLD if i % 3 == 0 else s.core, 0.92), t)
+		fire.drag = 3.5
+		fire.hold = 0.35
+	for i in kit.amount(14):
+		var feather := kit.leaf.emit(center + Vector3.UP * 0.5, kit.ground_dir() * kit.rand(1.8, 4.2) + Vector3.UP * kit.rand(1.5, 3.8),
+				kit.rand(0.45, 0.75), 0.34, 0.1, GOLD if i % 2 == 0 else s.core, t)
+		feather.gravity = 5.0
+		feather.spin = kit.rand(-10.0, 10.0)

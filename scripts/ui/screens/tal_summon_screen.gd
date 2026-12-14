@@ -18,6 +18,7 @@ var last_results: Array = []
 var _pips: HBoxContainer
 var _odds: VBoxContainer
 var _odds_title: Label
+var _focus_note: Label
 var _burst: TalBurst
 var _altar: TextureRect
 var _hint: Label
@@ -87,15 +88,22 @@ func _init(p_profile: Profile, p_rng: RandomNumberGenerator) -> void:
 
 	var sheet := TalUi.panel("Pergament")
 	sheet.custom_minimum_size.x = 640
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(sheet)
 	var list := TalUi.vbox(8)
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sheet.add_child(list)
 	_odds_title = TalUi.label("", "Tinte", TalTheme.SCHRIFT_GROSS)
 	list.add_child(_odds_title)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.add_child(scroll)
 	_odds = TalUi.vbox(8)
-	list.add_child(_odds)
-	list.add_child(TalUi.stretch())
-	list.add_child(TalUi.paragraph("Bekannte Monster schenken 10 Splitter und 5 Essenz.", 590, "TinteLeise", TalTheme.SCHRIFT_KLEIN))
+	_odds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_odds)
+	_focus_note = TalUi.paragraph("", 590, "TinteLeise", TalTheme.SCHRIFT_KLEIN)
+	list.add_child(_focus_note)
 	refresh(false)
 
 
@@ -145,9 +153,21 @@ func refresh(animate: bool = true) -> void:
 	_refresh_odds(left <= 1)
 
 
+func focus_monster(id: String) -> bool:
+	if _busy or not Summoning.set_focus(profile, id):
+		return false
+	changed.emit()
+	refresh(false)
+	return true
+
+
 func _refresh_odds(guaranteed: bool) -> void:
 	var minimum := 1 if guaranteed else 0
 	_odds_title.text = "Chancen: nächster Ruf (Garantie)" if guaranteed else "Chancen je Ruf"
+	if profile.summon_focus.is_empty() or not MonsterCatalog.ALL.has(profile.summon_focus):
+		_focus_note.text = "Tippe auf ein Monster als Wunschruf. Doppelte schenken 10 Splitter und 5 Essenz."
+	else:
+		_focus_note.text = "Wunschruf: %s (erneut tippen hebt auf). Doppelte schenken 10 Splitter und 5 Essenz." % MonsterCatalog.stage_name(profile.summon_focus, 1)
 	TalUi.clear(_odds)
 	var by_rarity := TalInfo.odds_by_rarity(profile, minimum)
 	var by_monster := TalInfo.odds_by_monster(profile, minimum)
@@ -160,7 +180,7 @@ func _refresh_odds(guaranteed: bool) -> void:
 			continue
 		var block := TalUi.panel("Mulde")
 		_odds.add_child(block)
-		var column := TalUi.vbox(2)
+		var column := TalUi.vbox(4)
 		block.add_child(column)
 		var head := TalUi.hbox(8)
 		column.add_child(head)
@@ -169,20 +189,40 @@ func _refresh_odds(guaranteed: bool) -> void:
 		head.add_child(title)
 		head.add_child(TalUi.stretch())
 		head.add_child(TalUi.label(TalFormat.percent(by_rarity[rarity]), "Zahl", TalTheme.SCHRIFT_TEXT))
-		var row := TalUi.hbox(6)
-		column.add_child(row)
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 6)
+		column.add_child(grid)
 		for id: String in names:
-			var entry := TalUi.hbox(4)
-			entry.custom_minimum_size.x = 196
-			var portrait := TalPortrait.new(Vector2(78, 72))
+			var focused := profile.summon_focus == id
+			var entry := TalUi.button("", "", "GoldKnopf" if focused else "", Vector2(188, 72))
+			entry.tooltip_text = "Als Wunschruf abwählen" if focused else "Als Wunschruf wählen (höhere Chance in dieser Stufe)"
+			entry.pressed.connect(func() -> void: focus_monster(id))
+			var inner := TalUi.hbox(4)
+			TalUi.full(inner)
+			inner.offset_left = 4
+			inner.offset_right = -4
+			inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			entry.add_child(inner)
+			var portrait := TalPortrait.new(Vector2(66, 62))
+			portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			portrait.show_monster(id, 1, not profile.monsters.has(id))
-			entry.add_child(portrait)
+			inner.add_child(portrait)
 			var texts := TalUi.vbox(0)
 			texts.alignment = BoxContainer.ALIGNMENT_CENTER
-			texts.add_child(TalUi.label(MonsterCatalog.stage_name(id, 1), "Label", TalTheme.SCHRIFT_KLEIN))
-			texts.add_child(TalUi.label(TalFormat.percent(by_monster[id]), "Leise", TalTheme.SCHRIFT_KLEIN))
-			entry.add_child(texts)
-			row.add_child(entry)
+			texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var known := profile.monsters.has(id)
+			var label_text := MonsterCatalog.stage_name(id, 1) if known or focused else "???"
+			var name_lbl := TalUi.label(label_text, "Tinte" if focused else "Label", TalTheme.SCHRIFT_KLEIN)
+			name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			texts.add_child(name_lbl)
+			var chance_val := float(by_monster.get(id, 0.0))
+			var pct_lbl := TalUi.label(TalFormat.percent(chance_val), "TinteLeise" if focused else "Leise", TalTheme.SCHRIFT_KLEIN)
+			pct_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			texts.add_child(pct_lbl)
+			inner.add_child(texts)
+			grid.add_child(entry)
 
 
 ## Ruft ein Monster. Der Stand ändert sich sofort, die Enthüllung folgt.
