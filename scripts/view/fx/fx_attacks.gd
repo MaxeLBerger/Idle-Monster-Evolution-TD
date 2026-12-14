@@ -147,7 +147,7 @@ static func _fly_stein(kit: FxKit, shot: FxShot, at: Vector3, trail: bool) -> vo
 	var color := s.core if shot.stage < 3 else s.core.lerp(s.accent, 0.35)
 	kit.rock.put_basis(at, spin.scaled(Vector3.ONE * size), color)
 	# Schatten am Boden zeigt, wo der Brocken niedergeht.
-	kit.decal.put(Vector3(at.x, 0.07, at.z), size * 1.3, Color(0.16, 0.12, 0.26, 0.3))
+	kit.decal.put(Vector3(at.x, 0.14, at.z), size * 1.3, Color(0.16, 0.12, 0.26, 0.3))
 	if shot.stage >= 2:
 		for i in 2:
 			var orbit := Vector3(cos(shot.age * 14.0 + PI * i), sin(shot.age * 9.0 + PI * i) * 0.4, sin(shot.age * 14.0 + PI * i))
@@ -389,7 +389,7 @@ static func lightning_start(kit: FxKit, shot: FxShot) -> void:
 
 
 static func _body(e: EnemyUnit) -> Vector3:
-	return Vector3(e.pos.x, float(EnemyCatalog.ALL.get(e.id, {}).get("size", 0.45)), e.pos.y)
+	return Vector3(e.pos.x, FxSizes.enemy(e.id).x, e.pos.y)
 
 
 static func _bolt(kit: FxKit, from: Vector3, to: Vector3, pattern: int, width: float, s: FxStyle, alpha: float) -> void:

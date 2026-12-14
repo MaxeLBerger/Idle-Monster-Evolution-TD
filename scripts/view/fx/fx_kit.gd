@@ -18,6 +18,7 @@ var decal: FxBatch
 var rock: FxBatch
 var leaf: FxBatch
 var spike: FxBatch
+var bubble: FxBatch
 var batches: Array[FxBatch] = []
 var rng := RandomNumberGenerator.new()
 ## 0.3 bis 1.0: Anteil der Streuteilchen.
@@ -45,7 +46,9 @@ func _init() -> void:
 	puff.lift = 0.5
 	rock = _batch(FxAssets.mesh("rock"), "solid", FxBatch.Facing.FREE, 220)
 	leaf = _batch(FxAssets.mesh("leaf"), "solid", FxBatch.Facing.FREE, 300)
-	spike = _batch(FxAssets.mesh("spike"), "solid", FxBatch.Facing.FREE, 260)
+	spike = _batch(FxAssets.mesh("spike"), "solid", FxBatch.Facing.FREE, 520)
+	bubble = _batch(quad, "bubble", FxBatch.Facing.BILLBOARD, 140)
+	bubble.lift = 0.5
 
 
 func _batch(mesh: Mesh, material: String, facing: FxBatch.Facing, capacity: int) -> FxBatch:
@@ -92,14 +95,14 @@ func ground_dir() -> Vector3:
 ## Ring am Boden, der von einem Radius zum anderen läuft.
 func ring_out(at: Vector3, from: float, to: float, life: float, color: Color, delay: float = 0.0, thin: bool = false) -> FxParticle:
 	var target := wave if thin else ring
-	var p := target.emit(Vector3(at.x, 0.09, at.z), Vector3.ZERO, life, from, to, color, delay)
+	var p := target.emit(Vector3(at.x, 0.18, at.z), Vector3.ZERO, life, from, to, color, delay)
 	p.hold = 0.3
 	return p
 
 
 ## Fleck am Boden (Staub, Ruß, Wasser).
 func stain(at: Vector3, size: float, life: float, color: Color, delay: float = 0.0) -> void:
-	var p := decal.emit(Vector3(at.x, 0.065 + rng.randf() * 0.01, at.z), Vector3.ZERO, life, size * 0.7, size, color, delay)
+	var p := decal.emit(Vector3(at.x, 0.13 + rng.randf() * 0.012, at.z), Vector3.ZERO, life, size * 0.7, size, color, delay)
 	p.hold = 0.55
 
 

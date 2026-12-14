@@ -11,6 +11,7 @@ class Number:
 	var value: float
 	var color: Color
 	var size: float
+	var plus: bool
 	var glyphs := PackedInt32Array()
 
 
@@ -50,14 +51,14 @@ func total() -> float:
 	return sum
 
 
-func add(enemy: EnemyUnit, at: Vector3, amount: float, color: Color, big: bool) -> void:
+## plus: Heilung, wird als "+12" geschrieben und nie mit Schaden verrechnet.
+func add(enemy: EnemyUnit, at: Vector3, amount: float, color: Color, big: bool, size: float = 1.0, plus: bool = false) -> void:
 	for n in _live:
-		if n.age < MERGE_SECONDS and (n.enemy == enemy or _flat_distance(n.pos, at) < CLUMP_RADIUS):
+		if n.plus == plus and n.age < MERGE_SECONDS and (n.enemy == enemy or _flat_distance(n.pos, at) < CLUMP_RADIUS):
 			n.value += amount
 			n.age = minf(n.age, 0.05)
 			n.color = color
-			if big:
-				n.size = maxf(n.size, 1.35)
+			n.size = maxf(n.size, size * (1.35 if big else 1.0))
 			_spell(n)
 			return
 	var stack := 0
@@ -76,7 +77,8 @@ func add(enemy: EnemyUnit, at: Vector3, amount: float, color: Color, big: bool) 
 	n.age = 0.0
 	n.value = amount
 	n.color = color
-	n.size = 1.35 if big else 1.0
+	n.size = size * (1.35 if big else 1.0)
+	n.plus = plus
 	_spell(n)
 	_live.append(n)
 
@@ -94,6 +96,8 @@ func _spell(n: Number) -> void:
 	while v > 0 and n.glyphs.size() < MAX_DIGITS - 1:
 		n.glyphs.append(v % 10)
 		v /= 10
+	if n.plus:
+		n.glyphs.append(FxAssets.GLYPHS.find("+"))
 	n.glyphs.reverse()
 	if thousands:
 		n.glyphs.append(FxAssets.GLYPHS.find("k"))

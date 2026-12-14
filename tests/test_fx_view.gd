@@ -36,6 +36,7 @@ func _enemy(sim: BattleSim, at: Vector2, hp: float = 100000.0) -> EnemyUnit:
 	e.hp = hp
 	e.max_hp = hp
 	e.pos = at
+	e.tau = int(EnemyCatalog.ALL["nebling"]["tau"])
 	sim.enemies.append(e)
 	return e
 
@@ -258,4 +259,156 @@ func test_unbekannte_linie_und_gegner_stuerzen_nicht_ab() -> void:
 		fx.advance(DT)
 	eq(fx.active_shots(), 0, "Schuss vorbei")
 	ok(FxStyle.of("erz", Color.ORANGE).core == Color.ORANGE, "Ersatzfarbe aus dem Katalog")
+	fx.free()
+
+
+## Die Linie, der eine Fähigkeit gehört, und die Stufe, ab der sie sie hat.
+func _owner_of(ability: String) -> Array:
+	for id: String in MonsterCatalog.ALL:
+		var list: Array = MonsterCatalog.ALL[id].get("abilities", [])
+		if list.has(ability):
+			return [id, list.find(ability) + 2]
+	return []
+
+
+func test_jede_faehigkeit_zeigt_etwas_und_raeumt_auf() -> void:
+	for ability: String in AbilityCatalog.ALL:
+		var owner := _owner_of(ability)
+		ok(not owner.is_empty(), ability + " gehört einer Linie")
+		var sim := _sim(owner[1])
+		var fx := _view(sim)
+		var m := sim.place(owner[0], 1)
+		var ally := sim.place("kiesling" if owner[0] != "kiesling" else "zirpel", 2)
+		fx.advance(3.0)
+		fx.advance(3.0)
+		var segen: bool = AbilityCatalog.ALL[ability]["kind"] == "segen"
+		var targets: Array = [ally] if segen else [_enemy(sim, m.pos + Vector2(1.5, 0.0)), _enemy(sim, m.pos + Vector2(2.0, 0.5))]
+		ok(FxAbilities.IMPACT.has(ability), ability + " hat einen Zeitpunkt")
+		sim.ability_used.emit(m, ability, m.pos + Vector2(1.5, 0.0), targets)
+		var most := 0
+		for i in 30:
+			fx.advance(DT)
+			most = maxi(most, fx.kit.alive())
+		ok(most > 20, "%s ist ein Höhepunkt: %d Teilchen" % [ability, most])
+		for i in 400:
+			fx.advance(DT)
+		eq(fx.active_shots(), 0, ability + " vorbei")
+		eq(fx.kit.alive(), 0, ability + " keine Reste")
+		fx.free()
+
+
+func test_faehigkeit_zeigt_den_schaden_erst_beim_einschlag() -> void:
+	var sim := _sim(3)
+	var fx := _view(sim)
+	var m := sim.place("kiesling", 1)
+	var e := _enemy(sim, m.pos + Vector2(1.5, 0.0), 5.0)
+	sim.ability_used.emit(m, "bergsturz", e.pos, [e])
+	sim.damage_enemy(e, 40.0, m, "faehigkeit")
+	fx.advance(DT)
+	eq(fx.numbers.alive(), 0, "Felsen fallen noch")
+	eq(fx.screen.sent, 0, "noch keine Tropfen")
+	fx.advance(float(FxAbilities.IMPACT["bergsturz"]))
+	eq(fx.numbers.alive(), 1, "Zahl beim Aufprall")
+	eq(fx.screen.sent, e.tau, "Tropfen beim Aufprall")
+	ok(fx.shake_strength() > 0.0, "Aufprall wackelt")
+	fx.free()
+
+
+func test_brand_bleibt_dezent_und_wartet_nicht() -> void:
+	var made := _one_attack("glutfunk", 1)
+	var sim: BattleSim = made[0]
+	var fx: FxView = made[1]
+	var e: EnemyUnit = made[3]
+	sim.damage_enemy(e, 3.0, made[2], "brand")
+	eq(fx.numbers.alive(), 1, "Brandzahl sofort, nicht erst beim Einschlag")
+	ok(fx.numbers._live[0].size < 0.8, "kleiner als ein Treffer")
+	fx.free()
+
+
+func test_zustaende_sind_sichtbar() -> void:
+	var sim := _sim(2)
+	var fx := _view(sim)
+	sim.place("moosling", 1)
+	var e := _enemy(sim, Vector2(3, 3))
+	fx.advance(DT)
+	var before := _drawn(fx)
+	e.stun_left = 2.0
+	e.stun_kind = "wurzel"
+	e.burn_left = 2.0
+	e.mark_left = 2.0
+	e.break_left = 2.0
+	e.shield = 20.0
+	e.max_shield = 20.0
+	for i in 20:
+		fx.advance(DT)
+	ok(_drawn(fx) > before + 5, "Zeichen am Gegner: %d statt %d" % [_drawn(fx), before])
+	e.alive = false
+	sim.enemies.clear()
+	for i in 300:
+		fx.advance(DT)
+	eq(fx.kit.alive(), 0, "keine Reste, wenn der Gegner fort ist")
+	fx.free()
+
+
+func _drawn(fx: FxView) -> int:
+	var sum := 0
+	for b in fx.kit.batches:
+		sum += b.shown()
+	return sum
+
+
+func test_schilde_heilung_boss_und_quelle() -> void:
+	var sim := _sim(2)
+	var fx := _view(sim)
+	var m := sim.place("moosling", 1)
+	var e := _enemy(sim, Vector2(3, 3))
+	var other := _enemy(sim, Vector2(3.6, 3))
+	for step: Callable in [func() -> void: sim.shield_broken.emit(e), func() -> void: sim.shield_restored.emit(e),
+			func() -> void: sim.enemy_healed.emit(e, 12.0, other), func() -> void: sim.enemy_split.emit(e, [other]),
+			func() -> void: sim.enemy_dashed.emit(e, 1.0), func() -> void: sim.boss_phase_changed.emit(e, 2),
+			func() -> void: sim.boss_summoned.emit(e, [other]), func() -> void: sim.boss_breath.emit(e, [m], 2.0),
+			func() -> void: sim.life_restored.emit(1), func() -> void: sim.ability_ready.emit(m),
+			func() -> void: sim.status_applied.emit(e, "panzerbruch", 3.0),
+			func() -> void: sim.campaign_cleared.emit(12)]:
+		var before := fx.kit.alive()
+		step.call()
+		ok(fx.kit.alive() > before, "neue Teilchen")
+		fx.advance(DT)
+	eq(fx.numbers.total(), 12.0, "Heilzahl")
+	ok(fx.numbers._live[0].plus, "mit Pluszeichen")
+	fx.free()
+
+
+func test_unbekannte_faehigkeit_stuerzt_nicht_ab() -> void:
+	var sim := _sim()
+	var fx := _view(sim)
+	var m := sim.place("moosling", 1)
+	sim.ability_used.emit(m, "gibtesnicht", m.pos, [])
+	for i in 200:
+		fx.advance(DT)
+	eq(fx.active_shots(), 0, "vorbei")
+	fx.free()
+
+
+func test_gewitter_aus_faehigkeiten_bleibt_im_vorrat() -> void:
+	var sim := _sim(3)
+	var fx := _view(sim)
+	var units: Array[MonsterUnit] = []
+	var slot := 1
+	for id: String in MonsterCatalog.ALL:
+		units.append(sim.place(id, slot))
+		slot += 1
+	var targets: Array = []
+	for i in 80:
+		targets.append(_enemy(sim, sim.map.position_at(i * 0.5), 1.0e9))
+	for round_nr in 3:
+		for m in units:
+			var ability := AbilityCatalog.for_monster(m.id, 3)
+			var segen: bool = AbilityCatalog.ALL[ability]["kind"] == "segen"
+			sim.ability_used.emit(m, ability, targets[0].pos, units if segen else targets)
+		for i in 30:
+			fx.advance(DT)
+	for b in fx.kit.batches:
+		ok(b.created <= b.limit, "Vorrat eingehalten: %d von %d" % [b.created, b.limit])
+	ok(fx.shots_created <= 24, "Schussobjekte: %d" % fx.shots_created)
 	fx.free()
