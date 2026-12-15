@@ -200,8 +200,8 @@ func _style_world_pin(pin: Button, kind: TalTheme.Knopf, dark_text: bool) -> voi
 
 
 func _layout_world_pins() -> void:
-	var w := maxf(_journey_strip.size.x, 960.0)
-	var h := maxf(_journey_strip.size.y, 54.0)
+	var w := _journey_strip.size.x if _journey_strip.size.x > 100.0 else 1080.0
+	var h := _journey_strip.size.y if _journey_strip.size.y > 20.0 else 54.0
 	var ids := MapData.ids()
 	for i in ids.size():
 		var id := String(ids[i])
@@ -305,8 +305,8 @@ func _build_stage_cards() -> void:
 
 
 func _layout_stage_cards() -> void:
-	var w := maxf(_canvas.size.x, 960.0)
-	var h := maxf(_canvas.size.y, 440.0)
+	var w := _canvas.size.x if _canvas.size.x > 200.0 else 1080.0
+	var h := _canvas.size.y if _canvas.size.y > 200.0 else 460.0
 	for id: String in choose_buttons:
 		var def: Dictionary = MapData.MAPS[id]
 		var stage_idx := clampi(int(def["stage"]) - 1, 0, 2)
@@ -335,7 +335,7 @@ func _build_chest_bar() -> Control:
 	var left := TalUi.vbox(4)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(left)
-	_act_star_label = TalUi.label("", "Zahl", 19)
+	_act_star_label = TalUi.label("", "Zahl", 17)
 	_act_star_label.clip_text = true
 	left.add_child(_act_star_label)
 	_act_star_bar = TalBar.new(18, 230)
@@ -692,17 +692,17 @@ func _refresh_detail() -> void:
 	var enemies := CampaignCatalog.key_enemies(selected)
 	var shown_enemies: Array[String] = []
 	var char_budget := 0
+	if not boss_id.is_empty() and EnemyCatalog.ALL.has(boss_id):
+		shown_enemies.append(boss_id)
+		char_budget += tr(String(EnemyCatalog.ALL[boss_id]["name"])).length()
 	for eid: String in enemies:
-		if EnemyCatalog.is_boss_id(eid) and not shown_enemies.has(eid):
-			shown_enemies.append(eid)
-			char_budget += tr(String(EnemyCatalog.ALL[eid]["name"])).length()
-	for eid: String in enemies:
-		if not EnemyCatalog.is_boss_id(eid) and shown_enemies.size() < 3:
-			var ename := tr(String(EnemyCatalog.ALL[eid]["name"]))
-			if shown_enemies.size() >= 2 and char_budget + ename.length() > 30:
-				continue
-			shown_enemies.append(eid)
-			char_budget += ename.length()
+		if shown_enemies.has(eid) or shown_enemies.size() >= 3 or not EnemyCatalog.ALL.has(eid):
+			continue
+		var ename := tr(String(EnemyCatalog.ALL[eid]["name"]))
+		if shown_enemies.size() >= 2 and char_budget + ename.length() > 28:
+			continue
+		shown_enemies.append(eid)
+		char_budget += ename.length()
 	var pill_style := StyleBoxFlat.new()
 	pill_style.bg_color = Color(0.20, 0.13, 0.08, 0.92)
 	pill_style.border_color = Color("b68a42")
