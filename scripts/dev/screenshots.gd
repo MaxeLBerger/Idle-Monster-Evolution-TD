@@ -76,6 +76,8 @@ func run(main: Main) -> void:
 	main.hub.close_screens()
 	for n in 5:
 		await get_tree().process_frame
+	main.hub.select_map("mondhain")
+	await _save("lager_mondhain")
 	var map_screen := main.hub.open_way("kampf") as TalMapScreen
 	if map_screen != null:
 		await _save("weltkarte")

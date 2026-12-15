@@ -10,11 +10,7 @@ var camera: Camera3D
 var figures: Dictionary = {}
 
 var _viewport: SubViewport
-var _valley: ValleyView
-var _trophies: Node3D
 var _stage: Node3D
-var _biome_id: String = MapData.DEFAULT_ID
-var _trophy_mask: int = -1
 var _shown: Array = []
 var _time: float = 0.0
 
@@ -35,11 +31,9 @@ func _init() -> void:
 	ValleyView.calm_motion = TalSettings.calm()
 	ValleyView.low_detail = settings.effective_quality(OS.has_feature("mobile")) != "hoch"
 	UnitFigure.calm_motion = TalSettings.calm()
-	_valley = ValleyView.new()
-	_viewport.add_child(_valley)
-	_valley.build(MapData.new(_biome_id))
-	_trophies = Node3D.new()
-	_viewport.add_child(_trophies)
+	var valley := ValleyView.new()
+	_viewport.add_child(valley)
+	valley.build(MapData.new())
 	_stage = Node3D.new()
 	_viewport.add_child(_stage)
 	camera = Camera3D.new()
@@ -48,50 +42,6 @@ func _init() -> void:
 	camera.rotation_degrees = Vector3(-14.0, 0, 0)
 	_viewport.add_child(camera)
 	camera.current = true
-
-
-## Wechselt die 3D-Kulisse im Lager passend zum gewählten Ort oder Lieblings-Biom.
-func set_biome(map_id: String) -> void:
-	var target := map_id if MapData.MAPS.has(map_id) else MapData.DEFAULT_ID
-	if target == _biome_id:
-		return
-	_biome_id = target
-	if _valley != null:
-		_valley.queue_free()
-	_valley = ValleyView.new()
-	_viewport.add_child(_valley)
-	_viewport.move_child(_valley, 0)
-	_valley.build(MapData.new(_biome_id))
-
-
-## Zeigt kleine Siegesbanner der gemeisterten Akte hinter dem Team am Wiesenrand.
-func set_trophies(p: Profile) -> void:
-	var mask := 0
-	for act: Dictionary in CampaignCatalog.ACTS:
-		var maps: Array = act["maps"]
-		var boss_map := String(maps[maps.size() - 1])
-		if CampaignProgress.stars_for(p, boss_map) > 0:
-			mask |= (1 << int(act["id"]))
-	if mask == _trophy_mask:
-		return
-	_trophy_mask = mask
-	for child in _trophies.get_children():
-		child.queue_free()
-	for i in CampaignCatalog.ACTS.size():
-		var act: Dictionary = CampaignCatalog.ACTS[i]
-		if (mask & (1 << int(act["id"]))) == 0:
-			continue
-		var kit := MeshKit.new()
-		kit.tube(PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 2.2, 0)]), PackedFloat32Array([0.07, 0.05]), 6, Color("7d5639"), true)
-		kit.box(Transform3D(Basis.IDENTITY, Vector3(0.36, 1.78, 0)), Vector3(0.66, 0.54, 0.05), act["color"] as Color)
-		var node := MeshInstance3D.new()
-		node.mesh = kit.mesh()
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.roughness = 0.85
-		node.material_override = mat
-		node.position = Vector3(CENTER_X + (i - 2) * 3.1, 0.0, 4.2)
-		_trophies.add_child(node)
 
 
 func set_active(active: bool) -> void:

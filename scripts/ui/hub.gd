@@ -42,7 +42,6 @@ func open(p_profile: Profile, message: String = "") -> void:
 	close_screens()
 	backdrop.set_active(true)
 	backdrop.set_team(profile)
-	backdrop.set_trophies(profile)
 	lager.refresh(profile, false)
 	lager.show_message("")
 	_restore_map()
@@ -165,9 +164,6 @@ func select_map(id: String) -> bool:
 	selected_moonlight = false
 	TalSettings.set_value("karte", id)
 	lager.show_map(id)
-	var bg := profile.hub_biome if not profile.hub_biome.is_empty() else id
-	if backdrop != null:
-		backdrop.set_biome(bg)
 	return true
 
 
@@ -289,7 +285,6 @@ func _on_screen_closed() -> void:
 		return
 	lager.visible = true
 	backdrop.set_team(profile)
-	backdrop.set_trophies(profile)
 	lager.refresh(profile, true)
 	if is_inside_tree():
 		get_tree().call_group("klang", "play_hub")
@@ -428,9 +423,6 @@ func _restore_map() -> void:
 	selected_map = wanted if CampaignProgress.is_unlocked(profile, wanted) else MapData.DEFAULT_ID
 	selected_moonlight = false
 	lager.show_map(selected_map)
-	var bg := profile.hub_biome if not profile.hub_biome.is_empty() else selected_map
-	if backdrop != null:
-		backdrop.set_biome(bg)
 
 
 func _process(delta: float) -> void:
