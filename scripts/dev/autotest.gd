@@ -11,6 +11,12 @@ func run(main: Main) -> void:
 	await get_tree().process_frame
 	_check(main.hub.visible, "Lager ist beim Start offen")
 	_check(main.hub.title != null, "Titelbild erscheint")
+	if main.hub.title != null:
+		main.hub.title.play_button.pressed.emit()
+	await get_tree().process_frame
+	var campaign := main.hub.open_way("kampf") as TalMapScreen
+	_check(campaign != null and campaign.choose_buttons.size() == 15, "In den Kampf zeigt die Kampagne mit 15 Karten")
+	main.hub.close_screens()
 	main.start_battle()
 	await get_tree().process_frame
 	_check(main.sim != null and not main.hub.visible, "Kampf startet")

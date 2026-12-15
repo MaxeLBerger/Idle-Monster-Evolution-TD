@@ -8,9 +8,14 @@ var max_hp: float
 var speed: float
 var armor: float
 var distance: float = 0.0
+var path_index: int = 0
 var pos: Vector2
 var slow: float = 0.0
 var slow_left: float = 0.0
+var frost_stacks: int = 0
+var amber_left: float = 0.0
+var amber_bonus: float = 0.0
+var anti_heal_left: float = 0.0
 var alive: bool = true
 ## Welle, zu der der Gegner gehört.
 var wave: int = 1

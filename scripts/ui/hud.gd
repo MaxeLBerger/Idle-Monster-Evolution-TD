@@ -9,6 +9,7 @@ signal speed_changed(factor: float)
 signal upgrade_requested(slot: int)
 signal sell_requested(slot: int)
 signal leave_requested
+signal quit_requested
 ## Fähigkeit, Zielwahl und Quelle stärken: main.gd reicht sie an die Simulation.
 signal ability_requested(slot: int)
 signal priority_requested(slot: int)
@@ -91,6 +92,12 @@ func bind(p_sim: BattleSim) -> void:
 	sim.wave_called_early.connect(func(_w: int, bonus: int) -> void: _say(tr("Vorgezogen: +%d Tau!") % bonus))
 	sim.boss_phase_changed.connect(_on_boss_phase)
 	sim.boss_breath.connect(func(_b: EnemyUnit, _m: Array, _s: float) -> void: _say("Nebelhauch! Die Monster sind kurz benommen."))
+	sim.rubble_cleared.connect(func(_s: int) -> void: _say("Geröll weggeräumt! Der Bauplatz ist frei."))
+	sim.hazard_triggered.connect(func(kind: String) -> void:
+		if kind == "geysir":
+			_say("Dampfgeysir! Nebelwesen werden gebremst.")
+		elif kind == "sternenrune":
+			_say("Die Sternenrune ist weitergewandert!"))
 	sim.campaign_cleared.connect(func(_w: int) -> void: _announce("Das Tal atmet auf!", "Ab jetzt zieht der Nebel endlos weiter."))
 	_refresh()
 	_show_preview()
@@ -113,6 +120,8 @@ func show_slot(slot: int) -> void:
 		TalUi.appear(slot_panel)
 		if not right:
 			_preview.visible = false
+	elif slot >= 0 and sim.is_rubble(slot):
+		_say(tr("Geröllplatz: benötigt %d Tau zum Freiräumen.") % sim.rubble_cost(slot))
 	elif slot >= 0 and picked.is_empty() and sim.monsters.size() < sim.team.size():
 		_say("Wähle zuerst unten ein Monster.")
 	if not slot_panel.visible:
@@ -171,9 +180,11 @@ func open_pause() -> void:
 	var screen := TalPauseScreen.new(sim)
 	screen.closed.connect(_resume)
 	screen.leave_pressed.connect(func() -> void: leave_requested.emit())
+	screen.quit_pressed.connect(func() -> void: quit_requested.emit())
 	screen.settings_pressed.connect(func() -> void:
 		var settings := TalSettingsScreen.new()
 		settings.closed.connect(_sync_auto)
+		settings.quit_pressed.connect(func() -> void: quit_requested.emit())
 		_pause_holder.add_child(settings))
 	_pause_holder.add_child(screen)
 
@@ -414,7 +425,11 @@ func _refresh() -> void:
 	_lives_bar.set_colors(Color("7fc94a") if share > 0.5 else (Color("e9a52c") if share > 0.25 else Color("d9503a")))
 	if _tau.text != str(sim.tau):
 		_tau.text = str(sim.tau)
-	_wave_title.text = tr("Welle %d") % maxi(sim.wave, 1)
+	var shown_wave := maxi(sim.wave, 1)
+	if shown_wave <= sim.map.campaign_waves:
+		_wave_title.text = tr("Welle %d / %d") % [shown_wave, sim.map.campaign_waves]
+	else:
+		_wave_title.text = tr("Welle %d") % shown_wave
 	if picked != "" and sim.is_placed(picked):
 		picked = ""
 	for id: String in cards:
@@ -453,7 +468,8 @@ func _on_wave_modified(_wave: int, modifiers: Array) -> void:
 
 
 func _on_boss_phase(boss: EnemyUnit, _phase: int) -> void:
-	_announce("Der Nebelfürst wandelt sich!", tr("Jetzt anfällig: %s") % TalInfo.element_list(boss.weak))
+	var title := tr("Der Nebelfürst wandelt sich!") if boss.id == "nebelfuerst" else tr("%s wandelt sich!") % tr(String(EnemyCatalog.ALL[boss.id]["name"]))
+	_announce(title, tr("Jetzt anfällig: %s") % TalInfo.element_list(boss.weak))
 
 
 func _on_placed(monster: MonsterUnit) -> void:
@@ -477,8 +493,18 @@ func _on_wave_started(wave: int) -> void:
 	_show_mods(wave)
 	_preview.visible = false
 	_refresh()
-	var boss := TalInfo.wave_preview(wave, sim).any(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
-	_announce(tr("Welle %d") % wave, "Der Nebelfürst naht!" if boss else "Der Nebel zieht heran.")
+	var boss_id := ""
+	for entry: Dictionary in TalInfo.wave_preview(wave, sim):
+		var eid := String(entry["id"])
+		if EnemyCatalog.is_boss_id(eid):
+			boss_id = eid
+			break
+	var sub := "Der Nebel zieht heran."
+	if boss_id == "nebelfuerst":
+		sub = "Der Nebelfürst naht!"
+	elif not boss_id.is_empty():
+		sub = tr("Wächter naht: %s!") % tr(String(EnemyCatalog.ALL[boss_id]["name"]))
+	_announce(tr("Welle %d") % wave, sub)
 
 
 ## Besonderheiten der laufenden Welle und das Wochenereignis unter der Wellenanzeige.

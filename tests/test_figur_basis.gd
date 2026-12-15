@@ -35,7 +35,7 @@ func test_stufengroessen_folgen_der_kunstbibel() -> void:
 func test_alle_gegner_und_ersatzfiguren() -> void:
 	for id: String in EnemyCatalog.ALL:
 		var figure := UnitFactory.enemy(id)
-		var budget := BOSS_TRIANGLES if id == "nebelfuerst" else ENEMY_TRIANGLES
+		var budget := BOSS_TRIANGLES if EnemyCatalog.is_boss_id(id) else ENEMY_TRIANGLES
 		ok(figure.is_ghost, id + " ist Nebel")
 		ok(figure.part_node("eyes") != null, id + " hat Augen")
 		ok(figure.triangle_count() <= budget, "%s Dreiecke: %d" % [id, figure.triangle_count()])

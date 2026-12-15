@@ -53,6 +53,7 @@ func _ready() -> void:
 	add_child(hub)
 	hub.battle_requested.connect(start_battle)
 	hub.profile_changed.connect(save_profile)
+	hub.quit_requested.connect(quit_game)
 	open_hub("Monsterschau: Alle neuen Monster, Verwandlungen und Kristalle bereit!" if schau else "")
 	if schau:
 		DisplayServer.window_set_title("Quelltal - Monsterschau (eigener Vorführ-Spielstand)")
@@ -97,9 +98,19 @@ func start_battle() -> void:
 	var map := MapData.new(hub.selected_map)
 	sim = BattleSim.new(map, profile.battle_team(), Buildings.damage_factor(profile))
 	sim.modifier_seed = randi()
-	# Erst die Regel (sie setzt den Tau), dann die Forschung obendrauf.
-	sim.set_rule(Events.battle_rule(profile, GameClock.now()))
+	sim.moonlight = hub.selected_moonlight
+	# Kampfregel: bei Mondlicht-Prüfung gilt deren feste Regel, sonst das Wochenereignis.
+	if sim.moonlight:
+		var ml: Dictionary = CampaignCatalog.stage_info(map.id)["moonlight"]
+		var r := (ml["rule"] as Dictionary).duplicate()
+		r["name"] = ml["name"]
+		r["text"] = ml["desc"]
+		sim.set_rule(r)
+	else:
+		sim.set_rule(Events.battle_rule(profile, GameClock.now()))
 	Research.prepare(profile, sim)
+	if not profile.active_relic.is_empty():
+		sim.set_relic(profile.active_relic)
 	TutorialGuide.notify(profile, "battle_started")
 	battle = Node3D.new()
 	add_child(battle)
@@ -154,6 +165,7 @@ func _connect_hud() -> void:
 	hud.autocast_requested.connect(func(slot: int, on: bool) -> void: sim.set_autocast(slot, on))
 	hud.mend_requested.connect(func() -> void: sim.mend())
 	hud.leave_requested.connect(end_battle)
+	hud.quit_requested.connect(quit_game)
 	hud.slot_picked.connect(tap)
 	fx.tau_arrived.connect(func(_amount: int) -> void: hud.pulse_tau())
 
@@ -164,6 +176,7 @@ func _connect_sim() -> void:
 	sim.wave_cleared.connect(func(_w: int, _g: int) -> void: TutorialGuide.notify(profile, "wave_cleared"))
 	sim.enemy_leaked.connect(func(_e: EnemyUnit) -> void: _show_spring(true))
 	sim.life_restored.connect(func(_amount: int) -> void: _show_spring(false))
+	sim.rubble_cleared.connect(func(slot: int) -> void: valley.clear_rubble(slot))
 	sim.battle_lost.connect(func(_wave: int) -> void:
 		var lost_sim := sim
 		get_tree().create_timer(DEFEAT_PAUSE).timeout.connect(func() -> void:
@@ -177,15 +190,37 @@ func _show_spring(hit: bool) -> void:
 	valley.set_spring_strength(float(sim.lives) / BattleSim.START_LIVES)
 
 
-func end_battle() -> void:
+func _commit_battle_reward() -> Dictionary:
 	if sim == null or _rewarded:
-		return
+		return {}
 	_rewarded = true
-	var reward := Progression.apply_battle(profile, sim.waves_cleared, sim.gold_earned, {"kills": sim.kills})
+	var reward := Progression.apply_battle(profile, sim.waves_cleared, sim.gold_earned, {
+		"kills": sim.kills,
+		"map_id": sim.map.id,
+		"lives": sim.lives,
+		"moonlight": sim.moonlight,
+		"seen_enemies": sim.seen_enemies,
+	})
 	save_profile()
+	return reward
+
+
+func end_battle() -> void:
+	var reward := _commit_battle_reward()
+	if reward.is_empty():
+		return
 	var crystals := int(reward["crystals"])
 	open_hub(tr("Heimgebracht: %d Gold, %d Essenz, %s") % [reward["gold"], reward["essence"],
 		Sprache.n("%d Kristall", "%d Kristalle", crystals) % crystals])
+
+
+func quit_game() -> void:
+	if sim != null and not _rewarded and sim.waves_cleared > 0:
+		_commit_battle_reward()
+	elif profile != null:
+		save_profile()
+	if is_inside_tree():
+		get_tree().quit()
 
 
 func _process(_delta: float) -> void:
@@ -223,6 +258,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Ein Tipp auf einen Bauplatz (-1: daneben).
 func tap(slot: int) -> void:
+	if slot >= 0 and sim.is_rubble(slot):
+		if sim.clear_rubble(slot):
+			valley.highlight_slots(-1, sim.monsters.keys(), not picked.is_empty())
+			hud.show_slot(-1)
+			return
 	if slot >= 0 and not picked.is_empty() and sim.place(picked, slot) != null:
 		picked = ""
 	valley.highlight_slots(-1, sim.monsters.keys(), not picked.is_empty())

@@ -98,8 +98,8 @@ func show_monster(id: String, stage: int, silhouette: bool = false) -> void:
 	_replace(UnitFactory.monster(id, stage) if MonsterCatalog.ALL.has(id) else null, silhouette)
 
 
-func show_enemy(id: String) -> void:
-	_replace(UnitFactory.enemy(id) if EnemyCatalog.ALL.has(id) else null, false)
+func show_enemy(id: String, silhouette: bool = false) -> void:
+	_replace(UnitFactory.enemy(id) if EnemyCatalog.ALL.has(id) else null, silhouette)
 
 
 func celebrate() -> void:

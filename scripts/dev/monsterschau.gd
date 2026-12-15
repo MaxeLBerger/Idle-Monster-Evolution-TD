@@ -31,7 +31,20 @@ static func prepare_profile() -> Profile:
 		"kiesling": {"level": 26, "stage": 2, "shards": 60},
 		"zirpel": {"level": 28, "stage": 2, "shards": 60},
 		"pusteling": {"level": 32, "stage": 3, "shards": 60},
+		"rankling": {"level": 32, "stage": 3, "shards": 80},
+		"frostling": {"level": 28, "stage": 2, "shards": 120},
+		"glimmer": {"level": 32, "stage": 3, "shards": 80},
+		"bernling": {"level": 26, "stage": 2, "shards": 120},
+		"falkling": {"level": 34, "stage": 3, "shards": 80},
+		"zunderling": {"level": 35, "stage": 3, "shards": 80},
 	}
-	p.team = ["flammling", "kristalling", "perling", "leuchtling", "pilzling"]
+	p.best_wave = 52
+	for id: String in MapData.ids():
+		p.map_stars[id] = 3 if id != "urquelle" else 2
+		p.map_best_wave[id] = int(MapData.MAPS[id]["waves"])
+	p.relics = RelicCatalog.ids().duplicate()
+	p.active_relic = "muehlenstein"
+	p.seen_enemies = EnemyCatalog.ALL.keys().duplicate()
+	p.team = ["zunderling", "falkling", "glimmer", "rankling", "frostling"]
 	p.save(SAVE_PATH)
 	return p

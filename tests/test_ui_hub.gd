@@ -22,12 +22,17 @@ func test_vertrag_und_hoechstens_fuenf_hauptwege() -> void:
 	hub.free()
 
 
-func test_kampf_wird_genau_einmal_angefragt() -> void:
+func test_kampf_oeffnet_kampagne_und_startet_genau_einmal() -> void:
 	var hub := _hub(Profile.new())
 	var asked: Array[int] = [0]
 	hub.battle_requested.connect(func() -> void: asked[0] += 1)
 	hub.lager.buttons["kampf"].pressed.emit()
+	var campaign := hub.current_screen() as TalMapScreen
+	ok(campaign != null, "In den Kampf öffnet direkt die Kampagne")
 	hub.lager.buttons["kampf"].pressed.emit()
+	eq(hub.current_screen(), campaign, "kein zweites Kampagnenfenster")
+	campaign.fight_button.pressed.emit()
+	hub.start_battle()
 	eq(asked[0], 1, "kein Doppelstart")
 	hub.free()
 
@@ -173,3 +178,27 @@ func test_monsteransicht_bleibt_beim_durchklicken_fest_am_platz() -> void:
 		ok(now_min.x <= 1600.0, id + " sprengt die Breite nicht: %.1f" % now_min.x)
 		eq(now_min, base_min, id + " verschiebt das Layout nicht")
 	root_box.free()
+
+
+func test_beenden_aus_titel_lager_und_einstellungen() -> void:
+	if OS.has_feature("mobile"):
+		return
+	TalSettings.path = "user://test_ui_einstellungen.cfg"
+	TalSettings.reset_cache()
+	var hub := Hub.new()
+	hub.show_title = true
+	hub.open(Profile.new(), "")
+	var quits: Array[int] = [0]
+	hub.quit_requested.connect(func() -> void: quits[0] += 1)
+	ok(hub.title != null and hub.title.quit_button != null, "Titelbild hat Beenden")
+	hub.title.quit_button.pressed.emit()
+	eq(quits[0], 1, "Titelbild meldet Beenden")
+	hub.title.play_button.pressed.emit()
+	ok(hub.lager.quit_button != null, "Lager hat Beenden")
+	hub.lager.quit_button.pressed.emit()
+	eq(quits[0], 2, "Lager meldet Beenden")
+	var settings := hub.open_settings()
+	ok(settings.quit_button != null, "Einstellungen haben Beenden")
+	settings.quit_button.pressed.emit()
+	eq(quits[0], 3, "Einstellungen melden Beenden")
+	hub.free()

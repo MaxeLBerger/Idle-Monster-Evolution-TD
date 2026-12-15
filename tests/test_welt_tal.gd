@@ -67,8 +67,8 @@ func test_jede_stimmung_bleibt_im_rahmen() -> void:
 	ValleyView.low_detail = before
 
 
-func test_nur_der_mondhain_leuchtet_am_boden() -> void:
-	for id: String in MapData.ids():
+func test_leuchtende_karten_haben_bodenlicht() -> void:
+	for id: String in ["mondhain", "gluehpilzgrotte", "glutkessel", "sternenwarte", "urquelle"]:
 		var view := ValleyView.new()
 		view.build(MapData.new(id))
 		var lit := false
@@ -76,7 +76,7 @@ func test_nur_der_mondhain_leuchtet_am_boden() -> void:
 			if node is MeshInstance3D and (node as MeshInstance3D).material_override is ShaderMaterial:
 				var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 				lit = lit or mat.get_shader_parameter("pool_map") != null
-		eq(lit, id == "mondhain", id + ": Lichtschein")
+		ok(lit, id + ": Lichtschein am Boden")
 		view.free()
 
 

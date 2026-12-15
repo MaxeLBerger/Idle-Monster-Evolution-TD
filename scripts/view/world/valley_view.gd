@@ -11,6 +11,7 @@ static var calm_motion: bool = false
 var map: MapData
 var layout: ValleyLayout
 var slots: Array[SlotCircle] = []
+var rubble_nodes: Dictionary = {}
 var spring: ValleySpring
 
 
@@ -20,11 +21,14 @@ func build(p_map: MapData) -> void:
 	var stage := ValleyStage.new(self, layout, low_detail, calm_motion)
 	ValleyBackdrop.build(stage)
 	var ground := _ground(stage)
+	rubble_nodes.clear()
 	for i in map.slots.size():
 		var circle := SlotCircle.new()
 		add_child(circle)
 		circle.build(stage, map.slots[i], i)
 		slots.append(circle)
+		if String(map.slot_special(i).get("kind", "")) == "rubble":
+			_add_rubble(stage, i, map.slots[i])
 	spring = ValleySpring.new()
 	add_child(spring)
 	spring.build(stage)
@@ -34,12 +38,34 @@ func build(p_map: MapData) -> void:
 	match layout.theme.kind:
 		ValleyTheme.Kind.GORGE:
 			ValleyGorge.build(stage)
-		ValleyTheme.Kind.MOONGROVE:
+		ValleyTheme.Kind.MOONGROVE, ValleyTheme.Kind.OBSERVATORY:
 			ValleyMoongrove.build(stage)
+	ValleyCampaignDecor.build(stage)
 	stage.flush()
 	var pools := stage.pool_map()
 	if pools != null:
 		ground.set_shader_parameter("pool_map", pools)
+
+
+func clear_rubble(slot: int) -> void:
+	if not rubble_nodes.has(slot):
+		return
+	var node: Node3D = rubble_nodes[slot]
+	rubble_nodes.erase(slot)
+	if is_instance_valid(node):
+		node.queue_free()
+
+
+func _add_rubble(stage: ValleyStage, slot: int, p: Vector2) -> void:
+	var holder := Node3D.new()
+	holder.position = Vector3(p.x, 0.0, p.y)
+	add_child(holder)
+	var rock := MeshInstance3D.new()
+	rock.mesh = ValleyProps.rock(500 + slot, true)
+	rock.material_override = stage.prop_mat
+	rock.scale = Vector3.ONE * 0.92
+	holder.add_child(rock)
+	rubble_nodes[slot] = holder
 
 
 ## -1 hebt die Markierung auf. picking zeigt an, dass gerade ein Monster gewählt ist.

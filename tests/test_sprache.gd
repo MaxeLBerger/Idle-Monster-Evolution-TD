@@ -7,7 +7,7 @@ const SOURCES: Array[String] = ["res://scripts/data", "res://scripts/logic", "re
 ## Bezeichner (Theme-Varianten, Knotentypen, Audio-Bus), Eigennamen, international gleiche
 ## Zeitangaben und die Meldungen des Vorführ-Modus für Entwickler.
 const NOT_TEXT: Array[String] = [
-	"Button", "PanelContainer", "HSlider", "CheckButton", "VScrollBar", "ScrollContainer", "TooltipPanel",
+	"Button", "PanelContainer", "HSlider", "CheckButton", "VScrollBar", "HScrollBar", "ScrollContainer", "TooltipPanel",
 	"TooltipLabel", "GeometryInstance3D", "Label", "Tinte", "TinteLeise", "Leise", "Titel", "Zahl", "Frei",
 	"Pergament", "Mulde", "Plakette", "GoldKnopf", "PergamentKnopf", "GruenKnopf", "Master", "Deutsch", "English",
 	"%d min", "%d h %d min",

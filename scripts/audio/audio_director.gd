@@ -92,7 +92,7 @@ func bereite() -> void:
 	_bereit = true
 	_rng.randomize()
 	_busse_anlegen()
-	for klang: String in ["lager", "kampf", "boss"]:
+	for klang: String in ["lager", "weltkarte", "kampf", "boss"]:
 		var p := _neuer_spieler(BUS_MUSIK)
 		p.stream = bank.musik(klang)
 		_decks[klang] = {"spieler": p, "ist": 0.0, "ziel": 0.0, "tempo": BLENDE_SEK}
@@ -135,12 +135,33 @@ func play_hub() -> void:
 	_merke_profil.call_deferred()
 
 
+## Weltkarte offen: eigenes Thema, falls vorhanden, sonst bleibt das Lager warm laufen.
+func play_map() -> void:
+	bereite()
+	if sim != null:
+		return
+	var map_stream := bank.musik("weltkarte")
+	if map_stream != bank.musik("lager"):
+		_setze_zustand("weltkarte", BLENDE_SEK)
+
+
 func bind(p_sim: BattleSim) -> void:
 	bereite()
 	_loese()
 	sim = p_sim
 	_boss_wellen.clear()
 	_geplant.clear()
+	var akt := sim.map.act if sim.map != null else 1
+	var kampf_p: AudioStreamPlayer = _decks["kampf"]["spieler"]
+	var boss_p: AudioStreamPlayer = _decks["boss"]["spieler"]
+	var kampf_stream := bank.musik_fuer_akt("kampf", akt)
+	if kampf_p.stream != kampf_stream:
+		kampf_p.stop()
+		kampf_p.stream = kampf_stream
+	var boss_stream := bank.musik_fuer_akt("boss", akt)
+	if boss_p.stream != boss_stream:
+		boss_p.stop()
+		boss_p.stream = boss_stream
 	for paar: Array in _verbindungen(sim):
 		(paar[0] as Signal).connect(paar[1])
 	_schicht_ist = Regeln.schichten(sim.wave, sim.wave_active, sim.enemies.size())
@@ -396,7 +417,7 @@ func _on_angriff(m: MonsterUnit, _ziel: EnemyUnit, _opfer: Array) -> void:
 
 
 func _on_gegner(e: EnemyUnit) -> void:
-	if e.id != Regeln.BOSS_ID:
+	if not e.is_boss() and e.id != Regeln.BOSS_ID:
 		return
 	_boss_wellen[e.wave] = true
 	jingle("boss_ruf")
@@ -404,7 +425,7 @@ func _on_gegner(e: EnemyUnit) -> void:
 
 
 func _on_tod(e: EnemyUnit) -> void:
-	if e.id == Regeln.BOSS_ID:
+	if e.is_boss() or e.id == Regeln.BOSS_ID:
 		_spiele("boss_tod", Stimmen.OBERFLAECHE, 1.0, 0.0)
 		_boss_fort()
 	else:
@@ -413,13 +434,13 @@ func _on_tod(e: EnemyUnit) -> void:
 
 func _on_durchbruch(e: EnemyUnit) -> void:
 	_spiele("quelle", Stimmen.WARNUNG, 1.0, 0.0)
-	if e.id == Regeln.BOSS_ID:
+	if e.is_boss() or e.id == Regeln.BOSS_ID:
 		_boss_fort()
 
 
 func _boss_fort() -> void:
-	# Ein besiegter Gegner steht nicht mehr in der Liste; ein zweiter Fürst hält das Motiv.
-	if _zustand == "boss" and not sim.enemies.any(func(e: EnemyUnit) -> bool: return e.id == Regeln.BOSS_ID):
+	# Ein besiegter Gegner steht nicht mehr in der Liste; ein zweiter Boss hält das Motiv.
+	if _zustand == "boss" and not sim.enemies.any(func(e: EnemyUnit) -> bool: return e.is_boss() or e.id == Regeln.BOSS_ID):
 		_setze_zustand("kampf", BLENDE_SEK)
 
 

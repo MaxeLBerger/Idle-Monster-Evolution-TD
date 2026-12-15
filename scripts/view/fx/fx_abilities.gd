@@ -11,6 +11,9 @@ const IMPACT: Dictionary = {
 	"mondstrahl": 0.14, "sternenschauer": 0.24, "blitzschlag": 0.06, "donnerchor": 0.14,
 	"quellstrudel": 0.22, "gezeitenbruch": 0.28, "prismenstoss": 0.18, "kristallgewitter": 0.3,
 	"pollenschauer": 0.3, "sternenbluete": 0.34, "flammenschwinge": 0.2, "phoenixglanz": 0.28,
+	"rankenfalle": 0.2, "urwaldbann": 0.24, "eishauch": 0.2, "gletscherbruch": 0.28,
+	"mondblick": 0.14, "sternenwacht": 0.2, "harzguss": 0.22, "bernsteinschatz": 0.3,
+	"sturzflug": 0.12, "himmelszorn": 0.22, "schmelzglut": 0.2, "sonnenaufgang": 0.26,
 }
 ## Kamerawackeln beim Einschlag.
 const SHAKE: Dictionary = {
@@ -19,6 +22,8 @@ const SHAKE: Dictionary = {
 	"mondstrahl": 0.25, "sternenschauer": 0.4, "blitzschlag": 0.35, "donnerchor": 0.45,
 	"quellstrudel": 0.25, "gezeitenbruch": 0.45, "prismenstoss": 0.45, "kristallgewitter": 0.7,
 	"flammenschwinge": 0.35, "phoenixglanz": 0.5,
+	"urwaldbann": 0.3, "gletscherbruch": 0.55, "sternenwacht": 0.35,
+	"bernsteinschatz": 0.6, "sturzflug": 0.35, "himmelszorn": 0.5, "schmelzglut": 0.45, "sonnenaufgang": 0.55,
 }
 const GOLD := Color("ffd76a")
 const VINE := Color("4f8a2a")
@@ -86,6 +91,30 @@ static func cast(kit: FxKit, ability: String, m: MonsterUnit, at: Vector2, targe
 			_phoenix_wing(kit, home + Vector3.UP * size.x, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s)
 		"phoenixglanz":
 			_howl(kit, home, size, reach, targets, s)
+		"rankenfalle":
+			_roots(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
+		"urwaldbann":
+			_roots(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, true)
+		"eishauch":
+			_vortex(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
+		"gletscherbruch":
+			_prism_burst(kit, home, reach, targets, s, true)
+		"mondblick":
+			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, false)
+		"sternenwacht":
+			_thunder_choir(kit, home + Vector3.UP * size.y, reach, targets, s)
+		"harzguss":
+			_spores(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
+		"bernsteinschatz":
+			_rockfall(kit, home, reach, targets, s)
+		"sturzflug":
+			_sky_bolts(kit, home + Vector3.UP * size.y, targets, s)
+		"himmelszorn":
+			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, true)
+		"schmelzglut":
+			_glow_strike(kit, home + Vector3.UP * size.x, targets, center, s)
+		"sonnenaufgang":
+			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, true)
 		_:
 			# Unbekannte Fähigkeit: Welle in Elementfarbe bis zur Reichweite.
 			kit.ring_out(home, 0.4, reach, 0.6, Color(s.core, 0.9))

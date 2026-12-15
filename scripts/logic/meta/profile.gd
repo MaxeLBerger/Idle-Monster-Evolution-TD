@@ -3,7 +3,7 @@ extends RefCounted
 ## Dauerhafter Spielerstand. Reine Daten plus Laden und Speichern.
 ## Neue Felder immer mit Vorgabewert, damit alte Stände ladbar bleiben (siehe SaveMigration).
 
-const VERSION := 2
+const VERSION := 3
 const DEFAULT_PATH := "user://spielstand.json"
 const TEAM_SIZE := 5
 const START_MONSTERS: Array[String] = ["moosling", "glutfunk", "troepfling"]
@@ -43,6 +43,15 @@ var tutorial: Dictionary = {"seen": [], "done": false}
 var idle_carry: Dictionary = {}
 ## Laufendes Wochenereignis, siehe Events.
 var event: Dictionary = {}
+## Kampagnen-Sterne je Karte (id -> 1..3), Bestwelle je Karte, Mondlicht-Prüfungen und Akt-Truhen.
+var map_stars: Dictionary = {}
+var map_best_wave: Dictionary = {}
+var map_moonlight: Dictionary = {}
+var act_chests: Dictionary = {}
+var relics: Array = []
+var active_relic: String = ""
+var seen_enemies: Array = []
+var hub_biome: String = ""
 
 ## Schlüssel und Monster, die dieser Stand kennt, das Spiel aber nicht: werden mitgeschrieben.
 var _unknown: Dictionary = {}
@@ -79,7 +88,11 @@ func to_dict() -> Dictionary:
 		"buildings": buildings.duplicate(), "stats": stats.duplicate(), "daily": daily.duplicate(true),
 		"quest_tiers": quest_tiers.duplicate(), "achievements": achievements.duplicate(),
 		"tutorial": tutorial.duplicate(true), "idle_carry": idle_carry.duplicate(),
-		"event": event.duplicate(true),
+		"event": event.duplicate(true), "map_stars": map_stars.duplicate(),
+		"map_best_wave": map_best_wave.duplicate(), "map_moonlight": map_moonlight.duplicate(),
+		"act_chests": act_chests.duplicate(), "relics": relics.duplicate(),
+		"active_relic": active_relic, "seen_enemies": seen_enemies.duplicate(),
+		"hub_biome": hub_biome,
 	}, true)
 	return out
 
@@ -106,6 +119,16 @@ func from_dict(raw: Dictionary) -> void:
 	achievements = _int_dict(data.get("achievements"))
 	daily = _dict(data.get("daily")).duplicate(true)
 	event = Events.sanitize(data.get("event"))
+	map_stars = _int_dict(data.get("map_stars"))
+	map_best_wave = _int_dict(data.get("map_best_wave"))
+	map_moonlight = _bool_dict(data.get("map_moonlight"))
+	act_chests = _bool_dict(data.get("act_chests"))
+	relics = _string_list(data.get("relics"), RelicCatalog.ALL)
+	var relic_raw: Variant = data.get("active_relic", "")
+	active_relic = String(relic_raw) if relic_raw is String and relics.has(relic_raw) else ""
+	seen_enemies = _string_list(data.get("seen_enemies"), EnemyCatalog.ALL)
+	var biome_raw: Variant = data.get("hub_biome", "")
+	hub_biome = String(biome_raw) if biome_raw is String and (biome_raw.is_empty() or MapData.MAPS.has(biome_raw)) else ""
 	var t := _dict(data.get("tutorial"))
 	var seen: Variant = t.get("seen")
 	tutorial = {"seen": (seen as Array).duplicate() if seen is Array else [], "done": t.get("done") == true}
@@ -177,4 +200,23 @@ static func _int_dict(value: Variant) -> Dictionary:
 	for key: Variant in source:
 		if source[key] is int or source[key] is float:
 			out[str(key)] = int(source[key])
+	return out
+
+
+static func _bool_dict(value: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	var source := _dict(value)
+	for key: Variant in source:
+		if source[key] is bool and bool(source[key]):
+			out[str(key)] = true
+	return out
+
+
+static func _string_list(value: Variant, valid: Dictionary) -> Array:
+	var out: Array = []
+	if not value is Array:
+		return out
+	for entry: Variant in value:
+		if entry is String and valid.has(entry) and not out.has(entry):
+			out.append(entry)
 	return out

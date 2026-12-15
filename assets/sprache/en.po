@@ -1520,6 +1520,12 @@ msgstr "The next wave starts after a short break."
 msgid "Vollbild"
 msgstr "Fullscreen"
 
+msgid "Beenden"
+msgstr "Quit"
+
+msgid "Spiel beenden"
+msgstr "Quit game"
+
 msgid "Sprache"
 msgstr "Language"
 
@@ -1586,3 +1592,888 @@ msgid "%d Welle geschafft"
 msgid_plural "%d Wellen geschafft"
 msgstr[0] "%d wave cleared"
 msgstr[1] "%d waves cleared"
+
+
+# Kampagne, Weltkarte, Relikte, neue Monster und Bosse
+
+msgid "Geröll weggeräumt! Der Bauplatz ist frei."
+msgstr "Rubble cleared! The slot is now open."
+
+msgid "Dampfgeysir! Nebelwesen werden gebremst."
+msgstr "Steam geyser! Mist creatures are slowed."
+
+msgid "Die Sternenrune ist weitergewandert!"
+msgstr "The star rune has shifted!"
+
+msgid "Geröllplatz: benötigt %d Tau zum Freiräumen."
+msgstr "Rubble slot: needs %d dew to clear."
+
+msgid "Tiefenfrost"
+msgstr "Deep Frost"
+
+msgid "friert nach 4 Treffern ein (+35 % Bruchschaden)"
+msgstr "freezes after 4 hits (+35% shatter damage)"
+
+msgid "Lichtbann"
+msgstr "Light Ward"
+
+msgid "enttarnt Sporen, hemmt Heilung, +%d %% für Nachbarn"
+msgstr "reveals spores, curbs healing, +%d%% for neighbours"
+
+msgid "Goldharz"
+msgstr "Gold Resin"
+
+msgid "verlangsamt Gegner, +%d %% Tau beim Besiegen"
+msgstr "slows foes, +%d%% dew on defeat"
+
+msgid "Sonnenstrahl"
+msgstr "Sunbeam"
+
+msgid "Schaden wächst je Folgetreffer auf dasselbe Ziel"
+msgstr "damage grows with consecutive hits on the same target"
+
+msgid "Dornenfeld"
+msgstr "Thorn Field"
+
+msgid "Fläche, bremst und zehrt an Gegnern"
+msgstr "area hit, slows and wears down foes"
+
+msgid "Tal-Chronik"
+msgstr "Valley Chronicle"
+
+msgid "Nebelwesen"
+msgstr "Mist Creatures"
+
+msgid "Relikte"
+msgstr "Relics"
+
+msgid "Reisetagebuch"
+msgstr "Travel Journal"
+
+msgid "Unentdecktes Nebelwesen"
+msgstr "Undiscovered Mist Creature"
+
+msgid "Begegne diesem Wesen in der Kampagne, um es einzutragen."
+msgstr "Encounter this creature in the campaign to log it."
+
+msgid "Schwach: %s"
+msgstr "Weak: %s"
+
+msgid "Stark: %s"
+msgstr "Resists: %s"
+
+msgid "Ausgerüstet"
+msgstr "Equipped"
+
+msgid "Ausrüsten"
+msgstr "Equip"
+
+msgid "Akt %d Truhe"
+msgstr "Act %d Chest"
+
+msgid "Akt %d: %s"
+msgstr "Act %d: %s"
+
+msgid "Besiege den Wächter dieses Akts, um den Eintrag freizuschalten."
+msgstr "Defeat this act's guardian to unlock the entry."
+
+msgid "II"
+msgstr "II"
+
+msgid "III"
+msgstr "III"
+
+msgid "IV"
+msgstr "IV"
+
+msgid "Weltkarte"
+msgstr "World Map"
+
+msgid "Akt %s"
+msgstr "Act %s"
+
+msgid "Chronik"
+msgstr "Chronicle"
+
+msgid "Gesperrt"
+msgstr "Locked"
+
+msgid "Akt %s: %s (%d / 9 Sterne)"
+msgstr "Act %s: %s (%d / 9 Stars)"
+
+msgid "Abgeholt"
+msgstr "Claimed"
+
+msgid "Öffnen! (%d ★)"
+msgstr "Open! (%d ★)"
+
+msgid "Truhe %d ★"
+msgstr "Chest %d ★"
+
+msgid "Akt %d · %d Wellen · Rekord: %d"
+msgstr "Act %d · %d Waves · Best: %d"
+
+msgid "Empfohlen:"
+msgstr "Suggested:"
+
+msgid "Erstabschluss: +%d Kristalle, +%d Essenz"
+msgstr "First clear: +%d crystals, +%d essence"
+
+msgid "Mondlicht-Prüfung bestanden!"
+msgstr "Moonlight Trial cleared!"
+
+msgid "Sterne: %d / 3 · Mondlicht offen (+60 Kristalle)"
+msgstr "Stars: %d / 3 · Moonlight open (+60 crystals)"
+
+msgid "Mondlicht"
+msgstr "Moonlight"
+
+msgid "Kampagne"
+msgstr "Campaign"
+
+msgid "Schaffe die Karte zuerst für die Mondlicht-Prüfung."
+msgstr "Clear this map first to unlock the Moonlight Trial."
+
+msgid "Umschalten auf Mondlicht-Prüfung"
+msgstr "Switch to Moonlight Trial"
+
+msgid "Kein Relikt"
+msgstr "No Relic"
+
+msgid "Ohne Relikt"
+msgstr "No Relic"
+
+msgid "Ab %s"
+msgstr "From %s"
+
+msgid "Neues Monster: %s"
+msgstr "New monster: %s"
+
+msgid "Weiter: %s"
+msgstr "Next: %s"
+
+msgid "Kampagnen-Sterne (%d, +%d %%)"
+msgstr "Campaign Stars (%d, +%d%%)"
+
+msgid "Rankenfalle"
+msgstr "Vine Trap"
+
+msgid "Ein dichtes Dornenfeld fesselt Gegner rund um das Ziel und zehrt an ihnen."
+msgstr "A dense thorn patch roots foes around the target and wears them down."
+
+msgid "Urwaldbann"
+msgstr "Primeval Ward"
+
+msgid "Uralte Waldgeweihe bannen eine ganze Gruppe und schenken der Quelle neue Kraft."
+msgstr "Ancient forest antlers bind a whole group and restore strength to the spring."
+
+msgid "Eishauch"
+msgstr "Frost Breath"
+
+msgid "Ein eisiger Hauch friert Gegner rund um das Ziel fest und bremst sie stark aus."
+msgstr "An icy gust freezes foes around the target and slows them heavily."
+
+msgid "Gletscherbruch"
+msgstr "Glacier Shatter"
+
+msgid "Klirrendes Gletschereis sprengt Schilde und erstarrt alles in Reichweite."
+msgstr "Ringing glacier ice shatters shields and freezes everything in range."
+
+msgid "Mondblick"
+msgstr "Moon Gaze"
+
+msgid "Reines Mondlicht enttarnt drei starke Ziele, zerbricht Schilde und macht sie verwundbar."
+msgstr "Pure moonlight reveals three tough targets, breaks shields and makes them vulnerable."
+
+msgid "Sternenwacht"
+msgstr "Starlight Vigil"
+
+msgid "Eine Lichtkuppel bricht alle Schilde im Umkreis, entblößt Gegner und beflügelt das Team."
+msgstr "A dome of light breaks nearby shields, exposes foes and hastens allies."
+
+msgid "Harzguss"
+msgstr "Resin Pour"
+
+msgid "Goldenes Baumharz verklebt Gegner rund um das Ziel und weicht jede Rüstung auf."
+msgstr "Golden resin bogs down foes around the target and softens all armour."
+
+msgid "Bernsteinschatz"
+msgstr "Amber Hoard"
+
+msgid "Bernsteinsäulen schließen alle Gegner im Umkreis kurz ein und sprengen ihren Panzer."
+msgstr "Amber pillars briefly encase nearby foes and crack their armour."
+
+msgid "Sturzflug"
+msgstr "Dive Strike"
+
+msgid "Ein blitzschneller Sturzflug trifft zwei starke Gegner, reißt Schilde fort und wirft sie zurück."
+msgstr "A lightning dive strikes two strong foes, rips off shields and knocks them back."
+
+msgid "Himmelszorn"
+msgstr "Sky Fury"
+
+msgid "Fünf donnernde Sturzflüge fahren auf die stärksten Gegner nieder und drängen sie zurück."
+msgstr "Five thundering dives strike the toughest foes and drive them back."
+
+msgid "Schmelzglut"
+msgstr "Meltglow"
+
+msgid "Ein glühender Sonnenstrahl schmilzt die Panzerung des Ziels und setzt es lichterloh in Brand."
+msgstr "A blazing sunbeam melts the target's armour and sets it ablaze."
+
+msgid "Sonnenaufgang"
+msgstr "Sunrise"
+
+msgid "Drei goldene Sonnenstrahlen schmelzen die stärksten Gegner und heilen einmal je Welle die Quelle."
+msgstr "Three golden sunbeams melt the strongest foes and heal the spring once per wave."
+
+msgid "Das Erwachende Tal"
+msgstr "The Awakening Valley"
+
+msgid "Vom Heimatdorf bis zum sonnigen Bergrücken"
+msgstr "From the home village up to the sunlit ridge"
+
+msgid "Alva: Der kühle Nebel drang erstmals bis an unsere Wiesen vor. Doch mit den jungen Hütern konnten wir den Nebelhirsch am Sonnenhang besänftigen."
+msgstr "Alva: The cool mist reached our meadows for the first time. Yet with our young guardians we calmed the Mist Stag on Sunslope."
+
+msgid "Die Donnernden Klammen"
+msgstr "The Thundering Gorges"
+
+msgid "Felswände, Basaltbrücken und dampfende Geysire"
+msgstr "Cliff walls, basalt bridges and steaming geysers"
+
+msgid "Bram: Die alten Brücken haben gehalten! Mit klug geräumtem Geröll und dem Takt der Geysire fiel sogar der Gischtkoloss in seine Quellen zurück."
+msgstr "Bram: The old bridges held! With cleared rubble and the rhythm of the geysers, even the Spray Colossus sank back into its springs."
+
+msgid "Der Verwunschene Mondhain"
+msgstr "The Enchanted Moongrove"
+
+msgid "Mondlicht, Glühpilz-Grotten und der Spiegelteich"
+msgstr "Moonlight, glowcap grottos and the mirror lake"
+
+msgid "Nira: Im Licht der Sterne zeigte der Nebel sein wahres Gesicht. Die Schleierkönigin wollte das Tal in Schlaf weben, doch unser Licht durchbrach ihren Bann."
+msgstr "Nira: Under starlight the mist showed its true face. The Veil Queen sought to weave the valley to sleep, but our light broke her spell."
+
+msgid "Herbsthöhen und Glutöfen"
+msgstr "Autumn Heights and Ember Forges"
+
+msgid "Bernsteinwälder, Windgrate und der Schmiedekrater"
+msgstr "Amber woods, wind ridges and the forge caldera"
+
+msgid "Alva: Hoch über den goldenen Wäldern tobte der Herbststurm. Selbst im glühenden Kessel bewahrten unsere Monster Ruhe und brachen die Rüstung des Aschefürsten."
+msgstr "Alva: High above the golden woods raged the autumn gale. Even in the glowing caldera our monsters stood calm and broke the Ash Lord's armour."
+
+msgid "Über dem Wolkenmeer"
+msgstr "Above the Sea of Clouds"
+
+msgid "Wolkenstege, Sternenwarte und der Thron der Urquelle"
+msgstr "Cloudwalks, star observatory and the Throne of the First Spring"
+
+msgid "Vael: Als der Uralte Nebelfürst im Morgengrauen zur Ruhe fand, riss die Wolkendecke auf. Die Urquelle fließt wieder klar und nährt das gesamte Tal."
+msgstr "Vael: When the Ancient Mist Lord found peace at dawn, the clouds parted. The First Spring flows clear once more and nourishes the valley."
+
+msgid "Alva"
+msgstr "Alva"
+
+msgid "Quellhüterin"
+msgstr "Spring Keeper"
+
+msgid "Bram"
+msgstr "Bram"
+
+msgid "Brückenbauer"
+msgstr "Bridge Builder"
+
+msgid "Nira"
+msgstr "Nira"
+
+msgid "Sternenseherin"
+msgstr "Stargazer"
+
+msgid "Vael"
+msgstr "Vael"
+
+msgid "Nebelbote"
+msgstr "Mist Herald"
+
+msgid "Willkommen daheim! Nutze die langen Kehren für Flächenschaden und bremse schnelle Nebelwesen ab."
+msgstr "Welcome home! Use the wide bends for area damage and slow down fast mist creatures."
+
+msgid "Enger Gürtel"
+msgstr "Tight Belt"
+
+msgid "Gegner haben +30 % Leben, dafür starten alle Monster mit 20 % schnelleren Fähigkeiten."
+msgstr "Enemies have +30% health, while all monsters recharge abilities 20% faster."
+
+msgid "Auf der Bachinsel überblickt ein einzelnes Monster beide Ufer. Ein idealer Platz für Moosling!"
+msgstr "From the brook island a single monster covers both banks. Ideal for Mossling!"
+
+msgid "Mühlenflut"
+msgstr "Mill Flood"
+
+msgid "40 % mehr Gegner, 25 % schnelleres Tempo, +30 % Tau."
+msgstr "40% more enemies, 25% faster speed, +30% dew."
+
+msgid "Der Nebelhirsch ruft Motten und heilt sich im Lauf. Brenn ihn auf den Sonnenrunen nieder!"
+msgstr "The Mist Stag summons moths and surges forward. Burn it down on the sun runes!"
+
+msgid "Sonnenbrand"
+msgstr "Sunburn"
+
+msgid "Gegner haben +45 % Leben und +2 Panzerung."
+msgstr "Enemies have +45% health and +2 armour."
+
+msgid "Räume das Geröll mit Tau frei, dann feuern deine Monster über zwei enge Kehren zugleich!"
+msgstr "Clear the rubble with dew so your monsters can fire across two tight bends at once!"
+
+msgid "Klammsturz"
+msgstr "Gorge Rush"
+
+msgid "Gegner sprinten 25 % schneller durch die Klamm."
+msgstr "Enemies dash 25% faster through the gorge."
+
+msgid "Zwei Nebeltore! Halte die Mitte an der Basaltbrücke dicht, dort laufen beide Pfade zusammen."
+msgstr "Two mist gates! Hold the centre at the basalt bridge where both paths converge."
+
+msgid "Zweifronten-Sturm"
+msgstr "Two-Front Storm"
+
+msgid "50 % mehr Nebelwesen von beiden Toren."
+msgstr "50% more mist creatures pouring from both gates."
+
+msgid "Der Gischtkoloss trägt harten Fels und zerbricht im Fall in zwei schnelle Kerne. Bleib wachsam!"
+msgstr "The Spray Colossus wears hard rock and splits into two swift cores on defeat. Stay alert!"
+
+msgid "Siedehitze"
+msgstr "Boiling Heat"
+
+msgid "Alle Gegner tragen +4 Panzerung und +35 % Leben."
+msgstr "All enemies gain +4 armour and +35% health."
+
+msgid "Im Mondhain wächst der Schutz der Schleier. Achte auf den Mondphasen-Segen rund um die Quelle."
+msgstr "In the Moongrove veils grow thick. Watch the lunar blessing around the spring."
+
+msgid "Vollmond-Schleier"
+msgstr "Full-Moon Veil"
+
+msgid "Alle Gegner tragen einen zusätzlichen Schleier (+25 % Schild)."
+msgstr "All enemies wear an extra veil (+25% shield)."
+
+msgid "Sporenflüsterer ducken sich im Pilzlicht. Licht-Monster und Markierungen legen sie sofort bloß."
+msgstr "Spore Whisperers hide in mushroom glow. Light monsters and marks expose them right away."
+
+msgid "Sporenrausch"
+msgstr "Spore Surge"
+
+msgid "Gegner regenerieren Leben und kommen in größerer Zahl."
+msgstr "Enemies regenerate health and arrive in greater numbers."
+
+msgid "Die Schleierkönigin webt Schilde für ihr ganzes Gefolge. Breche ihre Deckung mit Licht und Kristallen!"
+msgstr "The Veil Queen weaves shields for her retinue. Break her guard with light and crystals!"
+
+msgid "Spiegelschild"
+msgstr "Mirror Shield"
+
+msgid "+40 % Leben und +30 % Schild auf allen Wellen."
+msgstr "+40% health and +30% shield on every wave."
+
+msgid "Die goldenen Bernstein-Sockel füllen deine Taukammer rasch. Baue dort früh starke Kämpfer auf!"
+msgstr "The golden amber pedestals fill your dew pouch fast. Place strong fighters there early!"
+
+msgid "Goldrausch"
+msgstr "Gold Rush"
+
+msgid "Gegner sind zäh (+50 % Leben) und schnell (+15 %), geben aber +50 % Tau."
+msgstr "Enemies are tough (+50% health) and fast (+15%), but yield +50% dew."
+
+msgid "Schnelle Sturmwirbel nehmen den kurzen Grat! Decke oben das Tempo ab und unten die schweren Brocken."
+msgstr "Swift gale vortices take the short ridge! Cover speed up top and heavy brutes below."
+
+msgid "Orkanböe"
+msgstr "Gale Gust"
+
+msgid "30 % höheres Tempo und +30 % Leben auf dem Grat."
+msgstr "30% faster speed and +30% health along the ridge."
+
+msgid "Der Aschefürst wechselt zwischen Eisnebel und Glutpanzer. Ein vielseitiges Team bezwingt ihn."
+msgstr "The Ash Lord shifts between frost mist and ember armour. A versatile team will bring it down."
+
+msgid "Schmiedefeuer"
+msgstr "Forge Fire"
+
+msgid "+50 % Leben, +5 Panzerung, Fähigkeiten 20 % schneller."
+msgstr "+50% health, +5 armour, abilities 20% faster."
+
+msgid "Hoch über dem Wolkenmeer zählen weite Reichweiten. Himmelsrunen verwandeln jeden Schützen in einen Turm."
+msgstr "High above the sea of clouds, range rules. Sky runes turn any marksman into a tower."
+
+msgid "Beide Tore senden +45 % mehr Gegner mit +35 % Leben."
+msgstr "Both gates send +45% more enemies with +35% health."
+
+msgid "Die Sternenrune wandert nach jeder Welle weiter. Verteile dein Team klug rund um das Astrolabium!"
+msgstr "The star rune shifts after every wave. Spread your team wisely around the astrolabe!"
+
+msgid "Sternensturm"
+msgstr "Star Storm"
+
+msgid "+55 % Leben, +20 % Schild, +15 % Tempo."
+msgstr "+55% health, +20% shield, +15% speed."
+
+msgid "Die Urquelle ruft nach Erlösung. Halte alle drei Risse stand und wecke das Morgenlicht im Nebelfürsten!"
+msgstr "The First Spring calls for peace. Hold all three rifts and awaken the dawn inside the Mist Lord!"
+
+msgid "Herz des Nebels"
+msgstr "Heart of the Mist"
+
+msgid "Ultimative Prüfung: +70 % Leben, +5 Panzerung und +25 % Schild."
+msgstr "Ultimate trial: +70% health, +5 armour and +25% shield."
+
+msgid "Sporenschleier"
+msgstr "Spore Veil"
+
+msgid "Taudieb"
+msgstr "Dew Thief"
+
+msgid "Windfest"
+msgstr "Windproof"
+
+msgid "Wechselhaft"
+msgstr "Shifting"
+
+msgid "Nebelschnecke"
+msgstr "Mist Snail"
+
+msgid "Zähe Schnecke aus dichtem Bodennebel. Schwer zu knacken, aber träge."
+msgstr "Tough snail of dense ground mist. Hard to crack, yet sluggish."
+
+msgid "Gischtgeist"
+msgstr "Spray Sprite"
+
+msgid "Tanzt flink durch den Sprühnebel und lässt sich kaum bremsen."
+msgstr "Dances briskly through waterfall spray and resists slowing."
+
+msgid "Gischtkern"
+msgstr "Spray Core"
+
+msgid "Ein flinker Rest des Gischtkolosses."
+msgstr "A nimble remnant of the Spray Colossus."
+
+msgid "Sporenflüsterer"
+msgstr "Spore Whisperer"
+
+msgid "Hüllt sich in schimmernde Sporen. Licht und Markierungen legen ihn sofort bloß."
+msgstr "Cloaks itself in glowing spores. Light and marks expose it immediately."
+
+msgid "Laternenräuber"
+msgstr "Lantern Raider"
+
+msgid "Flinker Nebeldieb mit reicher Tau-Beute. Unbedingt aufhalten!"
+msgstr "Swift mist thief carrying rich dew. Stop it at all costs!"
+
+msgid "Sturmwirbel"
+msgstr "Gale Vortex"
+
+msgid "Kreiselnder Nebelwind, dem Rückstoß und Verlangsamung wenig anhaben."
+msgstr "Whirling mist gale that shrugs off knockback and slows."
+
+msgid "Kristallschemen"
+msgstr "Crystal Shade"
+
+msgid "Schwebender Nebelkristall mit starkem Schild. Licht bricht sein Gefüge."
+msgstr "Floating mist crystal with a sturdy shield. Light shatters its structure."
+
+msgid "Nebelhirsch"
+msgstr "Mist Stag"
+
+msgid "Majestätischer Wächter des Erwachenden Tals. Ruft Schattenmotten und spurtet in der zweiten Phase."
+msgstr "Majestic guardian of the Awakening Valley. Summons shadow moths and surges in phase two."
+
+msgid "Gischtkoloss"
+msgstr "Spray Colossus"
+
+msgid "Gewaltiger Klammwächter mit Felsplatten. Zerfällt im Sturz in zwei schnelle Gischtkerne."
+msgstr "Mighty gorge guardian plated in stone. Splits into two swift spray cores when felled."
+
+msgid "Schleierkönigin"
+msgstr "Veil Queen"
+
+msgid "Herrin des Mondhains. Webt dichte Schleier und ruft Sporenflüsterer herbei."
+msgstr "Mistress of the Moongrove. Weaves thick veils and calls forth spore whisperers."
+
+msgid "Aschefürst"
+msgstr "Ash Lord"
+
+msgid "Gebieter der Herbststürme und Glutöfen. Wechselt zwischen Eisnebel und Aschepanzer."
+msgstr "Sovereign of autumn gales and ember forges. Alternates frost mist and ash armour."
+
+msgid "Uralter Nebelfürst"
+msgstr "Ancient Mist Lord"
+
+msgid "Das erwachte Herz des Nebels über dem Wolkenmeer. Durchläuft vier gewaltige Phasen."
+msgstr "The awakened heart of the mist above the clouds. Passes through four mighty phases."
+
+msgid "Drei lange Kehren über die Wiese am Heimatdorf."
+msgstr "Three wide bends across the meadow by the home village."
+
+msgid "Ein Quellrunen-Platz stärkt Wald- und Wassermonster."
+msgstr "A spring rune slot empowers Forest and Water monsters."
+
+msgid "Mühlenbach"
+msgstr "Mill Brook"
+
+msgid "Geschwungene Schleifen rund um die alte Wassermühle."
+msgstr "Sweeping bends around the old watermill."
+
+msgid "Zentrale Bachinsel-Plätze decken gleich mehrere Kehren ab."
+msgstr "Central brook island slots cover several bends at once."
+
+msgid "Sonnenhang"
+msgstr "Sunslope"
+
+msgid "Goldene Terrassen bergauf bis zur Höhenquelle."
+msgstr "Golden terraces climbing to the highland spring."
+
+msgid "Zwei Sonnenrunen stärken Feuer und Licht gegen den Nebelhirsch."
+msgstr "Two sun runes empower Fire and Light against the Mist Stag."
+
+msgid "Zwei Geröllplätze lassen sich mit Tau freiräumen. Gischt schwächt gegen Sturm."
+msgstr "Two rubble slots can be cleared with dew. Spray weakens foes against Storm."
+
+msgid "Basaltbrücke"
+msgstr "Basalt Bridge"
+
+msgid "Zwei Nebeltore drängen über eine enge Steinbrücke zusammen."
+msgstr "Two mist gates funnel across a narrow stone bridge."
+
+msgid "Zwei Nebeltore teilen den Angriff, bis sie auf der Brücke zusammentreffen."
+msgstr "Two mist gates split the assault until they meet on the bridge."
+
+msgid "Geysirbecken"
+msgstr "Geyser Basin"
+
+msgid "Dampfende Thermalstufen rund um heiße Quellbecken."
+msgstr "Steaming thermal terraces around hot spring pools."
+
+msgid "Dampfgeysire bremsen Gegner im Takt. Am Ende wartet der Gischtkoloss."
+msgstr "Steam geysers slow enemies in rhythm. At the end awaits the Spray Colossus."
+
+msgid "Der Mondphasen-Segen wechselt alle drei Wellen zwischen Tempo und Fähigkeitskraft."
+msgstr "The lunar blessing alternates every three waves between speed and ability power."
+
+msgid "Glühpilz-Grotte"
+msgstr "Glowcap Grotto"
+
+msgid "Ein schimmernder Felskessel voller Riesenpilze und Sporenpfützen."
+msgstr "A shimmering rock bowl filled with giant mushrooms and spore pools."
+
+msgid "Leuchtsporen schützen Nebelwesen aus der Ferne, bis Licht oder Nähe sie enttarnt."
+msgstr "Luminous spores shield mist creatures from afar until light or closeness reveals them."
+
+msgid "Spiegelteich"
+msgstr "Mirror Lake"
+
+msgid "Zwei Seerosen-Stege führen über einen sternenklaren Bergsee zur Inselquelle."
+msgstr "Two lily-pad causeways cross a starlit mountain lake to the island spring."
+
+msgid "Zwei Seewege treffen auf die Zentralinsel. Die Schleierkönigin hüllt ihr Gefolge in Schilde."
+msgstr "Two lake paths meet at the central island. The Veil Queen cloaks her retinue in shields."
+
+msgid "Bernsteinhain"
+msgstr "Amber Grove"
+
+msgid "Goldenes Herbstlaub und ein uraltes Aquädukt säumen diesen Doppelpass."
+msgstr "Golden autumn foliage and an ancient aqueduct frame this double pass."
+
+msgid "Bernstein-Sockel schenken +20 % mehr Tau für jeden dort besiegten Gegner."
+msgstr "Amber pedestals grant +20% extra dew for every foe defeated nearby."
+
+msgid "Windgrat"
+msgstr "Wind Ridge"
+
+msgid "Ein hoher Kamm über den Wolken mit kurzem Expresspfad und langer Felsschleife."
+msgstr "A high ridge above the clouds with a short express track and a long rock loop."
+
+msgid "Wechselnde Windböen treiben Gegner voran, geben Sturm-Monstern aber +20 % Reichweite."
+msgstr "Shifting gusts push foes ahead, yet grant Storm monsters +20% range."
+
+msgid "Glutkessel"
+msgstr "Ember Caldera"
+
+msgid "Ein warm schimmernder Schmiedekrater mit Kupferadern und Basaltpfeilern."
+msgstr "A warmly glowing forge caldera of copper veins and basalt pillars."
+
+msgid "Glutschmiede-Plätze entfachen Zusatzbrand. Der Aschefürst wechselt Schild und Panzer."
+msgstr "Ember forge slots ignite bonus burn. The Ash Lord shifts between shield and armour."
+
+msgid "Wolkensteg"
+msgstr "Cloudwalk"
+
+msgid "Schwebende Marmorterrassen hoch über dem leuchtenden Wolkenmeer."
+msgstr "Floating marble terraces high above the radiant sea of clouds."
+
+msgid "Zwei Tore über dem Wolkenmeer. Himmelsrunen erhöhen die Reichweite über Abgründe."
+msgstr "Two gates above the cloud sea. Sky runes extend reach across the chasms."
+
+msgid "Sternenwarte"
+msgstr "Star Observatory"
+
+msgid "Eine uralte steinerne Sternenuhr unter schimmernden Polarlichtern."
+msgstr "An ancient stone star dial beneath shimmering auroras."
+
+msgid "Jede Welle wandert die Sternenrune weiter und verleiht einem Bauplatz +35 % Kraft."
+msgstr "Each wave the star rune shifts on and grants one slot +35% power."
+
+msgid "Thron der Urquelle"
+msgstr "Throne of the First Spring"
+
+msgid "Das heilige Amphitheater am Nebelherz: alle Pfade führen zur Urquelle."
+msgstr "The sacred amphitheatre at the Mist Heart: every path leads to the First Spring."
+
+msgid "Drei Nebelrisse öffnen sich nach und nach. Im Finale wartet der erwachte Nebelfürst."
+msgstr "Three mist rifts open wave by wave. In the finale awaits the Awakened Mist Lord."
+
+msgid "Rankling"
+msgstr "Vineling"
+
+msgid "Dornenläufer"
+msgstr "Thornrunner"
+
+msgid "Waldgeweih"
+msgstr "Forest Antler"
+
+msgid "Frostling"
+msgstr "Frostling"
+
+msgid "Eispelz"
+msgstr "Icecoat"
+
+msgid "Gletscherbär"
+msgstr "Glacier Bear"
+
+msgid "Glimmer"
+msgstr "Glimmer"
+
+msgid "Mondkäuzchen"
+msgstr "Moon Owlet"
+
+msgid "Sterneneule"
+msgstr "Star Owl"
+
+msgid "Bernling"
+msgstr "Amberling"
+
+msgid "Harzpanzer"
+msgstr "Resinshell"
+
+msgid "Bernsteindrache"
+msgstr "Amber Drake"
+
+msgid "Falkling"
+msgstr "Falconet"
+
+msgid "Sturmschwinge"
+msgstr "Stormwing"
+
+msgid "Donnergreif"
+msgstr "Thundergryph"
+
+msgid "Weitblick"
+msgstr "Far Sight"
+
+msgid "Zunderling"
+msgstr "Tinderling"
+
+msgid "Funkenbär"
+msgstr "Sparkbear"
+
+msgid "Sonnendrache"
+msgstr "Sundrake"
+
+msgid "Mühlenstein"
+msgstr "Millstone"
+
+msgid "Startet jeden Kampf mit +60 zusätzlichem Tau."
+msgstr "Starts every battle with +60 extra dew."
+
+msgid "Gischt-Amulett"
+msgstr "Spray Amulet"
+
+msgid "Alle Verlangsamungen und Frost-Effekte halten 30 % länger."
+msgstr "All slows and frost effects last 30% longer."
+
+msgid "Mondlinse"
+msgstr "Moon Lens"
+
+msgid "+30 % Schaden gegen gegnerische Schilde und enttarnt Sporenwesen."
+msgstr "+30% damage against enemy shields and reveals spore creatures."
+
+msgid "Bernstein-Siegel"
+msgstr "Amber Seal"
+
+msgid "Vorgezogene Wellen bringen +40 % mehr Bonus-Tau."
+msgstr "Early wave calls grant +40% extra bonus dew."
+
+msgid "Sturmfeder"
+msgstr "Storm Feather"
+
+msgid "Alle Monster erhalten +10 % zusätzliche Reichweite."
+msgstr "All monsters gain +10% extra range."
+
+msgid "Urquell-Herz"
+msgstr "First Spring Heart"
+
+msgid "Heilt die Quelle nach jeder dritten Welle um 1 Leben."
+msgstr "Heals the spring by 1 life after every third wave."
+
+msgid "Welle %d / %d"
+msgstr "Wave %d / %d"
+
+msgid "%s wandelt sich!"
+msgstr "%s shifts form!"
+
+msgid "Wächter naht: %s!"
+msgstr "Guardian approaches: %s!"
+
+msgid "2 ★ ab %d Leben · 3 ★ bei vollen %d Leben"
+msgstr "2 ★ from %d lives · 3 ★ at full %d lives"
+
+msgid "Kampagnenziel: %d / %d Wellen"
+msgstr "Campaign goal: %d / %d waves"
+
+msgid "%d Nebeltore"
+msgstr "%d Mist Gates"
+
+msgid "Quellrune"
+msgstr "Spring Rune"
+
+msgid "Geröll (%d Tau)"
+msgstr "Rubble (%d dew)"
+
+msgid "Bernstein-Sockel"
+msgstr "Amber Pedestal"
+
+msgid "Glutschmiede"
+msgstr "Ember Forge"
+
+msgid "Himmelsrune"
+msgstr "Sky Rune"
+
+msgid "Gischtnebel"
+msgstr "Spray Mist"
+
+msgid "Dampfgeysire"
+msgstr "Steam Geysers"
+
+msgid "Mondphasen"
+msgstr "Lunar Phases"
+
+msgid "Leuchtsporen"
+msgstr "Glow Spores"
+
+msgid "Höhenwind"
+msgstr "High Wind"
+
+msgid "Wandernde Rune"
+msgstr "Shifting Rune"
+
+msgid "Urquell-Sturm"
+msgstr "First Spring Gale"
+
+msgid "Nächstes Ziel"
+msgstr "Next Goal"
+
+msgid "Voriger Akt"
+msgstr "Previous Act"
+
+msgid "Nächster Akt"
+msgstr "Next Act"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Team und Monster für diese Karte anpassen"
+msgstr "Adjust team and monsters for this map"
+
+msgid "Ort für das Lager vormerken"
+msgstr "Select location for the camp"
+
+msgid "Kampagnen-Sterne: +%d %% Dauer-Bonus auf die Schatztruhe"
+msgstr "Campaign Stars: +%d%% permanent bonus to the treasure chest"
+
+msgid "%d / %d Wellen"
+msgstr "%d / %d Waves"
+
+msgid "%d Wellen"
+msgstr "%d Waves"
+
+msgid "★ Nächstes Ziel"
+msgstr "★ Next Goal"
+
+msgid "Wächter · +%s"
+msgstr "Guardian · +%s"
+
+msgid "Erstabschluss: +%s"
+msgstr "First clear: +%s"
+
+msgid "Bereit zum Aufbruch"
+msgstr "Ready to depart"
+
+msgid "Mondlicht gemeistert"
+msgstr "Moonlight mastered"
+
+msgid "Mondlicht offen (+60 ◆)"
+msgstr "Moonlight open (+60 ◆)"
+
+msgid "Relikt"
+msgstr "Relic"
+
+msgid "Wächter: %s"
+msgstr "Guardian: %s"
+
+msgid "Gegner:"
+msgstr "Foes:"
+
+msgid "★ Sieg · ★★ ab %d Leben · ★★★ volle %d Leben"
+msgstr "★ Clear · ★★ from %d lives · ★★★ full %d lives"
+
+msgid "Mondlicht ✓"
+msgstr "Moonlight ✓"
+
+msgid "Relikte ab Akt-I-Truhe (9 ★)"
+msgstr "Relics from Act I Chest (9 ★)"
+
+msgid "Sammle 9 Sterne in einem Akt, um ein mächtiges Quell-Relikt freizuschalten."
+msgstr "Collect 9 stars in an act to unlock a powerful Spring Relic."
+
+msgid "Relikt: Ohne Relikt (antippen)"
+msgstr "Relic: No Relic (tap to equip)"
+
+msgid "Tippe, um eines deiner Quell-Relikte auszurüsten."
+msgstr "Tap to equip one of your Spring Relics."
+
+msgid "Mondlicht starten"
+msgstr "Start Moonlight"
+
+msgid "Neues Relikt"
+msgstr "New Relic"
+
+msgid "Neues Monster"
+msgstr "New Monster"
+
+msgid "Unentdeckt"
+msgstr "Undiscovered"
+
+msgid "Wächter des Nebels"
+msgstr "Guardian of the Mist"
+
+msgid "Leben"
+msgstr "Health"
+
+msgid "Panzer"
+msgstr "Armour"
+
+msgid "Gesichtet:"
+msgstr "Sighted:"
+
+msgid "Akt %d · %d ★ Truhe"
+msgstr "Act %d · %d ★ Chest"

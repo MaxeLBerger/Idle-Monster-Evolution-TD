@@ -8,6 +8,9 @@ static func migrate(raw: Dictionary) -> Dictionary:
 	var version: Variant = data.get("version", 1)
 	if (version is int or version is float) and int(version) < 2:
 		_to_v2(data)
+	version = data.get("version", 2)
+	if (version is int or version is float) and int(version) < 3:
+		_to_v3(data)
 	return data
 
 
@@ -24,3 +27,18 @@ static func _to_v2(data: Dictionary) -> void:
 	data["last_seen"] = Profile._int(data.get("last_collect"), 0)
 	data["tutorial"] = {"seen": [], "done": best > 0}
 	data["version"] = 2
+
+
+## Version 3 ergänzt die 5-Akte-Kampagne mit Sternen je Karte. Alte Bestwellen schalten passende Sterne frei.
+static func _to_v3(data: Dictionary) -> void:
+	var best := Profile._int(data.get("best_wave"), 0)
+	var stars := Profile._dict(data.get("map_stars")).duplicate()
+	if stars.is_empty():
+		if best >= 10:
+			stars["quellwiese"] = 1
+		if best >= 20:
+			stars["wasserfallklamm"] = 1
+		if best >= 30:
+			stars["mondhain"] = 1
+	data["map_stars"] = stars
+	data["version"] = 3

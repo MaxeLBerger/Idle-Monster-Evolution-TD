@@ -4,7 +4,11 @@ extends RefCounted
 ## Jeder Bauplan ist für die Größe REFERENCE entworfen und wird auf den Katalogwert skaliert.
 
 const REFERENCE := {"nebling": 0.45, "huscher": 0.35, "klotz": 0.75, "motte": 0.28, "panzer": 0.55, "nebelfuerst": 1.25,
-		"irrlicht": 0.32, "schildwicht": 0.5, "pflegerin": 0.55, "blase": 0.65, "fetzen": 0.25}
+		"irrlicht": 0.32, "schildwicht": 0.5, "pflegerin": 0.55, "blase": 0.65, "fetzen": 0.25,
+		"schnecke": 0.6, "gischtgeist": 0.44, "gischtkern": 0.36, "sporenfluesterer": 0.46,
+		"laternenraeuber": 0.42, "sturmwirbel": 0.48, "kristallschemen": 0.56,
+		"nebelhirsch": 1.15, "gischtkoloss": 1.3, "schleierkoenigin": 1.22,
+		"aschefuerst": 1.32, "nebelfuerst_erwacht": 1.42}
 
 const EYE_COLD := Color("bffaff")
 const EYE_VIOLET := Color("f0c4ff")
@@ -27,6 +31,17 @@ static func build(id: String, color: Color) -> FigureBlueprint:
 		"pflegerin": _pflegerin(bp, color)
 		"blase": _blase(bp, color)
 		"fetzen": _fetzen(bp, color)
+		"schnecke": _schnecke(bp, color)
+		"gischtgeist", "gischtkern": _gischtgeist(bp, color)
+		"sporenfluesterer": _sporenfluesterer(bp, color)
+		"laternenraeuber": _laternenraeuber(bp, color)
+		"sturmwirbel": _sturmwirbel(bp, color)
+		"kristallschemen": _kristallschemen(bp, color)
+		"nebelhirsch": _nebelhirsch(bp, color)
+		"gischtkoloss": _gischtkoloss(bp, color)
+		"schleierkoenigin": _schleierkoenigin(bp, color)
+		"aschefuerst": _aschefuerst(bp, color)
+		"nebelfuerst_erwacht": _fuerst_erwacht(bp, color)
 		_: _nebling(bp, color)
 	return bp.finish()
 
@@ -464,3 +479,207 @@ static func _fuerst_phases(bp: FigureBlueprint, glow: Color, pale: Color, dark: 
 		for q: Array in k:
 			points.append(Vector3(q[0], q[1], q[2]))
 		cracks.tube(points, [0.012, 0.028, 0.022, 0.006], fire, {"end": dark.lerp(hot, 0.7), "glow": 0.5, "sides": 5})
+
+
+## Nebelschnecke: schweres Schneckenhaus aus Nebelfels und Fühler.
+static func _schnecke(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 0.95
+	bp.radius = 0.6
+	var body := bp.part("body", "", Vector3(0, 0.22, 0.05), "")
+	body.ball(Vector3(0, 0, 0.06), Vector3(0.32, 0.2, 0.48), color, {"seg": 16, "rings": 10})
+	_wisps(body, Vector3(0, -0.06, -0.2), Vector3(0.22, 0, 0.16), 0.18, 0.1, color, 4, 0.25)
+	var shell := bp.part("shell", "body", Vector3(0, 0.34, -0.14), "", {"kind": "solid"})
+	shell.ball(Vector3.ZERO, Vector3(0.38, 0.36, 0.38), color.darkened(0.26), {"seg": 16, "rings": 10})
+	shell.tube([Vector3(-0.34, 0.0, 0.0), Vector3(0, 0.34, 0.06), Vector3(0.34, 0.0, 0.0)], [0.05, 0.065, 0.05], color.lightened(0.2), {"sides": 6})
+	var head := bp.part("head", "", Vector3(0, 0.34, 0.44), "head")
+	var radii := Vector3(0.2, 0.18, 0.2)
+	head.ball(Vector3.ZERO, radii, color.lightened(0.08), {"seg": 14, "rings": 10})
+	_eyes(bp, "head", Vector3.ZERO, radii, 0.052, EYE_COLD, 28.0, 10.0, 10.0)
+	for side: float in [-1.0, 1.0]:
+		head.tube([Vector3(side * 0.08, 0.12, 0.06), Vector3(side * 0.14, 0.32, 0.16)], [0.025, 0.015], color.lightened(0.25), {"sides": 5})
+
+
+## Gischtgeist: sprudelnde Wassernebel-Gestalt mit Schaumkrone.
+static func _gischtgeist(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.05
+	bp.radius = 0.44
+	bp.hover = 0.24
+	var body := bp.part("body", "", Vector3(0, 0.36, 0), "")
+	var radii := Vector3(0.32, 0.34, 0.3)
+	body.ball(Vector3.ZERO, radii, color, {"top_point": 0.4, "wave": 0.45, "seg": 18, "rings": 12})
+	_wisps(body, Vector3(0, -0.16, -0.02), Vector3(0.2, 0, 0.18), 0.32, 0.12, color.lightened(0.25), 5, 0.15)
+	for side: float in [-1.0, 1.0]:
+		body.leaf(Vector3(side * 0.24, 0.1, 0.0), Vector3(side * 0.46, 0.28, -0.16), 0.1, color.lightened(0.35), {"flat": 0.7})
+	_eyes(bp, "body", Vector3.ZERO, radii, 0.068, EYE_COLD, 26.0, 8.0, 14.0)
+
+
+## Sporenflüsterer: schwebende Pilzkappe aus Nebel mit leuchtenden Sporen.
+static func _sporenfluesterer(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.15
+	bp.radius = 0.46
+	bp.hover = 0.22
+	var body := bp.part("body", "", Vector3(0, 0.32, 0), "")
+	var radii := Vector3(0.24, 0.26, 0.22)
+	body.ball(Vector3.ZERO, radii, color, {"seg": 16, "rings": 10})
+	_wisps(body, Vector3(0, -0.16, 0), Vector3(0.18, 0, 0.16), 0.3, 0.1, color, 6)
+	body.ball(Vector3(0, 0.26, -0.02), Vector3(0.42, 0.14, 0.4), color.darkened(0.22), {"seg": 16, "rings": 8})
+	for i in 4:
+		var a := TAU * i / 4.0
+		body.ball(Vector3(cos(a) * 0.24, 0.34, sin(a) * 0.24), Vector3.ONE * 0.055, EYE_COLD, {"glow": 0.7, "seg": 8, "rings": 6})
+	_eyes(bp, "body", Vector3.ZERO, radii, 0.062, EYE_VIOLET, 26.0, 4.0, -6.0)
+
+
+## Laternenräuber: flinker Kapuzenschemen mit schwebender goldener Beutelaterne.
+static func _laternenraeuber(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.05
+	bp.radius = 0.42
+	bp.hover = 0.18
+	var body := bp.part("body", "", Vector3(0, 0.32, 0), "", {"rot": Vector3(12, 0, 0)})
+	var radii := Vector3(0.26, 0.28, 0.25)
+	body.ball(Vector3.ZERO, radii, color, {"top_point": 0.6, "seg": 16, "rings": 10})
+	_wisps(body, Vector3(0, -0.16, -0.04), Vector3(0.18, 0, 0.16), 0.28, 0.1, color, 5, 0.2)
+	_eyes(bp, "body", Vector3.ZERO, radii, 0.062, EYE_AMBER, 26.0, 8.0, 18.0)
+	var orb := bp.part("lantern", "body", Vector3(0.32, 0.06, 0.24), "float", {"kind": "ember"})
+	orb.ball(Vector3.ZERO, Vector3.ONE * 0.11, EYE_AMBER, {"glow": 0.9, "seg": 10, "rings": 8})
+
+
+## Sturmwirbel: kreiselnder Nebeltrichter mit wirbelnden Bändern.
+static func _sturmwirbel(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.2
+	bp.radius = 0.48
+	bp.hover = 0.2
+	var body := bp.part("body", "", Vector3(0, 0.18, 0), "")
+	body.tube([Vector3(0, 0.0, 0), Vector3(0, 0.34, 0), Vector3(0, 0.72, 0)], [0.1, 0.26, 0.38], color, {"sides": 14, "wave": 0.4})
+	var radii := Vector3(0.28, 0.24, 0.26)
+	body.ball(Vector3(0, 0.66, 0), radii, color.lightened(0.12), {"seg": 16, "rings": 10})
+	_eyes(bp, "body", Vector3(0, 0.66, 0), radii, 0.065, EYE_COLD, 26.0, 8.0, 16.0)
+	var orbit := bp.part("orbit", "", Vector3(0, 0.46, 0), "orbit")
+	for i in 3:
+		var a := TAU * i / 3.0
+		orbit.leaf(Vector3(cos(a) * 0.36, 0.0, sin(a) * 0.36), Vector3(cos(a + 0.9) * 0.46, 0.14, sin(a + 0.9) * 0.46), 0.09, color.lightened(0.3), {"flat": 0.8})
+
+
+## Kristallschemen: schwebender Nebelkern im Kristallkäfig.
+static func _kristallschemen(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 1.3
+	bp.radius = 0.54
+	bp.hover = 0.24
+	var body := bp.part("body", "", Vector3(0, 0.46, 0), "")
+	var radii := Vector3(0.32, 0.38, 0.3)
+	body.ball(Vector3.ZERO, radii, color, {"seg": 16, "rings": 10})
+	_wisps(body, Vector3(0, -0.24, 0), Vector3(0.22, 0, 0.2), 0.28, 0.12, color, 5)
+	_eyes(bp, "body", Vector3.ZERO, radii, 0.068, EYE_VIOLET, 26.0, 6.0, 12.0)
+	var orbit := bp.part("orbit", "", Vector3(0, 0.5, 0), "orbit", {"kind": "solid"})
+	for i in 4:
+		var a := TAU * i / 4.0
+		orbit.crystal(Vector3(cos(a) * 0.48, -0.14, sin(a) * 0.48), Vector3(cos(a) * 0.52, 0.26, sin(a) * 0.52), 0.08, color.lightened(0.35), {"glow": 0.45})
+
+
+## Akt-I-Boss: Nebelhirsch mit mächtigem Geweih und schwebender Mähne.
+static func _nebelhirsch(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 2.65
+	bp.radius = 1.05
+	bp.hover = 0.16
+	bp.accent = EYE_COLD
+	bp.pool = Color(0.35, 0.65, 0.72, 0.5)
+	var body := bp.part("body", "", Vector3(0, 0.9, -0.12), "")
+	body.ball(Vector3.ZERO, Vector3(0.55, 0.48, 0.8), color, {"seg": 18, "rings": 12})
+	_wisps(body, Vector3(0, -0.28, -0.1), Vector3(0.42, 0, 0.55), 0.55, 0.18, color, 7)
+	var head := bp.part("head", "", Vector3(0, 1.72, 0.56), "head")
+	var radii := Vector3(0.32, 0.34, 0.38)
+	head.ball(Vector3.ZERO, radii, color.lightened(0.08), {"seg": 16, "rings": 10})
+	_eyes(bp, "head", Vector3.ZERO, radii, 0.08, EYE_COLD, 28.0, 10.0, 16.0)
+	for side: float in [-1.0, 1.0]:
+		var ant := bp.part("ear_" + ("l" if side < 0.0 else "r"), "head", Vector3(side * 0.24, 0.24, -0.06), "ear", {"side": side, "kind": "solid"})
+		ant.tube([Vector3.ZERO, Vector3(side * 0.42, 0.36, -0.06), Vector3(side * 0.62, 0.82, -0.14)], [0.07, 0.045, 0.012], color.lightened(0.4), {"end": EYE_COLD})
+		ant.tube([Vector3(side * 0.38, 0.34, -0.06), Vector3(side * 0.76, 0.42, 0.08)], [0.04, 0.012], color.lightened(0.4), {"end": EYE_COLD})
+	var orbit := bp.part("orbit", "", Vector3(0, 1.4, 0), "orbit", {"from_phase": 2})
+	for i in 5:
+		var a := TAU * i / 5.0
+		orbit.leaf(Vector3(cos(a) * 1.1, 0, sin(a) * 1.0), Vector3(cos(a) * 1.35, 0.22, sin(a) * 1.2), 0.14, EYE_COLD, {"glow": 0.45})
+
+
+## Akt-II-Boss: Gischtkoloss mit schweren Felsschultern und Wasserherz.
+static func _gischtkoloss(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 2.9
+	bp.radius = 1.18
+	bp.hover = 0.08
+	bp.accent = EYE_COLD
+	bp.pool = Color(0.25, 0.65, 0.85, 0.55)
+	var body := bp.part("body", "", Vector3(0, 1.15, 0), "")
+	var radii := Vector3(0.84, 0.82, 0.7)
+	body.ball(Vector3.ZERO, radii, color, {"seg": 18, "rings": 12})
+	_wisps(body, Vector3(0, -0.58, 0), Vector3(0.55, 0, 0.45), 0.5, 0.24, color.lightened(0.2), 7)
+	_eyes(bp, "body", Vector3(0, 0.2, 0), radii, 0.09, EYE_COLD, 22.0, 14.0, 18.0)
+	var armor := bp.part("armor", "body", Vector3(0, 0.35, 0), "", {"kind": "solid"})
+	armor.crystal(Vector3(0, -0.22, 0.66), Vector3(0, 0.16, 0.82), 0.16, EYE_COLD, {"glow": 0.9})
+	for side: float in [-1.0, 1.0]:
+		armor.rock(Vector3(side * 0.78, 0.45, 0.0), Vector3(0.45, 0.34, 0.42), color.darkened(0.32), 201 + int(side), {"jitter": 0.16})
+		var arm := bp.part("arm_" + ("l" if side < 0.0 else "r"), "body", Vector3(side * 0.82, 0.15, 0.06), "arm", {"side": side})
+		arm.tube([Vector3.ZERO, Vector3(side * 0.32, -0.55, 0.14), Vector3(side * 0.34, -0.95, 0.25)], [0.24, 0.2, 0.24], color)
+	var ward := bp.part("orbit_ward", "", Vector3(0, 1.3, 0), "orbit", {"kind": "solid", "from_phase": 2})
+	for i in 4:
+		var a := TAU * i / 4.0
+		ward.rock(Vector3(cos(a) * 1.45, 0, sin(a) * 1.35), Vector3(0.24, 0.32, 0.2), color.darkened(0.2), 210 + i, {"jitter": 0.15})
+
+
+## Akt-III-Boss: Schleierkönigin mit Mondkrone und schwebenden Seidenringen.
+static func _schleierkoenigin(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 2.95
+	bp.radius = 1.1
+	bp.hover = 0.22
+	bp.accent = EYE_VIOLET
+	bp.pool = Color(0.5, 0.38, 0.88, 0.55)
+	var body := bp.part("body", "", Vector3(0, 0.2, 0), "")
+	body.tube([Vector3(0, 0.1, 0), Vector3(0, 0.95, 0), Vector3(0, 1.75, 0)], [0.76, 0.38, 0.34], color, {"sides": 16})
+	_wisps(body, Vector3(0, 0.3, 0), Vector3(0.55, 0, 0.5), 0.45, 0.2, color.lightened(0.2), 8)
+	var head := bp.part("head", "", Vector3(0, 2.24, 0.08), "head")
+	var radii := Vector3(0.32, 0.34, 0.3)
+	head.ball(Vector3.ZERO, radii, color.lightened(0.1), {"seg": 16, "rings": 10})
+	_eyes(bp, "head", Vector3.ZERO, radii, 0.078, EYE_VIOLET, 26.0, 6.0, -8.0)
+	var crown := bp.part("crown", "head", Vector3(0, 0.3, 0), "", {"kind": "solid"})
+	for side: float in [-1.0, 1.0]:
+		crown.tube([Vector3(0, 0.0, 0.1), Vector3(side * 0.28, 0.24, 0.06), Vector3(side * 0.22, 0.58, 0.0)], [0.05, 0.04, 0.015], Color("d9b46a"), {"gloss": 0.7})
+	crown.crystal(Vector3(0, 0.08, 0.18), Vector3(0, 0.42, 0.2), 0.08, EYE_COLD, {"glow": 0.95})
+	var orbit := bp.part("orbit", "", Vector3(0, 1.35, 0), "orbit", {"kind": "solid"})
+	for i in 6:
+		var a := TAU * i / 6.0
+		orbit.ball(Vector3(cos(a) * 1.15, sin(a * 2.0) * 0.28, sin(a) * 1.0), Vector3.ONE * 0.1, EYE_VIOLET if i % 2 == 0 else EYE_COLD, {"glow": 0.85, "seg": 8, "rings": 6})
+
+
+## Akt-IV-Boss: Aschefürst mit Rauchschwingen und glühendem Kupferkern.
+static func _aschefuerst(bp: FigureBlueprint, color: Color) -> void:
+	bp.height = 3.05
+	bp.radius = 1.2
+	bp.hover = 0.2
+	bp.accent = EYE_AMBER
+	bp.pool = Color(0.85, 0.42, 0.28, 0.55)
+	var body := bp.part("body", "", Vector3(0, 0.3, 0), "")
+	body.tube([Vector3(0, 0.1, 0), Vector3(0, 1.0, 0), Vector3(0, 1.85, 0)], [0.72, 0.46, 0.42], color, {"sides": 16})
+	_wisps(body, Vector3(0, 0.32, 0), Vector3(0.55, 0, 0.5), 0.45, 0.22, color, 8)
+	var head := bp.part("head", "", Vector3(0, 2.34, 0.1), "head")
+	var radii := Vector3(0.35, 0.36, 0.33)
+	head.ball(Vector3.ZERO, radii, color.darkened(0.2), {"seg": 16, "rings": 10})
+	_eyes(bp, "head", Vector3.ZERO, radii, 0.084, EYE_AMBER, 26.0, 10.0, 22.0)
+	var armor := bp.part("armor", "body", Vector3(0, 1.45, 0), "", {"kind": "solid"})
+	armor.crystal(Vector3(0, -0.12, 0.45), Vector3(0, 0.22, 0.62), 0.16, EYE_AMBER, {"glow": 0.95})
+	for side: float in [-1.0, 1.0]:
+		var wing := bp.part("wing_" + ("l" if side < 0.0 else "r"), "body", Vector3(side * 0.42, 1.6, -0.14), "wing", {"side": side, "phase": 0.8})
+		wing.leaf(Vector3.ZERO, Vector3(side * 1.45, 0.72, -0.35), 0.42, color.darkened(0.15), {"end": EYE_AMBER, "glow": 0.45, "flat": 0.85})
+	var orbit := bp.part("orbit", "", Vector3(0, 1.5, 0), "orbit", {"from_phase": 2, "kind": "ember"})
+	for i in 5:
+		var a := TAU * i / 5.0
+		orbit.ball(Vector3(cos(a) * 1.25, sin(a * 2.0) * 0.3, sin(a) * 1.1), Vector3.ONE * 0.11, EYE_AMBER, {"glow": 0.9, "seg": 8, "rings": 6})
+
+
+## Akt-V-Endboss: Uralter Nebelfürst (Erwachte Form) mit goldenem Urquell-Kern.
+static func _fuerst_erwacht(bp: FigureBlueprint, color: Color) -> void:
+	_fuerst(bp, color)
+	bp.height = 3.4
+	bp.radius = 1.32
+	bp.accent = EYE_AMBER
+	bp.pool = Color(0.58, 0.46, 0.95, 0.68)
+	var halo := bp.part("halo", "head", Vector3(0, 0.56, -0.14), "orbit", {"kind": "ember"})
+	for i in 6:
+		var a := TAU * i / 6.0
+		halo.crystal(Vector3(cos(a) * 0.52, sin(a) * 0.52, 0.0), Vector3(cos(a) * 0.78, sin(a) * 0.78, 0.0), 0.06, EYE_AMBER if i % 2 == 0 else EYE_COLD, {"glow": 0.95})

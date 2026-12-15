@@ -6,7 +6,8 @@ const Synth := preload("synth.gd")
 
 const LINIEN: Array[String] = [
 	"moosling", "glutfunk", "troepfling", "wolkling", "kiesling", "pilzling",
-	"leuchtling", "zirpel", "perling", "kristalling", "pusteling", "flammling", "standard",
+	"leuchtling", "zirpel", "perling", "kristalling", "pusteling", "flammling",
+	"rankling", "frostling", "glimmer", "bernling", "falkling", "zunderling", "standard",
 ]
 
 ## Name -> [Anzahl Varianten, Spitze]
@@ -162,6 +163,51 @@ static func rechne(name: String, variante: int = 0) -> PackedFloat32Array:
 			out = _knistern(0.34, saat, 55)
 			Synth.mische(out, Synth.gleitton(0.22, 480.0, 150.0, 26.0, 15.0), 0, 0.7)
 			Synth.mische(out, Synth.glocke(1760.0 + 120.0 * variante, 0.26, 0.28), _s(0.03), 0.4)
+		"angriff_rankling":
+			out = _wisch(0.24, 540.0, 1450.0, saat, 1.4)
+			Synth.mische(out, Synth.zupf(293.7 + 28.0 * variante, 0.22, 0.5, 0.99, saat), _s(0.03), 0.75)
+		"einschlag_rankling":
+			out = _rascheln(0.32, saat)
+			Synth.mische(out, Synth.holz(220.0 + 18.0 * variante, 0.24, 0.8), 0, 0.8)
+		"angriff_frostling":
+			out = Synth.leer(0.28)
+			Synth.mische(out, Synth.glocke(1975.5 + 140.0 * variante, 0.24, 0.3), 0, 0.65)
+			Synth.mische(out, _wisch(0.2, 2600.0, 1100.0, saat, 1.1), _s(0.02), 0.45)
+		"einschlag_frostling":
+			out = Synth.leer(0.36)
+			for i in 3:
+				Synth.mische(out, Synth.glocke([1568.0, 2093.0, 2793.8][i] + 90.0 * variante, 0.26, 0.25), _s(0.025 * i), 0.55)
+			Synth.mische(out, _knistern(0.24, saat + 2, 32, 3200.0), 0, 0.5)
+		"angriff_glimmer":
+			out = Synth.leer(0.34)
+			Synth.mische(out, Synth.floete(1174.7 + 90.0 * variante, 0.18), 0, 0.6)
+			Synth.mische(out, Synth.glocke(2349.3 + 110.0 * variante, 0.28, 0.35), _s(0.03), 0.5)
+		"einschlag_glimmer":
+			out = Synth.leer(0.4)
+			for i in 3:
+				Synth.mische(out, Synth.glocke([1760.0, 2217.5, 2960.0][i] + 60.0 * variante, 0.3, 0.3), _s(0.03 * i), 0.52)
+		"angriff_bernling":
+			out = Synth.leer(0.28)
+			Synth.mische(out, Synth.holz(174.6 + 16.0 * variante, 0.22, 0.85), 0, 0.8)
+			Synth.mische(out, Synth.gleitton(0.18, 280.0, 520.0 + 30.0 * variante, 18.0, 14.0), _s(0.04), 0.55)
+		"einschlag_bernling":
+			out = Synth.leer(0.42)
+			Synth.mische(out, Synth.gleitton(0.28, 175.0, 68.0, 16.0, 10.0), 0, 0.85)
+			Synth.mische(out, Synth.glocke(1046.5 + 80.0 * variante, 0.26, 0.35), _s(0.04), 0.45)
+		"angriff_falkling":
+			out = _wisch(0.22, 1200.0, 3800.0, saat, 1.3)
+			Synth.mische(out, Synth.floete(1318.5 + 110.0 * variante, 0.16), 0, 0.6)
+		"einschlag_falkling":
+			out = _zapp(0.24, 140.0 + 18.0 * variante, saat)
+			Synth.mische(out, _wisch(0.22, 3200.0, 800.0, saat + 1, 1.0), 0, 0.6)
+		"angriff_zunderling":
+			out = _wisch(0.26, 650.0, 3200.0, saat, 1.2)
+			Synth.mische(out, Synth.zupf(440.0 + 40.0 * variante, 0.24, 0.5, 0.992, saat), 0, 0.6)
+			Synth.mische(out, _knistern(0.22, saat + 3, 35), _s(0.02), 0.5)
+		"einschlag_zunderling":
+			out = _knistern(0.35, saat, 65)
+			Synth.mische(out, Synth.gleitton(0.24, 520.0, 140.0, 26.0, 14.0), 0, 0.8)
+			Synth.mische(out, Synth.glocke(1480.0 + 120.0 * variante, 0.25, 0.3), _s(0.03), 0.45)
 		"angriff_standard":
 			out = Synth.zupf(330.0 + 40.0 * variante, 0.3, 0.6, 0.985, saat)
 		"einschlag_standard":
@@ -256,15 +302,15 @@ static func rechne(name: String, variante: int = 0) -> PackedFloat32Array:
 			Synth.mische(out, Synth.glocke(1760.0, 0.55, 0.6), _s(0.22), 0.45)
 		"vogel":
 			out = Synth.vogel(variante)
-		"faehigkeit_moosling", "faehigkeit_moosling_gross":
+		"faehigkeit_moosling", "faehigkeit_moosling_gross", "faehigkeit_rankling", "faehigkeit_rankling_gross":
 			out = _wurzeln(name.ends_with("_gross"), saat)
-		"faehigkeit_glutfunk":
+		"faehigkeit_glutfunk", "faehigkeit_zunderling":
 			out = Synth.leer(1.1)
 			Synth.mische(out, _wisch(0.5, 400.0, 2800.0, saat, 1.1), 0, 1.0)
 			Synth.mische(out, _fauchen(0.8, saat + 1), _s(0.12), 0.8)
 			Synth.mische(out, _knistern(0.8, saat + 2, 130), _s(0.2), 0.7)
 			Synth.mische(out, Synth.gleitton(0.35, 260.0, 70.0, 14.0, 9.0), _s(0.2), 0.9)
-		"faehigkeit_glutfunk_gross":
+		"faehigkeit_glutfunk_gross", "faehigkeit_zunderling_gross":
 			# Das Sonnenheulen: ein Ruf, der aufsteigt und absinkt, darunter Feuer.
 			out = Synth.leer(2.2)
 			Synth.mische(out, _heulen(1.7, 330.0, 660.0), 0, 0.9)
@@ -272,16 +318,16 @@ static func rechne(name: String, variante: int = 0) -> PackedFloat32Array:
 			Synth.mische(out, _fauchen(1.5, saat), _s(0.35), 0.7)
 			Synth.mische(out, _knistern(1.5, saat + 1, 240), _s(0.4), 0.6)
 			Synth.mische(out, Synth.schlag("pauke"), _s(0.45), 0.7)
-		"faehigkeit_troepfling", "faehigkeit_troepfling_gross":
+		"faehigkeit_troepfling", "faehigkeit_troepfling_gross", "faehigkeit_frostling", "faehigkeit_frostling_gross":
 			out = _flut(name.ends_with("_gross"), saat)
-		"faehigkeit_kiesling", "faehigkeit_kiesling_gross":
+		"faehigkeit_kiesling", "faehigkeit_kiesling_gross", "faehigkeit_bernling", "faehigkeit_bernling_gross":
 			out = _beben(name.ends_with("_gross"), saat)
-		"faehigkeit_zirpel":
+		"faehigkeit_zirpel", "faehigkeit_falkling":
 			out = Synth.leer(1.0)
 			for i in 4:
 				Synth.mische(out, _blitz(saat + i), _s(0.13 * i), 1.0 - 0.12 * i)
 				Synth.mische(out, _zapp(0.16, 130.0 + 40.0 * i, saat + 10 + i), _s(0.13 * i + 0.02), 0.6)
-		"faehigkeit_zirpel_gross":
+		"faehigkeit_zirpel_gross", "faehigkeit_falkling_gross":
 			# Der Donnerchor: ein Einschlag, dann rollt es.
 			out = Synth.leer(2.4)
 			Synth.mische(out, _blitz(saat), 0, 1.0)
@@ -291,13 +337,13 @@ static func rechne(name: String, variante: int = 0) -> PackedFloat32Array:
 				var chor := Synth.gleitton(0.07, 2500.0 + 500.0 * i, 3900.0 + 500.0 * i, 30.0, 18.0)
 				Synth.rampen(chor, 0.004, 0.02)
 				Synth.mische(out, chor, _s(0.35 + 0.18 * i), 0.35)
-		"faehigkeit_pusteling":
+		"faehigkeit_pusteling", "faehigkeit_glimmer":
 			out = Synth.leer(1.4)
 			var pollen: Array = [1174.7, 1318.5, 1568.0, 1760.0, 2349.3]
 			for i in pollen.size():
 				Synth.mische(out, Synth.glocke(pollen[i], 0.8, 0.7), _s(0.09 * i), 0.5)
 			Synth.mische(out, _wisch(0.9, 2000.0, 6000.0, saat, 1.0), 0, 0.3)
-		"faehigkeit_pusteling_gross":
+		"faehigkeit_pusteling_gross", "faehigkeit_glimmer_gross":
 			# Die Sternenblüte: ein leuchtender Akkord, der aufgeht.
 			out = Synth.leer(2.4)
 			for f: float in [293.7, 370.0, 440.0, 587.3]:

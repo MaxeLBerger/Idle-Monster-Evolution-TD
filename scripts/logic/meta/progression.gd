@@ -165,11 +165,21 @@ static func apply_battle(p: Profile, waves_cleared: int, gold: int, extra: Dicti
 	p.count("kills", kills)
 	p.count("bosses", bosses)
 	Events.record_battle(p, waves, kills, at)
+	var campaign: Dictionary = {}
+	var map_id := String(extra.get("map_id", ""))
+	if not map_id.is_empty():
+		var lives := int(extra.get("lives", BattleSim.START_LIVES))
+		var moonlight := bool(extra.get("moonlight", false))
+		var seen: Array = extra.get("seen_enemies", [])
+		campaign = CampaignProgress.record_battle(p, map_id, waves, lives, moonlight, seen)
 	var rank := AccountLevel.add_xp(p, waves * AccountLevel.XP_PER_WAVE + new_waves * AccountLevel.XP_PER_NEW_BEST)
 	return {
-		"gold": earned, "essence": essence, "crystals": crystals + int(rank["crystals"]),
+		"gold": earned + int(campaign.get("bonus_gold", 0)),
+		"essence": essence + int(campaign.get("bonus_essence", 0)),
+		"crystals": crystals + int(rank["crystals"]) + int(campaign.get("bonus_crystals", 0)),
 		"shards": shards, "kills": kills, "bosses": bosses, "new_best": new_waves > 0,
 		"xp": rank["xp"], "level": rank["level"], "levels": rank["levels"], "unlocked": rank["unlocked"],
+		"campaign": campaign,
 	}
 
 
