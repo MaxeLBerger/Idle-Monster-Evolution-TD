@@ -2,12 +2,15 @@ class_name TalSettingsScreen
 extends TalScreen
 ## Lautstärke, ruhige Bewegung, Auto-Wellen, Vollbild. Jede Änderung gilt sofort.
 
+signal quit_pressed
+
 var sliders: Dictionary = {}
 var toggles: Dictionary = {}
 ## Grafikstufe -> Knopf.
 var quality_buttons: Dictionary = {}
 ## Sprache ("de", "en") -> Knopf.
 var language_buttons: Dictionary = {}
+var quit_button: Button
 
 ## In der eigenen Sprache, damit man sie auch aus der falschen wiederfindet.
 const LANGUAGE_TITLES: Dictionary = {"de": "Deutsch", "en": "English"}
@@ -21,8 +24,10 @@ func _init() -> void:
 	body.add_child(center)
 	var sheet := TalUi.panel()
 	center.add_child(sheet)
+	var content := TalUi.vbox(18)
+	sheet.add_child(content)
 	var columns := TalUi.hbox(36)
-	sheet.add_child(columns)
+	content.add_child(columns)
 	var sound := TalUi.vbox(12)
 	sound.custom_minimum_size.x = 680
 	columns.add_child(sound)
@@ -37,6 +42,14 @@ func _init() -> void:
 	if not OS.has_feature("mobile"):
 		game.add_child(_toggle("vollbild", "Vollbild", ""))
 	game.add_child(_language_row())
+	if not OS.has_feature("mobile"):
+		var foot := TalUi.hbox(12)
+		foot.alignment = BoxContainer.ALIGNMENT_END
+		content.add_child(foot)
+		quit_button = TalUi.button("Spiel beenden", "cross", "", Vector2(280, TalTheme.ZIEL))
+		quit_button.add_theme_constant_override("icon_max_width", 28)
+		quit_button.pressed.connect(func() -> void: quit_pressed.emit())
+		foot.add_child(quit_button)
 
 
 func _ready() -> void:

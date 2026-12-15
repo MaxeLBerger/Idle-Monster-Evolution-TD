@@ -1520,6 +1520,12 @@ msgstr "The next wave starts after a short break."
 msgid "Vollbild"
 msgstr "Fullscreen"
 
+msgid "Beenden"
+msgstr "Quit"
+
+msgid "Spiel beenden"
+msgstr "Quit game"
+
 msgid "Sprache"
 msgstr "Language"
 
@@ -2318,3 +2324,156 @@ msgstr "First Spring Heart"
 
 msgid "Heilt die Quelle nach jeder dritten Welle um 1 Leben."
 msgstr "Heals the spring by 1 life after every third wave."
+
+msgid "Welle %d / %d"
+msgstr "Wave %d / %d"
+
+msgid "%s wandelt sich!"
+msgstr "%s shifts form!"
+
+msgid "Wächter naht: %s!"
+msgstr "Guardian approaches: %s!"
+
+msgid "2 ★ ab %d Leben · 3 ★ bei vollen %d Leben"
+msgstr "2 ★ from %d lives · 3 ★ at full %d lives"
+
+msgid "Kampagnenziel: %d / %d Wellen"
+msgstr "Campaign goal: %d / %d waves"
+
+msgid "%d Nebeltore"
+msgstr "%d Mist Gates"
+
+msgid "Quellrune"
+msgstr "Spring Rune"
+
+msgid "Geröll (%d Tau)"
+msgstr "Rubble (%d dew)"
+
+msgid "Bernstein-Sockel"
+msgstr "Amber Pedestal"
+
+msgid "Glutschmiede"
+msgstr "Ember Forge"
+
+msgid "Himmelsrune"
+msgstr "Sky Rune"
+
+msgid "Gischtnebel"
+msgstr "Spray Mist"
+
+msgid "Dampfgeysire"
+msgstr "Steam Geysers"
+
+msgid "Mondphasen"
+msgstr "Lunar Phases"
+
+msgid "Leuchtsporen"
+msgstr "Glow Spores"
+
+msgid "Höhenwind"
+msgstr "High Wind"
+
+msgid "Wandernde Rune"
+msgstr "Shifting Rune"
+
+msgid "Urquell-Sturm"
+msgstr "First Spring Gale"
+
+msgid "Nächstes Ziel"
+msgstr "Next Goal"
+
+msgid "Voriger Akt"
+msgstr "Previous Act"
+
+msgid "Nächster Akt"
+msgstr "Next Act"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Team und Monster für diese Karte anpassen"
+msgstr "Adjust team and monsters for this map"
+
+msgid "Ort für das Lager vormerken"
+msgstr "Select location for the camp"
+
+msgid "Kampagnen-Sterne: +%d %% Dauer-Bonus auf die Schatztruhe"
+msgstr "Campaign Stars: +%d%% permanent bonus to the treasure chest"
+
+msgid "%d / %d Wellen"
+msgstr "%d / %d Waves"
+
+msgid "%d Wellen"
+msgstr "%d Waves"
+
+msgid "★ Nächstes Ziel"
+msgstr "★ Next Goal"
+
+msgid "Wächter · +%s"
+msgstr "Guardian · +%s"
+
+msgid "Erstabschluss: +%s"
+msgstr "First clear: +%s"
+
+msgid "Bereit zum Aufbruch"
+msgstr "Ready to depart"
+
+msgid "Mondlicht gemeistert"
+msgstr "Moonlight mastered"
+
+msgid "Mondlicht offen (+60 ◆)"
+msgstr "Moonlight open (+60 ◆)"
+
+msgid "Relikt"
+msgstr "Relic"
+
+msgid "Wächter: %s"
+msgstr "Guardian: %s"
+
+msgid "Gegner:"
+msgstr "Foes:"
+
+msgid "★ Sieg · ★★ ab %d Leben · ★★★ volle %d Leben"
+msgstr "★ Clear · ★★ from %d lives · ★★★ full %d lives"
+
+msgid "Mondlicht ✓"
+msgstr "Moonlight ✓"
+
+msgid "Relikte ab Akt-I-Truhe (9 ★)"
+msgstr "Relics from Act I Chest (9 ★)"
+
+msgid "Sammle 9 Sterne in einem Akt, um ein mächtiges Quell-Relikt freizuschalten."
+msgstr "Collect 9 stars in an act to unlock a powerful Spring Relic."
+
+msgid "Relikt: Ohne Relikt (antippen)"
+msgstr "Relic: No Relic (tap to equip)"
+
+msgid "Tippe, um eines deiner Quell-Relikte auszurüsten."
+msgstr "Tap to equip one of your Spring Relics."
+
+msgid "Mondlicht starten"
+msgstr "Start Moonlight"
+
+msgid "Neues Relikt"
+msgstr "New Relic"
+
+msgid "Neues Monster"
+msgstr "New Monster"
+
+msgid "Unentdeckt"
+msgstr "Undiscovered"
+
+msgid "Wächter des Nebels"
+msgstr "Guardian of the Mist"
+
+msgid "Leben"
+msgstr "Health"
+
+msgid "Panzer"
+msgstr "Armour"
+
+msgid "Gesichtet:"
+msgstr "Sighted:"
+
+msgid "Akt %d · %d ★ Truhe"
+msgstr "Act %d · %d ★ Chest"

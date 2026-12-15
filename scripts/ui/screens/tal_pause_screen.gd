@@ -4,9 +4,11 @@ extends TalScreen
 
 signal leave_pressed
 signal settings_pressed
+signal quit_pressed
 
 var resume_button: Button
 var leave_button: Button
+var quit_button: Button
 
 
 func _init(sim: BattleSim) -> void:
@@ -51,6 +53,11 @@ func _init(sim: BattleSim) -> void:
 	leave_button = TalUi.button("Heimkehren", "home", "", Vector2(460, TalTheme.ZIEL))
 	leave_button.pressed.connect(func() -> void: leave_pressed.emit())
 	column.add_child(leave_button)
+	if not OS.has_feature("mobile"):
+		quit_button = TalUi.button("Spiel beenden", "cross", "", Vector2(460, TalTheme.ZIEL))
+		quit_button.add_theme_constant_override("icon_max_width", 28)
+		quit_button.pressed.connect(func() -> void: quit_pressed.emit())
+		column.add_child(quit_button)
 
 
 func _ready() -> void:

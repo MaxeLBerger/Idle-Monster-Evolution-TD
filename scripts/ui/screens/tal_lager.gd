@@ -8,6 +8,7 @@ signal settings_pressed
 signal quests_pressed
 signal map_pressed
 signal event_pressed
+signal quit_pressed
 
 ## Reihenfolge der Knöpfe von links nach rechts.
 const WAYS: Array[String] = ["monster", "beschwoeren", "kampf", "truhe", "forschung"]
@@ -25,6 +26,7 @@ var quest_button: Button
 var map_button: Button
 ## Banner des Wochenereignisses, ab dem passenden Rang sichtbar.
 var event_button: Button
+var quit_button: Button
 var top_bar: HBoxContainer
 var backdrop: TalBackdrop
 var _badges: Dictionary = {}
@@ -93,6 +95,10 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 	var gear := TalUi.icon_button("gear", "Einstellungen")
 	gear.pressed.connect(func() -> void: settings_pressed.emit())
 	top.add_child(gear)
+	if not OS.has_feature("mobile"):
+		quit_button = TalUi.icon_button("cross", "Spiel beenden")
+		quit_button.pressed.connect(func() -> void: quit_pressed.emit())
+		top.add_child(quit_button)
 
 	var toast_row := TalUi.hbox(0)
 	toast_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -184,6 +190,7 @@ func _refresh_badges() -> void:
 	set_badge("aufgaben", str(waiting) if waiting > 0 else "")
 	var chests := int(b.get("campaign_chests", 0))
 	set_badge("karte", str(chests) if chests > 0 else "")
+	set_badge("kampf", str(chests) if chests > 0 else "")
 	_refresh_event()
 
 

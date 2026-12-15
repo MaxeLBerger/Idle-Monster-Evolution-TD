@@ -244,6 +244,9 @@ static func theme() -> Theme:
 	var scroll := inset(6.0)
 	scroll.content_margin_left = 6.0
 	scroll.content_margin_right = 6.0
+	var hscroll := inset(6.0)
+	hscroll.content_margin_top = 6.0
+	hscroll.content_margin_bottom = 6.0
 	var grab := TalStyle.new()
 	grab.radius = 6.0
 	grab.rim = 0.0
@@ -253,6 +256,10 @@ static func theme() -> Theme:
 	t.set_stylebox("grabber", "VScrollBar", grab)
 	t.set_stylebox("grabber_highlight", "VScrollBar", grab)
 	t.set_stylebox("grabber_pressed", "VScrollBar", grab)
+	t.set_stylebox("scroll", "HScrollBar", hscroll)
+	t.set_stylebox("grabber", "HScrollBar", grab)
+	t.set_stylebox("grabber_highlight", "HScrollBar", grab)
+	t.set_stylebox("grabber_pressed", "HScrollBar", grab)
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
 
 	var tip := plaque(10.0)

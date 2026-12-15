@@ -4,8 +4,10 @@ extends Control
 
 signal play_pressed
 signal settings_pressed
+signal quit_pressed
 
 var play_button: Button
+var quit_button: Button
 var _logo: TextureRect
 var _time: float = 0.0
 var _leaving: bool = false
@@ -51,6 +53,12 @@ func _init() -> void:
 	play_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play_button.pressed.connect(_leave)
 	foot.add_child(play_button)
+	if not OS.has_feature("mobile"):
+		quit_button = TalUi.button("Beenden", "cross", "", Vector2(240, TalTheme.ZIEL))
+		quit_button.add_theme_constant_override("icon_max_width", 28)
+		quit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		quit_button.pressed.connect(func() -> void: quit_pressed.emit())
+		foot.add_child(quit_button)
 
 	var gear := TalUi.icon_button("gear", "Einstellungen")
 	gear.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)

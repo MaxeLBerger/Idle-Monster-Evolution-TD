@@ -195,6 +195,7 @@ static func snapshot(p: Profile) -> Dictionary:
 		"gold": p.gold, "essence": p.essence, "crystals": p.crystals, "best_wave": p.best_wave,
 		"shards": shards, "rank": AccountLevel.level(p), "xp": p.account_xp,
 		"monsters": p.monsters.keys().duplicate(), "open_maps": open_maps,
+		"map_stars": p.map_stars.duplicate(), "map_moonlight": p.map_moonlight.duplicate(),
 	}
 
 
@@ -215,6 +216,9 @@ static func battle_result(before: Dictionary, p: Profile, sim: BattleSim) -> Dic
 			new_monsters.append(Sprache.t(MonsterCatalog.stage_name(mid, 1)))
 	var cleared_map := sim.waves_cleared >= sim.map.campaign_waves and not sim.lost and sim.lives > 0
 	var earned_stars := CampaignProgress.stars_for_lives(sim.lives) if cleared_map else 0
+	var prev_stars := int((before.get("map_stars", {}) as Dictionary).get(sim.map.id, 0))
+	var before_moon: Dictionary = before.get("map_moonlight", {})
+	var moonlight_clear := sim.moonlight and cleared_map and CampaignProgress.has_moonlight(p, sim.map.id) and not bool(before_moon.get(sim.map.id, false))
 	var next_id := CampaignCatalog.next_map(sim.map.id)
 	var can_next := cleared_map and not next_id.is_empty() and CampaignProgress.is_unlocked(p, next_id)
 	return {
@@ -224,6 +228,10 @@ static func battle_result(before: Dictionary, p: Profile, sim: BattleSim) -> Dic
 		"new_maps": newly_open,
 		"new_monsters": new_monsters,
 		"stars": earned_stars,
+		"new_stars": maxi(earned_stars - prev_stars, 0),
+		"moonlight": sim.moonlight,
+		"moonlight_clear": moonlight_clear,
+		"campaign_waves": sim.map.campaign_waves,
 		"map_id": sim.map.id,
 		"next_map": next_id if can_next else "",
 		"rank_up": int(now["rank"]) if int(now["rank"]) > int(before.get("rank", now["rank"])) else 0,

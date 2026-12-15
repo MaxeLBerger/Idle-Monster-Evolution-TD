@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal battle_requested
 signal profile_changed
+signal quit_requested
 
 var profile: Profile
 ## Karte und Prüfungsmodus für den nächsten Kampf.
@@ -49,6 +50,9 @@ func open(p_profile: Profile, message: String = "") -> void:
 	_notice.visible = false
 	var result := TalSession.take_result()
 	if not result.is_empty():
+		var next_unlocked := String(result.get("next_map", ""))
+		if not next_unlocked.is_empty() and not (result.get("new_maps", []) as Array).is_empty():
+			select_map(next_unlocked)
 		result["rank"] = AccountLevel.progress(profile)
 		show_result(result)
 	elif show_title:
@@ -67,8 +71,7 @@ func open_way(way: String) -> Control:
 		return null
 	match way:
 		"kampf":
-			start_battle()
-			return null
+			return open_maps()
 		"monster":
 			return open_monsters("")
 		"beschwoeren":
@@ -116,6 +119,7 @@ func open_maps() -> TalMapScreen:
 	var screen := TalMapScreen.new(profile, selected_map)
 	screen.chosen.connect(select_map)
 	screen.changed.connect(_changed)
+	screen.team_requested.connect(func() -> void: _open_team_from_map(screen))
 	screen.battle_started.connect(func(id: String, is_moonlight: bool) -> void:
 		select_map(id)
 		selected_moonlight = is_moonlight
@@ -123,7 +127,21 @@ func open_maps() -> TalMapScreen:
 	if is_inside_tree():
 		get_tree().call_group("klang", "play_map")
 	_push(screen)
+	refresh_guide()
 	return screen
+
+
+func _open_team_from_map(map_screen: TalMapScreen) -> TalMonsterScreen:
+	map_screen.visible = false
+	var monsters := TalMonsterScreen.new(profile)
+	monsters.changed.connect(_changed)
+	monsters.evolved.connect(play_evolution)
+	monsters.closed.connect(func() -> void:
+		if is_instance_valid(map_screen):
+			map_screen.visible = true
+			map_screen.refresh())
+	_screens.add_child(monsters)
+	return monsters
 
 
 func open_event() -> TalEventScreen:
@@ -155,6 +173,7 @@ func select_map(id: String) -> bool:
 
 func open_settings() -> TalSettingsScreen:
 	var screen := TalSettingsScreen.new()
+	screen.quit_pressed.connect(func() -> void: quit_requested.emit())
 	_push(screen)
 	return screen
 
@@ -168,6 +187,7 @@ func play_evolution(id: String, from_stage: int, to_stage: int) -> TalEvolution:
 func show_result(result: Dictionary) -> TalResultScreen:
 	var screen := TalResultScreen.new(result)
 	screen.again_pressed.connect(start_battle)
+	screen.campaign_pressed.connect(func() -> void: open_maps.call_deferred())
 	screen.next_map_pressed.connect(func(next_id: String) -> void:
 		if select_map(next_id):
 			start_battle())
@@ -223,6 +243,7 @@ func _build() -> void:
 	lager.quests_pressed.connect(func() -> void: open_quests())
 	lager.map_pressed.connect(func() -> void: open_maps())
 	lager.event_pressed.connect(func() -> void: open_event())
+	lager.quit_pressed.connect(func() -> void: quit_requested.emit())
 	_root.add_child(lager)
 	_screens = Control.new()
 	_screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -284,7 +305,11 @@ func _show_title() -> void:
 		lager.refresh(profile, false)
 		TalUi.appear(lager)
 		_focus_battle())
-	title.settings_pressed.connect(func() -> void: _screens.add_child(TalSettingsScreen.new()))
+	title.settings_pressed.connect(func() -> void:
+		var screen := TalSettingsScreen.new()
+		screen.quit_pressed.connect(func() -> void: quit_requested.emit())
+		_screens.add_child(screen))
+	title.quit_pressed.connect(func() -> void: quit_requested.emit())
 	_root.add_child(title)
 	# Fenster (Einstellungen) liegen über dem Titelbild.
 	_root.move_child(title, _screens.get_index())
@@ -377,13 +402,20 @@ func refresh_guide() -> void:
 				target = lager.buttons["beschwoeren"]
 			"knopf_aufgaben":
 				target = lager.quest_button
+	elif screen is TalMapScreen and focus == "knopf_kampf":
+		target = (screen as TalMapScreen).fight_button
 	elif screen is TalMonsterScreen and focus == "knopf_level":
 		target = (screen as TalMonsterScreen).level_button
 	elif screen is TalSummonScreen and focus == "knopf_beschwoeren" and (screen as TalSummonScreen).last_result.is_empty():
 		target = (screen as TalSummonScreen).summon_button
 	else:
 		step = {}
-	guide.dock = _guide_strip() if screen == null else Rect2()
+	if screen == null:
+		guide.dock = _guide_strip()
+	elif screen is TalMapScreen:
+		guide.dock = TalGuide.strip(guide.size, 360.0, 1085.0, 610.0)
+	else:
+		guide.dock = Rect2()
 	var fresh := guide.step_id != String(step.get("id", ""))
 	guide.show_step(step, target)
 	if fresh and guide.next_button.visible:

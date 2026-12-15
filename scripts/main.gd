@@ -53,6 +53,7 @@ func _ready() -> void:
 	add_child(hub)
 	hub.battle_requested.connect(start_battle)
 	hub.profile_changed.connect(save_profile)
+	hub.quit_requested.connect(quit_game)
 	open_hub("Monsterschau: Alle neuen Monster, Verwandlungen und Kristalle bereit!" if schau else "")
 	if schau:
 		DisplayServer.window_set_title("Quelltal - Monsterschau (eigener Vorführ-Spielstand)")
@@ -103,6 +104,7 @@ func start_battle() -> void:
 		var ml: Dictionary = CampaignCatalog.stage_info(map.id)["moonlight"]
 		var r := (ml["rule"] as Dictionary).duplicate()
 		r["name"] = ml["name"]
+		r["text"] = ml["desc"]
 		sim.set_rule(r)
 	else:
 		sim.set_rule(Events.battle_rule(profile, GameClock.now()))
@@ -163,6 +165,7 @@ func _connect_hud() -> void:
 	hud.autocast_requested.connect(func(slot: int, on: bool) -> void: sim.set_autocast(slot, on))
 	hud.mend_requested.connect(func() -> void: sim.mend())
 	hud.leave_requested.connect(end_battle)
+	hud.quit_requested.connect(quit_game)
 	hud.slot_picked.connect(tap)
 	fx.tau_arrived.connect(func(_amount: int) -> void: hud.pulse_tau())
 
@@ -187,9 +190,9 @@ func _show_spring(hit: bool) -> void:
 	valley.set_spring_strength(float(sim.lives) / BattleSim.START_LIVES)
 
 
-func end_battle() -> void:
+func _commit_battle_reward() -> Dictionary:
 	if sim == null or _rewarded:
-		return
+		return {}
 	_rewarded = true
 	var reward := Progression.apply_battle(profile, sim.waves_cleared, sim.gold_earned, {
 		"kills": sim.kills,
@@ -199,9 +202,25 @@ func end_battle() -> void:
 		"seen_enemies": sim.seen_enemies,
 	})
 	save_profile()
+	return reward
+
+
+func end_battle() -> void:
+	var reward := _commit_battle_reward()
+	if reward.is_empty():
+		return
 	var crystals := int(reward["crystals"])
 	open_hub(tr("Heimgebracht: %d Gold, %d Essenz, %s") % [reward["gold"], reward["essence"],
 		Sprache.n("%d Kristall", "%d Kristalle", crystals) % crystals])
+
+
+func quit_game() -> void:
+	if sim != null and not _rewarded and sim.waves_cleared > 0:
+		_commit_battle_reward()
+	elif profile != null:
+		save_profile()
+	if is_inside_tree():
+		get_tree().quit()
 
 
 func _process(_delta: float) -> void:

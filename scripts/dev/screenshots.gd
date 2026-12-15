@@ -14,6 +14,12 @@ func run(main: Main) -> void:
 	if main.hub.title != null:
 		main.hub.title.play_button.pressed.emit()
 	await _save("lager")
+	TutorialGuide.notify(main.profile, "weiter")
+	main.hub.open_way("kampf")
+	await _save("weltkarte_start")
+	main.hub.close_screens()
+	for n in 5:
+		await get_tree().process_frame
 	for way: String in ["monster", "beschwoeren"]:
 		main.hub.open_way(way)
 		await _save(way)
@@ -66,14 +72,26 @@ func run(main: Main) -> void:
 	main.profile.relics = ["muehlenstein", "gischt_amulett", "mondlinse"]
 	main.profile.active_relic = "gischt_amulett"
 	main.profile.seen_enemies = ["nebling", "huscher", "schnecke", "gischtgeist", "nebelhirsch", "gischtkoloss", "schleierkoenigin"]
+	main.profile.tutorial["done"] = true
 	main.hub.close_screens()
 	for n in 5:
 		await get_tree().process_frame
-	var map_screen := main.hub.open_maps()
+	var map_screen := main.hub.open_way("kampf") as TalMapScreen
 	if map_screen != null:
 		await _save("weltkarte")
+		map_screen.inspect("sonnenhang")
+		await _save("weltkarte_boss")
+		map_screen.inspect("spiegelteich")
+		await _save("weltkarte_akt3")
+		map_screen.inspect("urquelle")
+		await _save("weltkarte_akt5")
 		var chron := map_screen.open_chronicle()
+		chron.select_enemy("nebelhirsch")
 		await _save("chronik")
+		chron.show_tab("relikte")
+		await _save("chronik_relikte")
+		chron.show_tab("tagebuch")
+		await _save("chronik_tagebuch")
 		chron.queue_free()
 	main.hub.close_screens()
 	for biome_id: String in ["bernsteinhain", "urquelle"]:

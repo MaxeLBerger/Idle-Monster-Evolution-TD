@@ -102,11 +102,108 @@ func test_weltkarte_und_chronik_oeffnen_sauber() -> void:
 	p.active_relic = "muehlenstein"
 	p.seen_enemies = ["nebling", "nebelhirsch"]
 	var screen := TalMapScreen.new(p, "quellwiese")
-	eq(screen.choose_buttons.size(), 15, "15 Knoten auf der Weltkarte")
+	eq(screen.choose_buttons.size(), 15, "15 Orts-Karten in der Kampagne")
+	eq(screen.world_pins.size(), 15, "15 Direktwahl-Pins in der Reiseleiste")
+	ok(screen.goal_button.visible, "Schnellziel sichtbar auf erledigter Karte")
+	screen.goal_button.pressed.emit()
+	eq(screen.selected, "muehlenbach", "Nächstes Ziel springt auf empfohlene Karte")
+	ok(not screen.goal_button.visible, "auf dem Ziel selbst ausgeblendet")
 	screen.inspect("sonnenhang")
 	ok(not screen.choose("sonnenhang"), "noch gesperrt")
+	# Alle 5 Akte über die Reiseleiste direkt erreichbar
+	(screen.world_pins["urquelle"] as Button).pressed.emit()
+	eq(screen.selected, "urquelle", "Direktsprung nach Akt V")
+	ok((screen.choose_buttons["urquelle"] as Button).visible, "Akt-V-Karte im Panorama sichtbar")
+	ok(not (screen.choose_buttons["quellwiese"] as Button).visible, "fremder Akt ausgeblendet")
+	# Akt-Truhe öffnet mit sichtbarer Rückmeldung
+	(screen.world_pins["quellwiese"] as Button).pressed.emit()
+	ok(CampaignProgress.can_claim_chest(p, 1, 0), "3-Sterne-Truhe in Akt I abholbar")
+	screen._claim_chest(0)
+	ok(CampaignProgress.is_chest_claimed(p, 1, 0), "Truhe verbucht")
+	ok(screen._chest_toast.visible and not screen._chest_toast.text.is_empty(), "Belohnung gemeldet")
 	ok(screen.choose("muehlenbach"), "offen nach Sieg auf Quellwiese")
 	screen.free()
+
+	# Layout-Breite: keine der 15 Karten darf 1600 px sprengen.
+	var root_box := Control.new()
+	root_box.size = Vector2(1600, 900)
+	var fit_screen := TalMapScreen.new(p, "quellwiese")
+	root_box.add_child(fit_screen)
+	fit_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for id: String in MapData.ids():
+		fit_screen.inspect(id)
+		var min_sz := fit_screen.get_combined_minimum_size()
+		ok(min_sz.x <= 1600.0 and min_sz.y <= 900.0, id + " passt sauber in 1600x900: " + str(min_sz))
+	root_box.free()
+
 	var chronik := TalChronicleScreen.new(p)
-	ok(chronik != null, "Chronik öffnet")
+	ok(chronik != null and chronik.enemy_portrait != null, "Chronik öffnet mit 3D-Porträt")
+	chronik.select_enemy("nebelhirsch")
+	ok(chronik.enemy_portrait.interactive, "entdeckter Boss ist in 3D drehbar")
+	chronik.select_enemy("nebelfuerst_erwacht")
+	ok(not chronik.enemy_portrait.interactive, "unentdeckter Boss als Silhouette")
+	chronik.show_tab("relikte")
+	chronik.show_tab("tagebuch")
 	chronik.free()
+
+
+func test_in_den_kampf_fuehrt_e2e_durch_kampagne_team_und_mondlicht() -> void:
+	TalSettings.path = "user://test_kampagne_einstellungen.cfg"
+	TalSettings.reset_cache()
+	TalSession.sim = null
+	var p := Profile.new()
+	var hub := Hub.new()
+	hub.show_title = false
+	hub.open(p, "")
+	# Führung zeigt im Lager auf In den Kampf und wechselt in der Kampagne auf den Aufbruch-Knopf
+	hub.refresh_guide()
+	hub.guide.next_button.pressed.emit()
+	eq(hub.guide.step_id, "aufbrechen")
+	var map_screen := hub.open_way("kampf") as TalMapScreen
+	ok(map_screen != null, "In den Kampf öffnet Kampagnen-Übersicht")
+	eq(hub.guide.target, map_screen.fight_button, "Führung zeigt in der Kampagne auf den Startknopf")
+
+	# Team-Anpassung direkt aus der Kampagne und Rückkehr
+	map_screen.team_button.pressed.emit()
+	var monsters := hub.current_screen() as TalMonsterScreen
+	ok(monsters != null and not map_screen.visible, "Monster-Team öffnet über der Kampagne")
+	monsters.close()
+	ok(map_screen.visible and hub.current_screen() == map_screen, "nahtlos zurück in der Kampagne")
+
+	# Sieg auf 1-1 schaltet 1-2 frei, rückt die Vorauswahl vor und bietet Mondlicht ohne <null>
+	var sim := BattleSim.new(MapData.new("quellwiese"), p.battle_team())
+	TalSession.begin(sim)
+	sim.waves_cleared = 10
+	sim.lives = 20
+	Progression.apply_battle(p, 10, 220, {"map_id": "quellwiese", "lives": 20})
+	hub.close_screens()
+	hub.open(p, "")
+	eq(hub.selected_map, "muehlenbach", "Vorauswahl rückt nach Erstabschluss automatisch auf 1-2 vor")
+	var result_screen := hub.current_screen() as TalResultScreen
+	ok(result_screen != null and result_screen.campaign_button != null, "Ergebnis bietet Kampagnen-Knopf")
+	result_screen.close()
+
+	# Mondlicht-Prüfung setzt Namen und Beschreibung sauber für die Kampfanzeige
+	var ml_screen := hub.open_way("kampf") as TalMapScreen
+	ml_screen.inspect("quellwiese")
+	ml_screen._moonlight_mode_btn.pressed.emit()
+	ok(ml_screen.moonlight, "Mondlicht-Prüfung gewählt")
+	var battle_args: Array = []
+	ml_screen.battle_started.connect(func(id: String, is_ml: bool) -> void: battle_args.assign([id, is_ml]))
+	ml_screen.fight_button.pressed.emit()
+	eq(battle_args, ["quellwiese", true], "Mondlicht-Kampf gemeldet")
+
+	var ml_info: Dictionary = CampaignCatalog.stage_info("quellwiese")["moonlight"]
+	var ml_rule := (ml_info["rule"] as Dictionary).duplicate()
+	ml_rule["name"] = ml_info["name"]
+	ml_rule["text"] = ml_info["desc"]
+	var ml_sim := BattleSim.new(MapData.new("quellwiese"), p.battle_team())
+	ml_sim.moonlight = true
+	ml_sim.set_rule(ml_rule)
+	var hud := Hud.new()
+	hud.bind(ml_sim)
+	ok(not hud._preview_row.get_children().any(func(n: Node) -> bool:
+		return n is Label and (n as Label).text.contains("null")), "kein <null> in der Mondlicht-Vorschau")
+	hud.free()
+	hub.free()
+	DirAccess.remove_absolute(TalSettings.path)

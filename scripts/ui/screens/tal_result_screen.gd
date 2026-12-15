@@ -4,11 +4,13 @@ extends Control
 
 signal continue_pressed
 signal again_pressed
+signal campaign_pressed
 signal next_map_pressed(map_id: String)
 
 var result: Dictionary
 var continue_button: Button
 var again_button: Button
+var campaign_button: Button
 var next_button: Button
 ## Zählstände je Belohnung: id -> Label.
 var rewards: Dictionary = {}
@@ -37,8 +39,14 @@ func _init(p_result: Dictionary) -> void:
 
 	var title := "Die Quelle ist getrübt" if lost else ("Heimgekehrt!" if waves == 0 else "Gut gehütet!")
 	column.add_child(TalUi.centered(title, "Titel", 60))
+	var map_id := String(result.get("map_id", ""))
+	if MapData.MAPS.has(map_id):
+		var stage_line := "%s · %s" % [MapData.stage_code(map_id), tr(String(MapData.MAPS[map_id]["name"]))]
+		if bool(result.get("moonlight", false)):
+			stage_line += " · " + tr("Mondlicht")
+		column.add_child(TalUi.centered(stage_line, "Titel", TalTheme.SCHRIFT_KNOPF))
 	var note := "Der Nebel war diesmal stärker. Stärke deine Monster und kehre zurück." if lost else "Das Tal atmet auf."
-	column.add_child(TalUi.centered(note, "Frei", TalTheme.SCHRIFT_KNOPF))
+	column.add_child(TalUi.centered(note, "Frei", TalTheme.SCHRIFT_TEXT))
 
 	var sheet := TalUi.panel("Pergament")
 	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -54,12 +62,18 @@ func _init(p_result: Dictionary) -> void:
 	headline.add_child(count)
 	list.add_child(headline)
 	var stars := int(result.get("stars", 0))
+	var target_waves := int(result.get("campaign_waves", 0))
 	if stars > 0:
 		var star_row := TalUi.hbox(10)
 		star_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		for i in CampaignCatalog.MAX_STARS_PER_MAP:
 			star_row.add_child(TalUi.icon("star" if i < stars else "star_empty", 48))
 		list.add_child(star_row)
+		if stars < CampaignCatalog.MAX_STARS_PER_MAP:
+			var hint := tr("2 ★ ab %d Leben · 3 ★ bei vollen %d Leben") % [CampaignCatalog.STAR_TWO_LIVES, CampaignCatalog.STAR_THREE_LIVES]
+			list.add_child(TalUi.centered(hint, "TinteLeise", TalTheme.SCHRIFT_KLEIN))
+	elif target_waves > 0 and waves > 0:
+		list.add_child(TalUi.centered(tr("Kampagnenziel: %d / %d Wellen") % [waves, target_waves], "TinteLeise", TalTheme.SCHRIFT_KLEIN))
 	if bool(result.get("record", false)):
 		var ribbon := TalUi.panel("Plakette")
 		ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -97,30 +111,37 @@ func _init(p_result: Dictionary) -> void:
 		news.append(tr("Neue Karte: %s") % name)
 	for m_name: String in result.get("new_monsters", []):
 		news.append(tr("Neues Monster: %s") % m_name)
+	if bool(result.get("moonlight_clear", false)):
+		news.append(tr("Mondlicht-Prüfung bestanden!"))
 	if not news.is_empty():
 		var banner := TalUi.paragraph("  ·  ".join(news), 600, "Tinte", TalTheme.SCHRIFT_KNOPF)
 		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		banner.add_theme_color_override("font_color", TalTheme.GRUEN_TINTE)
 		list.add_child(banner)
 
-	var buttons := TalUi.hbox(20)
+	var buttons := TalUi.hbox(16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(TalUi.space(0, 6))
 	column.add_child(buttons)
-	again_button = TalUi.button("Noch einmal", "swords", "", Vector2(260, 92))
+	again_button = TalUi.button("Noch einmal", "swords", "", Vector2(236, 92))
 	again_button.pressed.connect(func() -> void:
 		close()
 		again_pressed.emit())
 	buttons.add_child(again_button)
+	campaign_button = TalUi.button("Kampagne", "map", "PergamentKnopf", Vector2(236, 92))
+	campaign_button.pressed.connect(func() -> void:
+		close()
+		campaign_pressed.emit())
+	buttons.add_child(campaign_button)
 	var next_id := String(result.get("next_map", ""))
 	if not next_id.is_empty() and MapData.MAPS.has(next_id):
-		next_button = TalUi.button(tr("Weiter: %s") % tr(String(MapData.MAPS[next_id]["name"])), "arrow_right", "GoldKnopf", Vector2(320, 92))
+		next_button = TalUi.button(tr("Weiter: %s") % tr(String(MapData.MAPS[next_id]["name"])), "arrow_right", "GoldKnopf", Vector2(300, 92))
 		next_button.add_theme_constant_override("icon_max_width", 36)
 		next_button.pressed.connect(func() -> void:
 			close()
 			next_map_pressed.emit(next_id))
 		buttons.add_child(next_button)
-	continue_button = TalUi.button("Ins Lager", "home", "" if next_button != null else "GoldKnopf", Vector2(280, 92))
+	continue_button = TalUi.button("Ins Lager", "home", "" if next_button != null else "GoldKnopf", Vector2(248, 92))
 	continue_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
 	continue_button.pressed.connect(func() -> void:
 		close()

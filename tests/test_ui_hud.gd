@@ -90,6 +90,12 @@ func test_heimkehren_aus_der_pause() -> void:
 	var pause := hud.find_children("*", "Control", true, false).filter(func(n: Node) -> bool: return n is TalPauseScreen)
 	(pause[0] as TalPauseScreen).leave_button.pressed.emit()
 	eq(left[0], 1, "gemeldet")
+	if not OS.has_feature("mobile"):
+		var quits: Array[int] = [0]
+		hud.quit_requested.connect(func() -> void: quits[0] += 1)
+		ok((pause[0] as TalPauseScreen).quit_button != null, "Pause hat Beenden")
+		(pause[0] as TalPauseScreen).quit_button.pressed.emit()
+		eq(quits[0], 1, "Pause meldet Beenden")
 	hud.free()
 
 
