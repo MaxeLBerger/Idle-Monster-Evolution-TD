@@ -117,8 +117,7 @@ func test_karte_waehlen_nur_wenn_offen() -> void:
 	var p := _profile()
 	var hub := _hub(p)
 	var screen := hub.open_maps()
-	ok(screen.choose_buttons["wasserfallklamm"].disabled, "gesperrt")
-	ok(screen.choose_buttons["wasserfallklamm"].text.contains("10"), "mit Grund")
+	screen.inspect("wasserfallklamm")
 	ok(not screen.choose("wasserfallklamm"), "abgelehnt")
 	eq(hub.selected_map, MapData.DEFAULT_ID)
 	hub.close_screens()
@@ -186,7 +185,7 @@ func test_neuer_stand_wird_gefuehrt() -> void:
 
 
 func test_neues_nach_dem_kampf() -> void:
-	eq(TalInfo.maps_between(7, 12), ["Wasserfallklamm"] as Array[String])
+	eq(TalInfo.maps_between(9, 12), ["Wasserfallklamm"] as Array[String])
 	eq(TalInfo.maps_between(12, 12).size(), 0)
 	var rank := AccountLevel.required_level("beschwoeren")
 	ok(TalInfo.unlocked_between(rank - 1, rank).size() > 0, "der Aufstieg bringt etwas")

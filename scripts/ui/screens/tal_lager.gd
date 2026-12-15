@@ -109,6 +109,7 @@ func _init(p_backdrop: TalBackdrop = null) -> void:
 	map_button.add_theme_constant_override("icon_max_width", 48)
 	map_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	map_button.pressed.connect(func() -> void: map_pressed.emit())
+	_add_badge("karte", map_button, -18)
 	var under := TalUi.hbox(12)
 	column.add_child(under)
 	under.add_child(map_button)
@@ -181,6 +182,8 @@ func _refresh_badges() -> void:
 	set_badge("forschung", str(buildings) if buildings > 0 else "")
 	var waiting := TalInfo.quest_badge(_profile, GameClock.now())
 	set_badge("aufgaben", str(waiting) if waiting > 0 else "")
+	var chests := int(b.get("campaign_chests", 0))
+	set_badge("karte", str(chests) if chests > 0 else "")
 	_refresh_event()
 
 

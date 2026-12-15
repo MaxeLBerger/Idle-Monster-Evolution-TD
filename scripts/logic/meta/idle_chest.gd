@@ -13,7 +13,7 @@ const COUNT_SECONDS := 600
 
 ## Ertrag je Stunde: {"gold", "essence"}.
 static func rate(p: Profile) -> Dictionary:
-	var f := Buildings.idle_factor(p)
+	var f := Buildings.idle_factor(p) * (1.0 + CampaignProgress.idle_star_bonus(p))
 	return {
 		"gold": (GOLD_BASE + GOLD_PER_WAVE * p.best_wave) * f,
 		"essence": (ESSENCE_BASE + ESSENCE_PER_WAVE * p.best_wave) * f,
@@ -92,6 +92,10 @@ static func _lines(p: Profile, hours: float, gold: int, essence: int) -> Array:
 	var craft := Research.level(p, "sammelkunst")
 	if craft > 0:
 		lines.append({"label": Sprache.t("Sammelkunst Stufe %d (+%d %%)") % [craft, roundi(Research.idle_bonus(p) * 100)],
+			"gold": 0, "essence": 0})
+	var stars := CampaignProgress.total_stars(p)
+	if stars > 0:
+		lines.append({"label": Sprache.t("Kampagnen-Sterne (%d, +%d %%)") % [stars, roundi(CampaignProgress.idle_star_bonus(p) * 100)],
 			"gold": 0, "essence": 0})
 	var last: Dictionary = lines[lines.size() - 1]
 	for key: String in ["gold", "essence"]:

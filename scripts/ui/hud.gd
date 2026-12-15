@@ -91,6 +91,12 @@ func bind(p_sim: BattleSim) -> void:
 	sim.wave_called_early.connect(func(_w: int, bonus: int) -> void: _say(tr("Vorgezogen: +%d Tau!") % bonus))
 	sim.boss_phase_changed.connect(_on_boss_phase)
 	sim.boss_breath.connect(func(_b: EnemyUnit, _m: Array, _s: float) -> void: _say("Nebelhauch! Die Monster sind kurz benommen."))
+	sim.rubble_cleared.connect(func(_s: int) -> void: _say("Geröll weggeräumt! Der Bauplatz ist frei."))
+	sim.hazard_triggered.connect(func(kind: String) -> void:
+		if kind == "geysir":
+			_say("Dampfgeysir! Nebelwesen werden gebremst.")
+		elif kind == "sternenrune":
+			_say("Die Sternenrune ist weitergewandert!"))
 	sim.campaign_cleared.connect(func(_w: int) -> void: _announce("Das Tal atmet auf!", "Ab jetzt zieht der Nebel endlos weiter."))
 	_refresh()
 	_show_preview()
@@ -113,6 +119,8 @@ func show_slot(slot: int) -> void:
 		TalUi.appear(slot_panel)
 		if not right:
 			_preview.visible = false
+	elif slot >= 0 and sim.is_rubble(slot):
+		_say(tr("Geröllplatz: benötigt %d Tau zum Freiräumen.") % sim.rubble_cost(slot))
 	elif slot >= 0 and picked.is_empty() and sim.monsters.size() < sim.team.size():
 		_say("Wähle zuerst unten ein Monster.")
 	if not slot_panel.visible:

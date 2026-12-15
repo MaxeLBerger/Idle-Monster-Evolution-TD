@@ -59,6 +59,31 @@ func run(main: Main) -> void:
 	await _save("kampf_boss")
 	main.end_battle()
 	await _save("heimkehr")
+	# Kampagnen-Schau: Weltkarte, Chronik und zwei neue Biome.
+	for id: String in ["quellwiese", "muehlenbach", "sonnenhang", "wasserfallklamm", "basaltbruecke", "geysirbecken", "mondhain", "bernsteinhain", "urquelle"]:
+		main.profile.map_stars[id] = 3 if id != "urquelle" else 1
+		main.profile.map_best_wave[id] = MapData.new(id).campaign_waves
+	main.profile.relics = ["muehlenstein", "gischt_amulett", "mondlinse"]
+	main.profile.active_relic = "gischt_amulett"
+	main.profile.seen_enemies = ["nebling", "huscher", "schnecke", "gischtgeist", "nebelhirsch", "gischtkoloss", "schleierkoenigin"]
+	main.hub.close_screens()
+	for n in 5:
+		await get_tree().process_frame
+	var map_screen := main.hub.open_maps()
+	if map_screen != null:
+		await _save("weltkarte")
+		var chron := map_screen.open_chronicle()
+		await _save("chronik")
+		chron.queue_free()
+	main.hub.close_screens()
+	for biome_id: String in ["bernsteinhain", "urquelle"]:
+		main.hub.selected_map = biome_id
+		main.start_battle()
+		await _save("kampf_" + biome_id)
+		main.end_battle()
+		main.hub.close_screens()
+		for n in 5:
+			await get_tree().process_frame
 	get_tree().quit(0)
 
 

@@ -11,8 +11,8 @@ func _arena(team: Dictionary, map_id: String = MapData.DEFAULT_ID) -> BattleSim:
 	return sim
 
 
-func test_katalog_deckt_jedes_element_zweimal_und_jede_seltenheit_ab() -> void:
-	eq(MonsterCatalog.ALL.size(), 12, "zwölf Monsterlinien")
+func test_katalog_deckt_jedes_element_dreimal_und_jede_seltenheit_ab() -> void:
+	eq(MonsterCatalog.ALL.size(), 18, "achtzehn Monsterlinien")
 	var by_element: Dictionary = {}
 	var by_rarity: Array[int] = [0, 0, 0, 0]
 	for id: String in MonsterCatalog.ALL:
@@ -22,7 +22,7 @@ func test_katalog_deckt_jedes_element_zweimal_und_jede_seltenheit_ab() -> void:
 		by_rarity[int(def["rarity"])] += 1
 		eq((def["stages"] as Array).size(), 3, id + " hat drei Stufen")
 	for el: String in ElementCatalog.ALL:
-		eq(int(by_element.get(el, 0)), 2, "zwei Linien für " + el)
+		eq(int(by_element.get(el, 0)), 3, "drei Linien für " + el)
 	for r in 4:
 		ok(by_rarity[r] >= 2, "Seltenheit %d mehrfach besetzt: %d" % [r, by_rarity[r]])
 

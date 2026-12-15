@@ -97,9 +97,18 @@ func start_battle() -> void:
 	var map := MapData.new(hub.selected_map)
 	sim = BattleSim.new(map, profile.battle_team(), Buildings.damage_factor(profile))
 	sim.modifier_seed = randi()
-	# Erst die Regel (sie setzt den Tau), dann die Forschung obendrauf.
-	sim.set_rule(Events.battle_rule(profile, GameClock.now()))
+	sim.moonlight = hub.selected_moonlight
+	# Kampfregel: bei Mondlicht-Prüfung gilt deren feste Regel, sonst das Wochenereignis.
+	if sim.moonlight:
+		var ml: Dictionary = CampaignCatalog.stage_info(map.id)["moonlight"]
+		var r := (ml["rule"] as Dictionary).duplicate()
+		r["name"] = ml["name"]
+		sim.set_rule(r)
+	else:
+		sim.set_rule(Events.battle_rule(profile, GameClock.now()))
 	Research.prepare(profile, sim)
+	if not profile.active_relic.is_empty():
+		sim.set_relic(profile.active_relic)
 	TutorialGuide.notify(profile, "battle_started")
 	battle = Node3D.new()
 	add_child(battle)
@@ -164,6 +173,7 @@ func _connect_sim() -> void:
 	sim.wave_cleared.connect(func(_w: int, _g: int) -> void: TutorialGuide.notify(profile, "wave_cleared"))
 	sim.enemy_leaked.connect(func(_e: EnemyUnit) -> void: _show_spring(true))
 	sim.life_restored.connect(func(_amount: int) -> void: _show_spring(false))
+	sim.rubble_cleared.connect(func(slot: int) -> void: valley.clear_rubble(slot))
 	sim.battle_lost.connect(func(_wave: int) -> void:
 		var lost_sim := sim
 		get_tree().create_timer(DEFEAT_PAUSE).timeout.connect(func() -> void:
@@ -181,7 +191,13 @@ func end_battle() -> void:
 	if sim == null or _rewarded:
 		return
 	_rewarded = true
-	var reward := Progression.apply_battle(profile, sim.waves_cleared, sim.gold_earned, {"kills": sim.kills})
+	var reward := Progression.apply_battle(profile, sim.waves_cleared, sim.gold_earned, {
+		"kills": sim.kills,
+		"map_id": sim.map.id,
+		"lives": sim.lives,
+		"moonlight": sim.moonlight,
+		"seen_enemies": sim.seen_enemies,
+	})
 	save_profile()
 	var crystals := int(reward["crystals"])
 	open_hub(tr("Heimgebracht: %d Gold, %d Essenz, %s") % [reward["gold"], reward["essence"],
@@ -223,6 +239,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Ein Tipp auf einen Bauplatz (-1: daneben).
 func tap(slot: int) -> void:
+	if slot >= 0 and sim.is_rubble(slot):
+		if sim.clear_rubble(slot):
+			valley.highlight_slots(-1, sim.monsters.keys(), not picked.is_empty())
+			hud.show_slot(-1)
+			return
 	if slot >= 0 and not picked.is_empty() and sim.place(picked, slot) != null:
 		picked = ""
 	valley.highlight_slots(-1, sim.monsters.keys(), not picked.is_empty())

@@ -38,7 +38,7 @@ static func groups(wave: int) -> Array:
 	return out
 
 
-static func hp_factor(wave: int) -> float:
+static func hp_factor(wave: int, campaign_waves: int = CAMPAIGN_WAVES) -> float:
 	var n := maxi(wave, 1) - 1
 	var out := pow(HP_GROWTH, mini(n, HP_LATE_WAVE - 1)) * pow(HP_LATE_GROWTH, maxi(n - HP_LATE_WAVE + 1, 0))
-	return out * HP_BOSS_STEP if n >= CAMPAIGN_WAVES else out
+	return out * HP_BOSS_STEP if n >= campaign_waves else out

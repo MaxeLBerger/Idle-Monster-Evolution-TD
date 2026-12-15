@@ -4,10 +4,12 @@ extends Control
 
 signal continue_pressed
 signal again_pressed
+signal next_map_pressed(map_id: String)
 
 var result: Dictionary
 var continue_button: Button
 var again_button: Button
+var next_button: Button
 ## Zählstände je Belohnung: id -> Label.
 var rewards: Dictionary = {}
 
@@ -51,6 +53,13 @@ func _init(p_result: Dictionary) -> void:
 	count.add_theme_font_override("font", TalTheme.font(0.9))
 	headline.add_child(count)
 	list.add_child(headline)
+	var stars := int(result.get("stars", 0))
+	if stars > 0:
+		var star_row := TalUi.hbox(10)
+		star_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		for i in CampaignCatalog.MAX_STARS_PER_MAP:
+			star_row.add_child(TalUi.icon("star" if i < stars else "star_empty", 48))
+		list.add_child(star_row)
 	if bool(result.get("record", false)):
 		var ribbon := TalUi.panel("Plakette")
 		ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -86,6 +95,8 @@ func _init(p_result: Dictionary) -> void:
 		news.append(tr("Neu: %s") % name)
 	for name: String in result.get("new_maps", []):
 		news.append(tr("Neue Karte: %s") % name)
+	for m_name: String in result.get("new_monsters", []):
+		news.append(tr("Neues Monster: %s") % m_name)
 	if not news.is_empty():
 		var banner := TalUi.paragraph("  ·  ".join(news), 600, "Tinte", TalTheme.SCHRIFT_KNOPF)
 		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -96,12 +107,20 @@ func _init(p_result: Dictionary) -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(TalUi.space(0, 6))
 	column.add_child(buttons)
-	again_button = TalUi.button("Noch einmal", "swords", "", Vector2(280, 92))
+	again_button = TalUi.button("Noch einmal", "swords", "", Vector2(260, 92))
 	again_button.pressed.connect(func() -> void:
 		close()
 		again_pressed.emit())
 	buttons.add_child(again_button)
-	continue_button = TalUi.button("Ins Lager", "home", "GoldKnopf", Vector2(320, 92))
+	var next_id := String(result.get("next_map", ""))
+	if not next_id.is_empty() and MapData.MAPS.has(next_id):
+		next_button = TalUi.button(tr("Weiter: %s") % tr(String(MapData.MAPS[next_id]["name"])), "arrow_right", "GoldKnopf", Vector2(320, 92))
+		next_button.add_theme_constant_override("icon_max_width", 36)
+		next_button.pressed.connect(func() -> void:
+			close()
+			next_map_pressed.emit(next_id))
+		buttons.add_child(next_button)
+	continue_button = TalUi.button("Ins Lager", "home", "" if next_button != null else "GoldKnopf", Vector2(280, 92))
 	continue_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
 	continue_button.pressed.connect(func() -> void:
 		close()

@@ -67,3 +67,44 @@ happy, uplifting, hopeful, major key, fanfare, bright bells, harp arpeggios, upb
 ```text
 Short instrumental triumph fanfare for winning a whole campaign, 8 seconds, warm horns, running harp, bright bells, wooden flute melody, two soft drum hits, D major, proud and joyful, clear ending, no vocals.
 ```
+
+## Kampagnen-Stücke je Akt (optional, fallen sonst auf die Grundstücke zurück)
+
+| Dateiname | Wann | Schleife |
+|---|---|---|
+| `weltkarte` | Interaktive Kampagnen-Weltkarte | ja |
+| `kampf_akt2` | Akt II: Donnernde Klammen | ja |
+| `kampf_akt3` | Akt III: Verwunschener Mondhain | ja |
+| `kampf_akt4` | Akt IV: Herbsthöhen und Glutöfen | ja |
+| `kampf_akt5` | Akt V: Über dem Wolkenmeer | ja |
+| `boss_akt1` bis `boss_akt5` | Eigene Boss-Motive je Akt | ja |
+
+**weltkarte**
+```text
+Instrumental cozy fantasy world map theme, sense of gentle wonder and upcoming adventure across a mountain valley. Warm plucked acoustic lute, flowing celtic harp arpeggios, hopeful wooden flute melody, soft bodhran pulse, light celesta sparkles, warm cello bassline. D major, 3/4 waltz feel, 96 BPM. Inviting, curious, nostalgic, memorable motif. Seamless loop, no intro silence, no ending, no vocals, no synths.
+```
+
+**kampf_akt2**
+```text
+Instrumental lively fantasy tower defense battle music set in a sunlit waterfall gorge. Fast sparkling harp runs like rushing water, crisp acoustic guitar and mandolin rhythm, agile wooden tin whistle melody, energetic frame drums and woodblocks, buoyant pizzicato strings, bright glockenspiel accents. D mixolydian, 4/4, 120 BPM. Fresh, rushing, adventurous, heroic yet playful. Seamless loop, no vocals, no electric instruments.
+```
+
+**kampf_akt3**
+```text
+Instrumental mystical nocturnal fantasy battle music in a glowing moonlit forest. Delicate celesta and glass harp ostinato, plucked harp, sneaking pizzicato cellos, mysterious airy wooden flute and oboe melody, soft brushed hand drums, shimmering triangle and chimes. D dorian, 4/4, 108 BPM. Enchanted, glowing, agile and slightly mischievous, not horror. Seamless loop, no vocals, no synths.
+```
+
+**kampf_akt4**
+```text
+Instrumental resolute autumn fantasy battle music on windy golden mountain ridges. Driving acoustic fiddle and lute ostinato, warm French horns, sturdy marching frame drums with subtle rhythmic metallic anvil taps, rich viola harmonies, soaring wooden flute counter-melody. D minor to F major folk lift, 4/4, 118 BPM. Warm amber energy, determined, handcrafted fantasy. Seamless loop, no vocals, no electric guitar.
+```
+
+**kampf_akt5**
+```text
+Instrumental uplifting celestial fantasy battle music high above a sunlit sea of clouds. Radiant sweeping harp and string ostinato, noble French horns, bright soaring wooden flute melody, crystalline tubular bells, crisp orchestral percussion and timpani, ethereal wind harp shimmer. D major with heroic lydian lifts, 4/4, 122 BPM. Majestic, breathless, triumphant and pure, strictly acoustic. Seamless loop, no vocals, no synths.
+```
+
+**boss_akt5**
+```text
+Instrumental grand final boss music for a cozy heroic fantasy game, defending the ancient spring above the clouds. Epic acoustic orchestration: booming timpani and frame drums, soaring heroic horn theme echoing a four-note motif, fast sweeping strings, cascading harp, shimmering bells, passionate wooden flute lead. D minor building into radiant D major glimmers, 4/4, 126 BPM. Emotional, climactic, unforgettable, strictly acoustic. Seamless loop, no vocals.
+```

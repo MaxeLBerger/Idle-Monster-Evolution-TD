@@ -94,6 +94,48 @@ const ALL: Dictionary = {
 		"volley": 0, "burn": 0.35, "mark": 0.0, "sunder": 0.0,
 		"role": "Phönixglut", "abilities": ["flammenschwinge", "phoenixglanz"],
 	},
+	"rankling": {
+		"stages": ["Rankling", "Dornenläufer", "Waldgeweih"], "element": "wald", "rarity": 2,
+		"color": Color("4aa35a"), "cost": 125, "damage": 15.0, "range": 3.3, "interval": 1.05,
+		"splash": 1.25, "slow": 0.25, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.28, "mark": 0.0, "sunder": 0.0,
+		"role": "Dornenfeld", "abilities": ["rankenfalle", "urwaldbann"],
+	},
+	"frostling": {
+		"stages": ["Frostling", "Eispelz", "Gletscherbär"], "element": "wasser", "rarity": 1,
+		"color": Color("7ed4f7"), "cost": 110, "damage": 16.0, "range": 3.2, "interval": 1.05,
+		"splash": 0.0, "slow": 0.35, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 0.0, "frost": 1,
+		"role": "Tiefenfrost", "abilities": ["eishauch", "gletscherbruch"],
+	},
+	"glimmer": {
+		"stages": ["Glimmer", "Mondkäuzchen", "Sterneneule"], "element": "licht", "rarity": 2,
+		"color": Color("d8e6ff"), "cost": 135, "damage": 19.0, "range": 3.9, "interval": 1.05,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.12,
+		"volley": 0, "burn": 0.0, "mark": 0.22, "sunder": 2.0, "anti_heal": true,
+		"role": "Lichtbann", "abilities": ["mondblick", "sternenwacht"],
+	},
+	"bernling": {
+		"stages": ["Bernling", "Harzpanzer", "Bernsteindrache"], "element": "stein", "rarity": 1,
+		"color": Color("e09a38"), "cost": 115, "damage": 22.0, "range": 3.1, "interval": 1.25,
+		"splash": 0.9, "slow": 0.3, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 0.0, "amber": 0.2,
+		"role": "Goldharz", "abilities": ["harzguss", "bernsteinschatz"],
+	},
+	"falkling": {
+		"stages": ["Falkling", "Sturmschwinge", "Donnergreif"], "element": "sturm", "rarity": 3,
+		"color": Color("54a8f2"), "cost": 155, "damage": 22.0, "range": 5.0, "interval": 0.95,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 2, "burn": 0.0, "mark": 0.0, "sunder": 0.0,
+		"role": "Weitblick", "abilities": ["sturzflug", "himmelszorn"],
+	},
+	"zunderling": {
+		"stages": ["Zunderling", "Funkenbär", "Sonnendrache"], "element": "feuer", "rarity": 3,
+		"color": Color("ff7f32"), "cost": 160, "damage": 24.0, "range": 3.7, "interval": 0.8,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.3, "mark": 0.0, "sunder": 1.5, "ramp": 0.2,
+		"role": "Sonnenstrahl", "abilities": ["schmelzglut", "sonnenaufgang"],
+	},
 }
 
 

@@ -48,14 +48,20 @@ static func _path_stones(stage: ValleyStage) -> void:
 
 
 static func _gate(stage: ValleyStage) -> void:
+	_build_gate_at(stage, stage.layout.gate, stage.layout.gate_dir)
+	for extra: Dictionary in stage.layout.extra_gates:
+		_build_gate_at(stage, extra["pos"] as Vector2, extra["dir"] as Vector2)
+
+
+static func _build_gate_at(stage: ValleyStage, gate_pos: Vector2, gate_dir: Vector2) -> void:
 	var layout := stage.layout
 	var rng := stage.rng
 	# Zur Kamera hin eingedreht, damit man in das Tor hineinsieht.
-	var facing := layout.gate_dir.lerp(Vector2(0, 1), 0.5).normalized()
+	var facing := gate_dir.lerp(Vector2(0, 1), 0.5).normalized()
 	if facing.length() < 0.5:
 		facing = Vector2(1, 0)
 	var yaw := atan2(facing.x, facing.y)
-	var at := Transform3D(Basis(Vector3.UP, yaw), Vector3(layout.gate.x, 0.0, layout.gate.y))
+	var at := Transform3D(Basis(Vector3.UP, yaw), Vector3(gate_pos.x, 0.0, gate_pos.y))
 	var kit := MeshKit.new()
 	var span := 1.62
 	for side: float in [-1.0, 1.0]:
@@ -106,17 +112,17 @@ static func _gate(stage: ValleyStage) -> void:
 	stage.root.add_child(light)
 
 	# Schwaden hinter und vor dem Tor.
-	var back := -layout.gate_dir
+	var back := -gate_dir
 	for i in 7:
-		var p := layout.gate + back * rng.randf_range(0.8, 3.6) + back.orthogonal() * rng.randf_range(-1.8, 1.8)
+		var p := gate_pos + back * rng.randf_range(0.8, 3.6) + back.orthogonal() * rng.randf_range(-1.8, 1.8)
 		var y := maxf(layout.height(p.x, p.y), 0.0) + rng.randf_range(0.3, 1.2)
 		stage.puff(Vector3(p.x, y, p.y), Vector2(3.0, 1.9) * rng.randf_range(0.8, 1.35), Color(0.74, 0.72, 0.94, 0.42), 0.5, 0.3)
 	for i in 5:
-		var p := layout.gate + layout.gate_dir * rng.randf_range(0.3, 2.6) + layout.gate_dir.orthogonal() * rng.randf_range(-1.1, 1.1)
+		var p := gate_pos + gate_dir * rng.randf_range(0.3, 2.6) + gate_dir.orthogonal() * rng.randf_range(-1.1, 1.1)
 		stage.puff(Vector3(p.x, rng.randf_range(0.15, 0.4), p.y), Vector2(2.2, 0.9) * rng.randf_range(0.8, 1.2), Color(0.8, 0.78, 0.98, 0.3), 0.7, 0.25)
 	var wisps := PackedVector3Array()
 	for i in (8 if stage.low else 18):
-		var p := layout.gate + Vector2(rng.randf_range(-1.6, 2.0), rng.randf_range(-1.8, 1.8))
+		var p := gate_pos + Vector2(rng.randf_range(-1.6, 2.0), rng.randf_range(-1.8, 1.8))
 		wisps.append(Vector3(p.x, rng.randf_range(0.4, 2.6), p.y))
 	stage.motes(wisps, 0.17, Color("c4b6ff"), 2.0, 0.0, 0.6)
 

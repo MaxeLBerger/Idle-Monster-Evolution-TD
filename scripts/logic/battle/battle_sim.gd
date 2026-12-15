@@ -34,6 +34,8 @@ signal boss_phase_changed(boss: EnemyUnit, phase: int)
 signal boss_summoned(boss: EnemyUnit, minions: Array)
 signal boss_breath(boss: EnemyUnit, monsters: Array, seconds: float)
 signal life_restored(amount: int)
+signal rubble_cleared(slot: int)
+signal hazard_triggered(kind: String)
 
 const START_LIVES := 20
 const START_TAU := 240
@@ -45,6 +47,13 @@ const MARK_SECONDS := 2.4
 const ATTACK_BURN_SECONDS := 2.5
 const SUNDER_SHIELD_BONUS := 0.5
 const CHAIN_RADIUS := 2.4
+const FROST_TRIGGER := 4
+const FROST_SHATTER_BONUS := 0.35
+const FROST_STUN_SECONDS := 1.5
+const AMBER_SECONDS := 3.5
+const ANTI_HEAL_SECONDS := 3.5
+const RAMP_MAX := 6
+const GEYSER_PERIOD := 8.0
 ## So viele Wellen dürfen durch vorzeitiges Rufen gleichzeitig laufen.
 const MAX_OPEN_WAVES := 3
 const SHIELD_PAUSE := 3.0
@@ -77,10 +86,23 @@ var open_waves: Array[int] = []
 var mends: int = 0
 ## Kampfregel des Wochenereignisses, siehe set_rule. {} heißt keine.
 var rule: Dictionary = {}
+## Aktives Quell-Relikt für diesen Kampf, "" wenn keines ausgerüstet ist.
+var relic_id: String = ""
+## Mondlicht-Prüfung (schwerer Modus).
+var moonlight: bool = false
+## Noch blockierte Geröll-Bauplätze.
+var rubble_slots: Array[int] = []
+## Aktuell verstärkter Bauplatz auf der Sternenwarte (-1 sonst).
+var star_slot: int = -1
+## Mondphase (0 = Silbermond Tempo, 1 = Vollmond Fähigkeiten).
+var moon_phase: int = 0
+## Alle in diesem Kampf begegneten Gegner-IDs (für die Tal-Chronik).
+var seen_enemies: Array[String] = []
 
-## Einträge: [Zeitpunkt, Gegner-ID, Welle]
+## Einträge: [Zeitpunkt, Gegner-ID, Welle, Pfad-Index]
 var _queue: Array = []
 var _clock: float = 0.0
+var _hazard_timer: float = 0.0
 var _healed_waves: Array[int] = []
 var _campaign_done: bool = false
 
@@ -89,6 +111,50 @@ func _init(p_map: MapData, p_team: Dictionary, p_damage_bonus: float = 1.0) -> v
 	map = p_map
 	team = p_team
 	damage_bonus = p_damage_bonus
+	for slot_key: Variant in map.special_slots:
+		var s := int(slot_key)
+		var info: Dictionary = map.special_slots[slot_key]
+		if String(info.get("kind", "")) == "rubble":
+			rubble_slots.append(s)
+
+
+## Rüstet ein Quell-Relikt vor Kampfbeginn aus.
+func set_relic(p_id: String) -> bool:
+	if wave > 0 or not monsters.is_empty():
+		return false
+	if not p_id.is_empty() and not RelicCatalog.ALL.has(p_id):
+		return false
+	relic_id = p_id
+	var eff := _relic_effect()
+	if eff.has("start_tau"):
+		tau += int(eff["start_tau"])
+		resources_changed.emit()
+	return true
+
+
+func _relic_effect() -> Dictionary:
+	return RelicCatalog.effect(relic_id)
+
+
+func is_rubble(slot: int) -> bool:
+	return rubble_slots.has(slot)
+
+
+func rubble_cost(slot: int) -> int:
+	if not is_rubble(slot):
+		return 0
+	return int(map.slot_special(slot).get("cost", 85))
+
+
+func clear_rubble(slot: int) -> bool:
+	var cost := rubble_cost(slot)
+	if lost or cost <= 0 or tau < cost:
+		return false
+	tau -= cost
+	rubble_slots.erase(slot)
+	rubble_cleared.emit(slot)
+	resources_changed.emit()
+	return true
 
 
 ## Zusätzliche Regel für diesen Kampf, nur vor dem ersten Aufstellen. Schlüssel wie im
@@ -103,9 +169,10 @@ func set_rule(p_rule: Dictionary) -> bool:
 	return true
 
 
-## Ladezeit einer Fähigkeit mit Kampfregel und Forschung.
+## Ladezeit einer Fähigkeit mit Kampfregel, Mondphase und Forschung.
 func ability_cooldown(ability: String) -> float:
-	return float(AbilityCatalog.ALL[ability]["cooldown"]) * float(rule.get("cooldown", 1.0)) * cooldown_factor
+	var moon := 0.8 if map.hazard == "mondphase" and moon_phase == 1 else 1.0
+	return float(AbilityCatalog.ALL[ability]["cooldown"]) * float(rule.get("cooldown", 1.0)) * cooldown_factor * moon
 
 
 # --- Aufstellen ---------------------------------------------------------------
@@ -115,7 +182,7 @@ func is_placed(id: String) -> bool:
 
 
 func can_place(id: String, slot: int) -> bool:
-	if lost or not team.has(id) or monsters.has(slot) or slot < 0 or slot >= map.slots.size():
+	if lost or not team.has(id) or monsters.has(slot) or slot < 0 or slot >= map.slots.size() or is_rubble(slot):
 		return false
 	return not is_placed(id) and tau >= int(MonsterCatalog.ALL[id]["cost"])
 
@@ -238,7 +305,8 @@ func can_call_early() -> bool:
 func early_bonus() -> int:
 	if not can_call_early():
 		return 0
-	return 10 + wave * 2 + mini(enemies.size(), 20) * 2
+	var base := 10 + wave * 2 + mini(enemies.size(), 20) * 2
+	return int(round(base * float(_relic_effect().get("early_tau", 1.0))))
 
 
 func start_wave() -> bool:
@@ -252,10 +320,17 @@ func start_wave() -> bool:
 	wave += 1
 	wave_active = true
 	open_waves.append(wave)
+	if map.hazard == "sternenrune" and map.slots.size() > 0:
+		star_slot = (wave - 1) % map.slots.size()
+		hazard_triggered.emit("sternenrune")
+	if map.hazard == "mondphase":
+		@warning_ignore("integer_division")
+		moon_phase = ((wave - 1) / 3) % 2
 	var mods := modifiers_for(wave)
 	for g: Array in _groups(wave):
+		var path_idx := int(g[4]) if g.size() > 4 else 0
 		for i in int(g[1]):
-			_queue.append([_clock + float(g[3]) + i * float(g[2]), String(g[0]), wave])
+			_queue.append([_clock + float(g[3]) + i * float(g[2]), String(g[0]), wave, path_idx])
 	_queue.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	wave_started.emit(wave)
 	if not mods.is_empty():
@@ -268,19 +343,23 @@ func start_wave() -> bool:
 
 
 func modifiers_for(wave_nr: int) -> Array[String]:
+	if wave_nr <= map.campaign_waves:
+		return []
 	return ModifierCatalog.for_wave(wave_nr, modifier_seed)
 
 
 ## Vorschau: je Gegnerart {"id", "count", "hp", "shield", "weak", "resist", "traits"}.
 func preview_wave(wave_nr: int) -> Array:
 	var mods := modifiers_for(wave_nr)
+	var hp_scale := CampaignCatalog.map_hp_scale(map.id)
+	var hp_fac := WaveCatalog.hp_factor(wave_nr, map.campaign_waves)
 	var out: Array = []
 	for g: Array in _groups(wave_nr):
 		var def: Dictionary = EnemyCatalog.ALL[g[0]]
-		var hp := float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * _factor(mods, "hp")
+		var hp := float(def["hp"]) * hp_fac * hp_scale * _factor(mods, "hp")
 		out.append({
 			"id": g[0], "count": int(g[1]), "hp": hp,
-			"shield": float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + hp * _total(mods, "shield"),
+			"shield": float(def.get("shield", 0.0)) * hp_fac * hp_scale + hp * _total(mods, "shield"),
 			"weak": def.get("weak", []), "resist": def.get("resist", []), "traits": def.get("traits", []),
 		})
 	return out
@@ -296,7 +375,9 @@ func tick(dt: float) -> void:
 	_clock += dt
 	while not _queue.is_empty() and float(_queue[0][0]) <= _clock:
 		var entry: Array = _queue.pop_front()
-		_spawn(String(entry[1]), int(entry[2]))
+		var path_idx := int(entry[3]) if entry.size() > 3 else 0
+		_spawn(String(entry[1]), int(entry[2]), 0.0, path_idx)
+	_tick_hazards(dt)
 	_move_enemies(dt)
 	if lost:
 		return
@@ -306,9 +387,32 @@ func tick(dt: float) -> void:
 
 # --- Wirkungen (auch von AbilityEffects benutzt) ------------------------------
 
-## Angriffsschaden mit Stärken, Forschung und Aura, noch ohne Element und Panzer.
+## Tatsächliche Reichweite eines gesetzten Monsters mit Bauplatz, Wind und Relikt.
+func monster_range(m: MonsterUnit) -> float:
+	var reach := float(m.stats["range"])
+	var special := map.slot_special(m.slot)
+	if not special.is_empty() and _slot_matches(special, m):
+		reach *= 1.0 + float(special.get("range_bonus", 0.0))
+	if map.hazard == "wind" and m.element() == "sturm":
+		reach *= 1.2
+	reach *= float(_relic_effect().get("range_bonus", 1.0))
+	return reach
+
+
+## Angriffsschaden mit Stärken, Forschung, Bauplatz-Rune und Aura, noch ohne Element und Panzer.
 func attack_damage(m: MonsterUnit) -> float:
-	return float(m.stats["damage"]) * (1.0 + BOOST_DAMAGE * (m.boost - 1)) * damage_bonus * _aura_bonus(m)
+	var slot_bonus := 1.0
+	var special := map.slot_special(m.slot)
+	if not special.is_empty() and _slot_matches(special, m):
+		slot_bonus += float(special.get("damage_bonus", 0.0))
+	if star_slot == m.slot:
+		slot_bonus += 0.35
+	return float(m.stats["damage"]) * (1.0 + BOOST_DAMAGE * (m.boost - 1)) * damage_bonus * _aura_bonus(m) * slot_bonus
+
+
+func _slot_matches(special: Dictionary, m: MonsterUnit) -> bool:
+	var elems: Array = special.get("elements", [])
+	return elems.is_empty() or elems.has(m.element())
 
 
 func enemies_within(at: Vector2, radius: float) -> Array:
@@ -322,7 +426,7 @@ func monsters_within(at: Vector2, radius: float) -> Array:
 func pick_target(m: MonsterUnit) -> EnemyUnit:
 	var best: EnemyUnit = null
 	var best_score := 0.0
-	var reach := float(m.stats["range"])
+	var reach := monster_range(m)
 	for e in enemies:
 		if e.pos.distance_to(m.pos) > reach:
 			continue
@@ -339,17 +443,36 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 	var sunder := float(source.stats.get("sunder", 0.0)) if kind == "treffer" else 0.0
 	if sunder > 0.0:
 		break_armor(e, sunder)
+	var eff_amount := amount
+	# Sonnenstrahl-Anstieg (Zunderling): Folgetreffer auf dasselbe Ziel werden immer stärker.
+	if kind == "treffer" and float(source.stats.get("ramp", 0.0)) > 0.0:
+		var eid := e.get_instance_id()
+		if source.last_target_id == eid:
+			source.ramp_hits = mini(source.ramp_hits + 1, RAMP_MAX)
+		else:
+			source.last_target_id = eid
+			source.ramp_hits = 0
+		eff_amount *= 1.0 + float(source.stats["ramp"]) * source.ramp_hits
+	# Sporenschleier (Sporenflüsterer): reduziert Schaden, solange nicht markiert/enttarnt.
+	var cloak := float(EnemyCatalog.ALL[e.id].get("cloak", 0.0))
+	if cloak > 0.0 and e.mark_left <= 0.0 and e.anti_heal_left <= 0.0 and source.element() != "licht" \
+			and not bool(_relic_effect().get("reveal_spores", false)):
+		eff_amount *= 1.0 - cloak
+	# Gischt-Zone in der Wasserfallklamm: Sturm und Wasser treffen härter.
+	if map.hazard == "gischt" and source.element() in ["sturm", "wasser"]:
+		eff_amount *= 1.15
 	e.last_effect = ElementCatalog.effect(source.element(), e.weak, e.resist)
 	e.last_kind = kind
-	var rest := amount * ElementCatalog.factor(e.last_effect)
+	var rest := eff_amount * ElementCatalog.factor(e.last_effect)
 	if e.mark_left > 0.0:
 		rest *= 1.0 + e.mark
 	var absorbed := 0.0
 	if e.shield > 0.0:
-		var shield_hit := rest * (1.0 + SUNDER_SHIELD_BONUS if sunder > 0.0 else 1.0)
+		var shield_mult := (1.0 + SUNDER_SHIELD_BONUS if sunder > 0.0 else 1.0) * float(_relic_effect().get("shield_damage", 1.0))
+		var shield_hit := rest * shield_mult
 		absorbed = minf(e.shield, shield_hit)
 		e.shield -= absorbed
-		rest = maxf(rest - absorbed / (1.0 + SUNDER_SHIELD_BONUS if sunder > 0.0 else 1.0), 0.0)
+		rest = maxf(rest - absorbed / shield_mult, 0.0)
 		if e.shield <= 0.0:
 			shield_broken.emit(e)
 	e.shield_wait = SHIELD_PAUSE
@@ -357,6 +480,14 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 	if rest > 0.0:
 		var armor := 0.0 if kind == "brand" or e.break_left > 0.0 else e.armor
 		dealt = maxf(rest - armor, rest * 0.15)
+	# Tiefenfrost-Bruchschaden (Frostling): bei 4 Stapeln friert der Gegner ein und bricht mit +35 %.
+	var shatter := false
+	if kind == "treffer" and int(source.stats.get("frost", 0)) > 0:
+		e.frost_stacks += int(source.stats["frost"])
+		if e.frost_stacks >= FROST_TRIGGER:
+			e.frost_stacks = 0
+			shatter = true
+			dealt *= 1.0 + FROST_SHATTER_BONUS
 	# Kein Treffer überspringt eine Phase des Nebelfürsten.
 	var limit := _phase_limit(e)
 	dealt = minf(dealt, e.hp - limit)
@@ -364,6 +495,8 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 	e.last_absorbed = absorbed
 	source.damage_dealt += dealt + absorbed
 	if kind == "treffer" and e.alive:
+		if shatter:
+			stun_enemy(e, FROST_STUN_SECONDS, "betaeubt")
 		var slow := float(source.stats.get("slow", 0.0))
 		if slow > 0.0:
 			slow_enemy(e, slow, SLOW_SECONDS)
@@ -371,8 +504,19 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 		if mark_bonus > 0.0:
 			mark_enemy(e, mark_bonus + 0.05 * (source.stage - 1), MARK_SECONDS)
 		var burn_share := float(source.stats.get("burn", 0.0))
+		var special := map.slot_special(source.slot)
+		if String(special.get("kind", "")) == "forge":
+			burn_share = maxf(burn_share, float(special.get("burn_bonus", 0.2)))
 		if burn_share > 0.0:
 			burn_enemy(e, attack_damage(source) * burn_share, ATTACK_BURN_SECONDS, source)
+		var amber := float(source.stats.get("amber", 0.0))
+		if String(special.get("kind", "")) == "amber":
+			amber = maxf(amber, float(special.get("tau_bonus", 0.2)))
+		if amber > 0.0:
+			e.amber_left = maxf(e.amber_left, AMBER_SECONDS)
+			e.amber_bonus = maxf(e.amber_bonus, amber)
+		if bool(source.stats.get("anti_heal", false)):
+			e.anti_heal_left = maxf(e.anti_heal_left, ANTI_HEAL_SECONDS)
 	enemy_damaged.emit(e, dealt + absorbed, source)
 	if e.hp <= 0.0:
 		_kill(e)
@@ -382,9 +526,10 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 
 func slow_enemy(e: EnemyUnit, amount: float, seconds: float) -> void:
 	var strength := amount * (1.0 - e.tenacity)
+	var dur := seconds * float(_relic_effect().get("slow_duration", 1.0))
 	if strength >= e.slow or e.slow_left <= 0.0:
 		e.slow = strength
-		e.slow_left = seconds
+		e.slow_left = dur
 
 
 func stun_enemy(e: EnemyUnit, seconds: float, kind: String = "betaeubt") -> void:
@@ -462,29 +607,32 @@ func _total(mods: Array, key: String) -> float:
 
 func _groups(wave_nr: int) -> Array:
 	var extra := _factor(modifiers_for(wave_nr), "count")
-	var out := WaveCatalog.groups(wave_nr)
+	var out := CampaignCatalog.wave_groups(map.id, wave_nr)
 	for g: Array in out:
-		if g[0] != "nebelfuerst":
+		if not EnemyCatalog.is_boss_id(String(g[0])):
 			g[1] = int(round(int(g[1]) * extra))
 			g[2] = float(g[2]) / extra
 	return out
 
 
-func _spawn(id: String, wave_nr: int, distance: float = 0.0) -> EnemyUnit:
+func _spawn(id: String, wave_nr: int, distance: float = 0.0, path_idx: int = 0) -> EnemyUnit:
 	var def: Dictionary = EnemyCatalog.ALL[id]
 	var mods := modifiers_for(wave_nr)
+	var hp_scale := CampaignCatalog.map_hp_scale(map.id)
+	var hp_fac := WaveCatalog.hp_factor(wave_nr, map.campaign_waves)
 	var e := EnemyUnit.new()
 	e.id = id
 	e.wave = wave_nr
-	e.max_hp = float(def["hp"]) * WaveCatalog.hp_factor(wave_nr) * _factor(mods, "hp")
+	e.path_index = clampi(path_idx, 0, map.path_count() - 1)
+	e.max_hp = float(def["hp"]) * hp_fac * hp_scale * _factor(mods, "hp")
 	e.hp = e.max_hp
-	e.speed = float(def["speed"]) * _factor(mods, "speed")
+	e.speed = float(def["speed"]) * _factor(mods, "speed") * (1.1 if map.hazard == "wind" else 1.0)
 	e.armor = float(def["armor"]) + _total(mods, "armor")
 	e.tau = int(round(int(def["tau"]) * _factor(mods, "tau")))
 	e.weak = def.get("weak", [])
 	e.resist = def.get("resist", [])
 	e.tenacity = float(def.get("tenacity", 0.0))
-	e.max_shield = float(def.get("shield", 0.0)) * WaveCatalog.hp_factor(wave_nr) + e.max_hp * _total(mods, "shield")
+	e.max_shield = float(def.get("shield", 0.0)) * hp_fac * hp_scale + e.max_hp * _total(mods, "shield")
 	e.shield = e.max_shield
 	e.shield_regen = float(def.get("shield_regen", 0.0))
 	e.regen = _total(mods, "regen")
@@ -493,16 +641,33 @@ func _spawn(id: String, wave_nr: int, distance: float = 0.0) -> EnemyUnit:
 	if def.has("heal"):
 		e.heal_wait = float(def["heal"]["every"])
 	e.distance = distance
-	e.pos = map.position_at(distance)
+	e.pos = map.position_at(distance, e.path_index)
 	if def.has("phases"):
 		_apply_phase(e, 1)
+	if not seen_enemies.has(id):
+		seen_enemies.append(id)
 	enemies.append(e)
 	enemy_spawned.emit(e)
 	return e
 
 
+func _tick_hazards(dt: float) -> void:
+	if map.hazard != "geysir":
+		return
+	_hazard_timer += dt
+	if _hazard_timer < GEYSER_PERIOD:
+		return
+	_hazard_timer -= GEYSER_PERIOD
+	var hit_any := false
+	for e: EnemyUnit in enemies:
+		if e.alive and e.pos.distance_to(Vector2(0.0, 2.0)) <= 6.5:
+			slow_enemy(e, 0.4, 2.5)
+			hit_any = true
+	if hit_any:
+		hazard_triggered.emit("geysir")
+
+
 func _move_enemies(dt: float) -> void:
-	var end := map.length()
 	for e: EnemyUnit in enemies.duplicate():
 		if not e.alive:
 			continue
@@ -516,7 +681,8 @@ func _move_enemies(dt: float) -> void:
 			e.distance = maxf(e.distance - step, 0.0)
 		else:
 			e.distance += e.current_speed() * dt
-		e.pos = map.position_at(e.distance)
+		var end := map.length(e.path_index)
+		e.pos = map.position_at(e.distance, e.path_index)
 		if e.distance >= end:
 			_leak(e)
 			if lost:
@@ -540,6 +706,8 @@ func _update_status(e: EnemyUnit, dt: float) -> void:
 	e.stun_left = maxf(e.stun_left - dt, 0.0)
 	e.mark_left = maxf(e.mark_left - dt, 0.0)
 	e.break_left = maxf(e.break_left - dt, 0.0)
+	e.amber_left = maxf(e.amber_left - dt, 0.0)
+	e.anti_heal_left = maxf(e.anti_heal_left - dt, 0.0)
 	if e.burn_left > 0.0:
 		e.burn_left -= dt
 		e.burn_tick -= dt
@@ -548,13 +716,14 @@ func _update_status(e: EnemyUnit, dt: float) -> void:
 			damage_enemy(e, e.burn_dps * BURN_STEP, e.burn_source, "brand")
 			if not e.alive:
 				return
+	var heal_mult := 0.25 if e.anti_heal_left > 0.0 else 1.0
 	if e.regen > 0.0:
-		e.hp = minf(e.hp + e.max_hp * e.regen * dt, e.max_hp)
+		e.hp = minf(e.hp + e.max_hp * e.regen * heal_mult * dt, e.max_hp)
 	if e.shield_regen > 0.0 and e.shield < e.max_shield:
 		e.shield_wait = maxf(e.shield_wait - dt, 0.0)
 		if e.shield_wait <= 0.0:
 			var was_gone := e.shield <= 0.0
-			e.shield = minf(e.shield + e.max_shield * e.shield_regen * dt, e.max_shield)
+			e.shield = minf(e.shield + e.max_shield * e.shield_regen * heal_mult * dt, e.max_shield)
 			if was_gone:
 				shield_restored.emit(e)
 
@@ -583,7 +752,7 @@ func _update_traits(e: EnemyUnit, dt: float) -> void:
 func _heal_around(healer: EnemyUnit, rule: Dictionary) -> void:
 	var amount := float(rule["amount"]) * WaveCatalog.hp_factor(healer.wave)
 	for e: EnemyUnit in enemies_within(healer.pos, float(rule["radius"])):
-		if e == healer or e.hp >= e.max_hp:
+		if e == healer or e.hp >= e.max_hp or e.anti_heal_left > 0.0:
 			continue
 		var gain := minf(amount, e.max_hp - e.hp)
 		e.hp += gain
@@ -597,7 +766,7 @@ func _boss_actions(boss: EnemyUnit, rule: Dictionary, dt: float) -> void:
 		boss.summon_wait = float(summon["every"])
 		var minions: Array = []
 		for i in int(summon["count"]):
-			var minion := _spawn(String(summon["id"]), boss.wave, maxf(boss.distance - 0.5 * i, 0.0))
+			var minion := _spawn(String(summon["id"]), boss.wave, maxf(boss.distance - 0.5 * i, 0.0), boss.path_index)
 			minion.tau = 1
 			minions.append(minion)
 		boss_summoned.emit(boss, minions)
@@ -642,14 +811,17 @@ func _kill(e: EnemyUnit) -> void:
 	e.alive = false
 	enemies.erase(e)
 	kills += 1
-	tau += e.tau
+	var gain := e.tau
+	if e.amber_left > 0.0 and e.amber_bonus > 0.0:
+		gain = int(round(gain * (1.0 + e.amber_bonus)))
+	tau += gain
 	enemy_died.emit(e)
 	resources_changed.emit()
 	var def: Dictionary = EnemyCatalog.ALL[e.id]
 	if def.has("split"):
 		var children: Array = []
 		for i in int(def["split"]["count"]):
-			children.append(_spawn(String(def["split"]["into"]), e.wave, maxf(e.distance - 0.45 * i, 0.0)))
+			children.append(_spawn(String(def["split"]["into"]), e.wave, maxf(e.distance - 0.45 * i, 0.0), e.path_index))
 		enemy_split.emit(e, children)
 
 
@@ -676,6 +848,10 @@ func _act_monsters(dt: float) -> void:
 			if m.ability_left <= 0.0 and m.autocast:
 				_cast(m, true)
 		var rate := 1.0 + m.haste if m.haste_left > 0.0 else 1.0
+		if map.hazard == "mondphase" and moon_phase == 0:
+			rate += 0.15
+		if star_slot == m.slot:
+			rate += 0.2
 		m.cooldown = maxf(m.cooldown - dt * rate, 0.0)
 		if m.cooldown > 0.0:
 			continue
@@ -719,7 +895,7 @@ func _victims(m: MonsterUnit, target: EnemyUnit) -> Array:
 	var out: Array = [target]
 	var volley := int(m.stats.get("volley", 0))
 	if volley > 0:
-		var reach := float(m.stats["range"])
+		var reach := monster_range(m)
 		var candidates: Array = []
 		for e in enemies:
 			if e != target and e.pos.distance_to(m.pos) <= reach:
@@ -763,8 +939,11 @@ func _clear_wave(cleared: int) -> void:
 	var gold := 20 + cleared * 8
 	gold_earned += gold
 	tau += 30 + cleared * 4
+	var heal_step := int(_relic_effect().get("heal_every_waves", 0))
+	if heal_step > 0 and cleared > 0 and cleared % heal_step == 0:
+		restore_life(1)
 	wave_cleared.emit(cleared, gold)
 	resources_changed.emit()
-	if not _campaign_done and waves_cleared >= WaveCatalog.CAMPAIGN_WAVES:
+	if not _campaign_done and waves_cleared >= map.campaign_waves:
 		_campaign_done = true
 		campaign_cleared.emit(waves_cleared)

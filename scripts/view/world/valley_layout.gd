@@ -21,6 +21,8 @@ var side_falls := PackedVector2Array()
 var field: Rect2
 ## Sichtbare Weglinie mit gerundeten Ecken.
 var path := PackedVector2Array()
+var extra_paths: Array[PackedVector2Array] = []
+var extra_gates: Array[Dictionary] = []
 var spring: Vector2
 var spring_dir: Vector2
 var gate: Vector2
@@ -47,13 +49,26 @@ func _init(p_map: MapData) -> void:
 	gate_dir = (map.waypoints[1] - map.waypoints[0]).normalized()
 	gate = map.waypoints[0] - gate_dir * GATE_OFFSET
 	path = _round_path(map.waypoints)
+	extra_paths = []
+	extra_gates = []
+	for raw: PackedVector2Array in map.extra_paths:
+		if raw.size() < 2:
+			continue
+		var dir := (raw[1] - raw[0]).normalized()
+		var gpos := raw[0] - dir * GATE_OFFSET
+		extra_paths.append(_round_path_with(raw, dir))
+		if gpos.distance_to(gate) > 1.5:
+			extra_gates.append({"pos": gpos, "dir": dir})
 	_plan_water()
 	if theme.kind == ValleyTheme.Kind.GORGE:
 		_plan_side_falls()
 
 
 func path_distance(p: Vector2) -> float:
-	return polyline_distance(path, p)
+	var best := polyline_distance(path, p)
+	for extra in extra_paths:
+		best = minf(best, polyline_distance(extra, p))
+	return best
 
 
 func stream_distance(p: Vector2) -> float:
@@ -188,9 +203,13 @@ func _plan_side_falls() -> void:
 
 
 func _round_path(points: PackedVector2Array) -> PackedVector2Array:
+	return _round_path_with(points, gate_dir)
+
+
+func _round_path_with(points: PackedVector2Array, start_dir: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	# Hinter dem Tor verliert sich der Weg im Nebel.
-	out.append(points[0] - gate_dir * 4.5)
+	out.append(points[0] - start_dir * 4.5)
 	for i in range(1, points.size() - 1):
 		var corner := points[i]
 		var before := points[i - 1]
@@ -256,6 +275,9 @@ func _is_clear(line: PackedVector2Array) -> bool:
 			continue
 		if polyline_distance(map.waypoints, p) < MapData.PATH_WIDTH * 0.5 + STREAM_HALF + 0.3:
 			return false
+		for extra in map.extra_paths:
+			if polyline_distance(extra, p) < MapData.PATH_WIDTH * 0.5 + STREAM_HALF + 0.3:
+				return false
 		if slot_distance(p) < MapData.SLOT_RADIUS + STREAM_HALF + 0.5:
 			return false
 	return true

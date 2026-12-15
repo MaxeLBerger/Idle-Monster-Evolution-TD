@@ -23,17 +23,29 @@ func effekt(name: String) -> Array:
 	return _effekte[name]
 
 
-## Ein Musikstück oder Jingle ("lager", "kampf", "boss", "welle", "sieg", "niederlage", "boss_ruf", "kampagne", "wasser", "wind").
+## Ein Musikstück oder Jingle ("lager", "weltkarte", "kampf", "boss", "welle", "sieg", "niederlage", "boss_ruf", "kampagne", "wasser", "wind").
 ## "kampf" ist eine AudioStreamSynchronized aus den vier Schichten, sofern keine eigene Datei sie ersetzt.
 func musik(name: String) -> AudioStream:
 	if not _musik.has(name):
 		var schleift := name not in ["welle", "sieg", "niederlage", "boss_ruf", "kampagne"]
 		if name == "kampf":
 			_musik[name] = _kampf()
+		elif name == "weltkarte":
+			var eigen := eigene(name, true)
+			_musik[name] = eigen if eigen != null else musik("lager")
 		else:
 			var eigen := eigene(name, schleift)
 			_musik[name] = eigen if eigen != null else load(ORT + name + ".res")
 	return _musik[name]
+
+
+## Akt-spezifisches Stück (z. B. "kampf_akt2", "boss_akt3"), sonst sauberer Rückfall auf das Grundstück.
+func musik_fuer_akt(rolle: String, akt: int) -> AudioStream:
+	var key := "%s_akt%d" % [rolle, clampi(akt, 1, 5)]
+	if not _musik.has(key):
+		var eigen := eigene(key, true)
+		_musik[key] = eigen if eigen != null else musik(rolle)
+	return _musik[key]
 
 
 ## Eigene Datei des Nutzers für diesen Namen, sonst null.

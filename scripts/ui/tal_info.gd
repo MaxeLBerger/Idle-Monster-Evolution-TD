@@ -41,6 +41,14 @@ static func view_stats(id: String, stage: int, level: int) -> Dictionary:
 ## Besondere Fähigkeit als {"icon", "name", "text"}; leer, wenn die Linie keine hat.
 static func special(id: String, stage: int) -> Dictionary:
 	var def: Dictionary = MonsterCatalog.ALL[id]
+	if int(def.get("frost", 0)) > 0:
+		return {"icon": "slow", "name": Sprache.t("Tiefenfrost"), "text": Sprache.t("friert nach 4 Treffern ein (+35 % Bruchschaden)")}
+	if bool(def.get("anti_heal", false)):
+		return {"icon": "star", "name": Sprache.t("Lichtbann"), "text": Sprache.t("enttarnt Sporen, hemmt Heilung, +%d %% für Nachbarn") % roundi(float(def["aura"]) * stage * 100.0)}
+	if float(def.get("amber", 0.0)) > 0.0:
+		return {"icon": "tau", "name": Sprache.t("Goldharz"), "text": Sprache.t("verlangsamt Gegner, +%d %% Tau beim Besiegen") % roundi(float(def["amber"]) * 100.0)}
+	if float(def.get("ramp", 0.0)) > 0.0:
+		return {"icon": "elem_feuer", "name": Sprache.t("Sonnenstrahl"), "text": Sprache.t("Schaden wächst je Folgetreffer auf dasselbe Ziel")}
 	var volley := int(def.get("volley", 0))
 	if volley > 0:
 		return {"icon": "swords", "name": Sprache.t("Mehrfachschuss"), "text": Sprache.t("trifft bis zu %d Gegner zugleich") % (volley + stage - 1)}
@@ -52,6 +60,8 @@ static func special(id: String, stage: int) -> Dictionary:
 		var aura := float(def["aura"])
 		if aura > 0.0:
 			return {"icon": "elem_feuer", "name": Sprache.t("Phönixglut"), "text": Sprache.t("Brandfläche, +%d %% für Nachbarn") % roundi(aura * stage * 100.0)}
+		if float(def["splash"]) > 0.0 and float(def["slow"]) > 0.0:
+			return {"icon": "splash", "name": Sprache.t("Dornenfeld"), "text": Sprache.t("Fläche, bremst und zehrt an Gegnern")}
 		return {"icon": "elem_feuer", "name": Sprache.t("Glutbrand"), "text": Sprache.t("steckt Ziele bei Treffern in Brand")}
 	var mark := float(def.get("mark", 0.0))
 	if mark > 0.0:
@@ -131,6 +141,7 @@ static func badges(p: Profile, now: int) -> Dictionary:
 		"chest_gold": int(reward["gold"]),
 		"chest_full": int(reward["seconds"]) >= Buildings.idle_cap_seconds(p),
 		"buildings": build,
+		"campaign_chests": CampaignProgress.claimable_chest_count(p),
 	}
 
 
@@ -176,20 +187,45 @@ static func snapshot(p: Profile) -> Dictionary:
 	var shards := 0
 	for id: String in p.monsters:
 		shards += int(p.monsters[id]["shards"])
+	var open_maps: Array[String] = []
+	for id: String in MapData.ids():
+		if CampaignProgress.is_unlocked(p, id):
+			open_maps.append(id)
 	return {
 		"gold": p.gold, "essence": p.essence, "crystals": p.crystals, "best_wave": p.best_wave,
 		"shards": shards, "rank": AccountLevel.level(p), "xp": p.account_xp,
+		"monsters": p.monsters.keys().duplicate(), "open_maps": open_maps,
 	}
 
 
 ## Was der letzte Kampf gebracht hat: Unterschied zum Stand vor dem Aufbruch plus Zahlen aus dem Kampf.
 static func battle_result(before: Dictionary, p: Profile, sim: BattleSim) -> Dictionary:
 	var now := snapshot(p)
+	var before_maps: Array = before.get("open_maps", [])
+	var newly_open: Array[String] = []
+	for id: String in MapData.ids():
+		if CampaignProgress.is_unlocked(p, id) and not before_maps.has(id):
+			newly_open.append(Sprache.t(String(MapData.MAPS[id]["name"])))
+	if newly_open.is_empty():
+		newly_open = maps_between(int(before.get("best_wave", p.best_wave)), p.best_wave)
+	var before_monsters: Array = before.get("monsters", [])
+	var new_monsters: Array[String] = []
+	for mid: String in p.monsters:
+		if not before_monsters.has(mid):
+			new_monsters.append(Sprache.t(MonsterCatalog.stage_name(mid, 1)))
+	var cleared_map := sim.waves_cleared >= sim.map.campaign_waves and not sim.lost and sim.lives > 0
+	var earned_stars := CampaignProgress.stars_for_lives(sim.lives) if cleared_map else 0
+	var next_id := CampaignCatalog.next_map(sim.map.id)
+	var can_next := cleared_map and not next_id.is_empty() and CampaignProgress.is_unlocked(p, next_id)
 	return {
 		"shards": int(now["shards"]) - int(before.get("shards", now["shards"])),
 		"xp": p.account_xp - int(before.get("xp", p.account_xp)),
 		"unlocked": unlocked_between(int(before.get("rank", now["rank"])), int(now["rank"])),
-		"new_maps": maps_between(int(before.get("best_wave", p.best_wave)), p.best_wave),
+		"new_maps": newly_open,
+		"new_monsters": new_monsters,
+		"stars": earned_stars,
+		"map_id": sim.map.id,
+		"next_map": next_id if can_next else "",
 		"rank_up": int(now["rank"]) if int(now["rank"]) > int(before.get("rank", now["rank"])) else 0,
 		"gold": p.gold - int(before.get("gold", p.gold)),
 		"essence": p.essence - int(before.get("essence", p.essence)),

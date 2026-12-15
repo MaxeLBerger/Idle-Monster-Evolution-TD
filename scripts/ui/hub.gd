@@ -6,8 +6,9 @@ signal battle_requested
 signal profile_changed
 
 var profile: Profile
-## Karte für den nächsten Kampf.
+## Karte und Prüfungsmodus für den nächsten Kampf.
 var selected_map: String = MapData.DEFAULT_ID
+var selected_moonlight: bool = false
 var rng := RandomNumberGenerator.new()
 ## Vor dem ersten Öffnen abschaltbar, etwa für Bildläufe ohne Titelbild.
 var show_title: bool = true
@@ -40,6 +41,7 @@ func open(p_profile: Profile, message: String = "") -> void:
 	close_screens()
 	backdrop.set_active(true)
 	backdrop.set_team(profile)
+	backdrop.set_trophies(profile)
 	lager.refresh(profile, false)
 	lager.show_message("")
 	_restore_map()
@@ -113,6 +115,13 @@ func open_maps() -> TalMapScreen:
 		return null
 	var screen := TalMapScreen.new(profile, selected_map)
 	screen.chosen.connect(select_map)
+	screen.changed.connect(_changed)
+	screen.battle_started.connect(func(id: String, is_moonlight: bool) -> void:
+		select_map(id)
+		selected_moonlight = is_moonlight
+		start_battle())
+	if is_inside_tree():
+		get_tree().call_group("klang", "play_map")
 	_push(screen)
 	return screen
 
@@ -132,11 +141,15 @@ func open_event() -> TalEventScreen:
 
 ## Karte für den nächsten Kampf; gesperrte werden abgelehnt.
 func select_map(id: String) -> bool:
-	if not MapData.is_unlocked(id, profile.best_wave):
+	if not CampaignProgress.is_unlocked(profile, id):
 		return false
 	selected_map = id
+	selected_moonlight = false
 	TalSettings.set_value("karte", id)
 	lager.show_map(id)
+	var bg := profile.hub_biome if not profile.hub_biome.is_empty() else id
+	if backdrop != null:
+		backdrop.set_biome(bg)
 	return true
 
 
@@ -155,6 +168,9 @@ func play_evolution(id: String, from_stage: int, to_stage: int) -> TalEvolution:
 func show_result(result: Dictionary) -> TalResultScreen:
 	var screen := TalResultScreen.new(result)
 	screen.again_pressed.connect(start_battle)
+	screen.next_map_pressed.connect(func(next_id: String) -> void:
+		if select_map(next_id):
+			start_battle())
 	_push(screen)
 	return screen
 
@@ -252,7 +268,10 @@ func _on_screen_closed() -> void:
 		return
 	lager.visible = true
 	backdrop.set_team(profile)
+	backdrop.set_trophies(profile)
 	lager.refresh(profile, true)
+	if is_inside_tree():
+		get_tree().call_group("klang", "play_hub")
 	_focus_battle()
 
 
@@ -374,8 +393,12 @@ func refresh_guide() -> void:
 ## Die zuletzt gewählte Karte, sofern sie in diesem Stand offen ist.
 func _restore_map() -> void:
 	var wanted := String(TalSettings.get_value("karte"))
-	selected_map = wanted if MapData.is_unlocked(wanted, profile.best_wave) else MapData.DEFAULT_ID
+	selected_map = wanted if CampaignProgress.is_unlocked(profile, wanted) else MapData.DEFAULT_ID
+	selected_moonlight = false
 	lager.show_map(selected_map)
+	var bg := profile.hub_biome if not profile.hub_biome.is_empty() else selected_map
+	if backdrop != null:
+		backdrop.set_biome(bg)
 
 
 func _process(delta: float) -> void:
