@@ -1,0 +1,10 @@
+.godot/
+export/
+*.tmp
+*.log
+*.blend1
+override.cfg
+.env
+*.apk
+*.aab
+*.keystore

@@ -1,0 +1,35 @@
+# Anschlüsse der Effekt-Session
+
+Stand nach Runde 2. Verbunden sind in `main.gd`: verzögerte Niederlage, `fx.tempo`, `fx.tau_target`, `fx.tau_arrived` und `fx.calm` (beim Start des Kampfs). `FxView` hört nur auf Signale von `BattleSim` und liest den Zustand, es schreibt nie in die Simulation.
+
+## Was `FxView` zeigt
+- Angriffe je Monsterlinie und Stufe (`fx_attacks.gd`).
+- Die zwölf Fähigkeiten aus `AbilityCatalog` (`fx_abilities.gd`). Zahlen und Tautropfen warten bis zum Einschlag, `FxAbilities.IMPACT` nennt die Sekunden je Fähigkeit.
+- Dauerhafte Zeichen aus dem Zustand (`fx_states.gd`): Aura, Verlangsamung, Brand, Marke, Panzerbruch, Sprint, Rückstoß, Schwäche des Nebelfürsten, Nebelschleier bei Benommenheit, Eile, "Fähigkeit bereit" bei Handbedienung. Schild, Wurzeln, Betäubungssterne und Boss-Phasen zeigt die Figur.
+- Einmalige Ereignisse (`fx_events.gd`): Fähigkeit bereit, Schild fort und zurück, Heilung mit "+N", Teilen, Sprint, Bossphase, Gefolge, Atem, Lebenspunkt zurück, Kampagne geschafft.
+- Brandschaden nur klein in Orange, anfällige Treffer größer und heller, widerstandene kleiner und grauer, vom Schild geschluckte blassblau.
+- Verpuffen, Lebensbalken und Treffer-Blitzen der Gegner macht die Figur; hier kommen nur Bodenring und Tautropfen dazu (beim Boss das große Ende).
+
+## Trefferzeitpunkt
+`UnitViews` wartet bei Treffern und Fähigkeiten bis zum Einschlag (`FxStyle.flight`, `FxAbilities.IMPACT`); besiegte Gegner verpuffen erst dann. Bei Brand zuckt die Figur sofort, aber nur leicht.
+
+## Annahmen über fremde Teile
+- Figurenmaße kommen aus `UnitFactory` und `UnitViews.FIELD_SCALE` (`fx_sizes.gd`).
+- Quelle und Nebeltor liegen wie in `ValleyLayout` jenseits der Wegenden (`SPRING_OFFSET`, `GATE_OFFSET`).
+- Bodenzeichen liegen 0,12 bis 0,2 m hoch, damit Gras und Kiesel sie nicht verdecken.
+- Kamerawackeln verschiebt nur `Camera3D.h_offset` und `v_offset`, nie die Position.
+- `ability_used` liefert bei Segen `MonsterUnit`, sonst `EnemyUnit`.
+
+## Messung
+80 Gegner, vierfaches Tempo, jede Fähigkeit sobald bereit, `mobile`-Renderer, 1600x900, RTX 4070 Ti SUPER, Rechner nebenbei belegt:
+
+| | ohne Effekte | mit Effekten |
+|---|---|---|
+| Bildzeit Mittel | 3,9 bis 4,7 ms | 5,4 bis 6,0 ms |
+| Bildzeit p95 | 6,3 bis 7,9 ms | 8,4 bis 9,2 ms |
+| Skript der Effekte | | 1,3 bis 1,4 ms (p95 2,6, höchstens 5,7) |
+| Teilchen höchstens | | 1914 |
+
+Auf Android ist nichts gemessen.
+
+Nachstellen: `scripts/view/fx/fx_lab.gd` (`--bilder <Ordner> [--nur=<Teil>] [--karte=<ID>]` oder `--messen`), nur unter dem Godot-Mutex aus `tools/godot.ps1` starten.

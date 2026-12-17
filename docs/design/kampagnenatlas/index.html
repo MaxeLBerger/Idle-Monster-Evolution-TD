@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quelltal · Kampagnenatlas</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffda8b;--edge:#90663a;--light:#fff3d6}
+body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 38% 10%,#40302a,transparent 70%),#151017;font:16px/1.45 "Segoe UI",sans-serif;color:var(--light)}
+main{max-width:1510px;margin:auto;padding:clamp(12px,2.4vw,36px)}
+header,nav,footer,.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:20px;flex-wrap:wrap}
+small,.tag{font-weight:700;font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font: bold 32px/1.13 Georgia,serif;text-wrap:balance}
+h1{font-size:clamp(26px,2.4vw,36px)}
+h3{font-size:23px}
+button{color:inherit;font:inherit;font-weight:650;cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
+nav{gap:7px;flex-wrap:wrap}
+nav button,.more{border:1px solid #9a7148;background:linear-gradient(#543b2b,#312018);border-radius:11px;padding:12px 16px;box-shadow:0 3px 0 #120b08}
+nav button[aria-pressed=true],.more{background:linear-gradient(#ffe8a6,#ecb44e);border-color:#ffda8b;color:#38210f}
+button:hover{filter:brightness(1.13)}
+.grid{display:grid;grid-template-columns: minmax(0,2.25fr) minmax(325px,1fr);gap:18px}
+.left{display:flex;flex-direction:column;gap:18px}
+.panel{border:1px solid var(--edge);border-radius:20px;overflow:hidden;box-shadow:0 7px 20px #0005;background:linear-gradient(130deg,#37241c,#231919)}
+.scene{position:relative;isolation:isolate;min-height:clamp(390px,34vw,485px);flex:1}
+#land,.shade,.road,.stations{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#land{background-image:url(panoramen.png);background-size:100% 507%;background-position:50% 0}
+.shade{background:linear-gradient(#180e19b8,#150d160c 34%,#150d1621 55%,#130e1acc)}
+.scene h2{margin:22px 4% 0;font-size:clamp(23px,2.4vw,36px);text-shadow:0 2px 6px #000}
+.scene small{display:block;margin-bottom:6px;text-shadow:0 1px 3px #241119}
+.road{filter:drop-shadow(0 2px 3px #0008)}
+.stations{z-index:0}
+.stop{position:absolute;transform:translate(-50%,-50%);width:29%;font-size:clamp(14px,1.22vw,19px);display:grid;justify-items:center;gap:8px;line-height:1.2}
+.stop:nth-child(1){left:17%;top:65%}
+.stop:nth-child(2){left:50%;top:49%}
+.stop:nth-child(3){left:83%;top:61%}
+.stop .frame{border:4px solid #f1c779;box-shadow:0 0 0 3px #482b17,0 6px 12px #160e1b9e;position:relative;width:clamp(108px,10.6vw,158px);border-radius:50%;aspect-ratio:1;transition:transform .2s}
+.stop .art{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 9px 2px #32180b85}
+.stop[aria-pressed=true] .frame{box-shadow:0 0 0 3px #633f19,0 0 0 6px #ffe599,0 0 25px 6px #ffcf54;transform:translateY(-5px)}
+.label{background:#241710f5;border:1px solid #daa451;border-radius:12px;box-shadow:0 4px 8px #0005;padding:7px 13px}
+.stop[aria-pressed=true] .label{background:#ffdf8d;color:#37200f}
+.pin{font-size:14px;position:absolute;left:50%;top:0;transform:translate(-50%,-65%);z-index:1;border:2px solid #efca81;background:#40261c;color:#ffe7a4;padding:3px 12px;border-radius:24px;white-space:nowrap}
+.stop:last-child .pin{background:#632b31}
+.art{background-image:url(orte.png);background-size:305% 508%}
+.bestiary{padding:20px 24px;display:grid;grid-template-columns: 1.15fr 1fr;align-items:center;gap:22px;min-height:203px}
+#faces{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:13px}
+.face{aspect-ratio:1;background-image:url(wesen.png);background-size:410% 512%;border:2px solid #725642;border-radius:20%;box-shadow:0 4px 6px #0004}
+.face[aria-pressed=true]{border-color:#ffe48b;box-shadow:0 0 0 2px #a46b2d,0 0 18px #ffa1275c}
+#bio{font-size:15px;color:#eddfce;margin-top:7px}
+#who{margin-top:5px}
+aside.panel{background:linear-gradient(115deg,#fff1ce,#f3d9aa);color:#392416;display:flex;flex-direction:column}
+#detail{height:clamp(126px,12vw,180px);position:relative;background-size:306% auto;overflow:hidden}
+#detail .art{position:absolute;left:0;right:0;aspect-ratio:1;top:50%;transform:translateY(-50%)}
+#detail h2{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#1a1116e8);padding:40px 22px 16px;color:#fff4de;font-size:clamp(23px,2vw,30px);text-shadow:0 2px 4px #241207}
+.inner{padding:18px 22px;display:flex;flex-direction:column;gap:13px;flex:1}
+.inner small{color:#7d4920;letter-spacing:.1em}
+#plan{display:block;width:100%;max-height:151px;background:radial-gradient(ellipse at 50% 35%,#354849,#182729);border-radius:13px;border:2px solid #7d5834}
+.legend{display:flex;justify-content:center;gap:13px;font-size:13px;margin-top:5px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--dot);border:1px solid #453428;border-radius:50%;margin-right:5px}
+#win{border-top:1px solid #a87d4d80;padding-top:10px;font-size:15px;flex:1}
+.more{width:100%;box-shadow:0 3px 0 #8e5921;border-color:#985e26;padding:11px}
+footer{margin-top:16px;color:#dbc5a9;font-size:14px;flex-wrap:wrap}
+a{color:var(--gold)}
+@media(max-width:1150px){nav{width:100%}nav button{flex:1;padding:10px 5px}header{gap:15px}.bestiary{grid-template-columns:1fr;padding:16px 21px;gap:13px}.face{max-width:85px}.grid,.left{gap:12px}.stop .frame{width:100px}.label{padding:5px 8px}#faces{max-width:420px}.scene{min-height:350px}.inner{font-size:15px;padding:16px}}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.scene{min-height:365px}.scene h2{font-size:24px}.bestiary{grid-template-columns:1fr 1fr}.inner{display:grid;grid-template-columns:1fr 1fr;align-items:center}.inner>div:nth-child(3){grid-column:2;grid-row:1/4}#win{grid-column:1}#detail{height:125px}.stop .frame{width:clamp(76px,15vw,120px)}nav button{font-size:14px}nav button span{display:none}.scene{min-height:340px}}
+@media(max-width:540px){.bestiary,.inner{display:flex;flex-direction:column;align-items:stretch}.scene{min-height:310px}.stop{width:32%;font-size:13px}.stop .frame{width:74px}.pin{font-size:11px;padding:3px 6px}.label{padding:5px;hyphens:auto;max-width:100%;overflow-wrap:anywhere}.scene h2{font-size:21px;margin-top:13px}.stop:nth-child(2){top:52%}.stop:nth-child(1){top:69%}.stop:nth-child(3){top:66%}.road{top:5%}.face{max-width:none}.bestiary{order:2}#faces{gap:8px}.grid,.left{display:contents}main{display:flex;flex-direction:column;gap:13px}header,footer{margin:0}footer{order:3}#land{background-size:145% 507%}.inner{gap:10px}.more{min-height:48px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+<header>
+<div><small>Quelltal · Konzeptvorschau</small><h1>Kampagnenatlas</h1></div>
+<nav aria-label="Akt wählen"></nav>
+</header>
+<div class="grid">
+<div class="left">
+<section class="scene panel" aria-label="Orte">
+<div id="land"></div><div class="shade"></div>
+<h2 id="chapter"></h2>
+<svg aria-hidden="true" class="road" viewBox="0 0 1000 500" preserveAspectRatio="none" fill="none" stroke-linecap="round">
+<defs><path id="trail" d="M170 300 C302 302 347 168 500 222 S740 333 830 282" /></defs><use href="#trail" stroke="#382012" stroke-width="13"/>
+<use href="#trail" stroke="#ffdf91" stroke-width="7" stroke-dasharray="4 14"/>
+</svg>
+<div class="stations"></div>
+</section>
+<section class="panel bestiary">
+<div><small>Nebelwesen des Akts</small><div id="faces"></div></div>
+<div aria-live="polite"><small id="role"></small><h3 id="who"></h3><p id="bio"></p></div>
+</section>
+</div>
+<aside class="panel" aria-live="polite">
+<div id="detail"><div class="art"></div><h2 id="place"></h2></div>
+<div class="inner">
+<small id="count"></small>
+<p id="decision"></p>
+<div>
+<svg id="plan" viewBox="0 0 320 140" aria-label="Skizze des geplanten Spielwegs" role="img"></svg>
+<div class="legend"><span style="--dot:#c29aff">Tor</span><span style="--dot:#66ece5">Quelle</span><span style="--dot:#ffd260">Schlüsselplatz</span></div>
+</div>
+<p id="win"></p>
+<button class="more" id="next"></button>
+</div>
+</aside>
+</div>
+<footer><span>Entwurf · Alle Orte und Porträts sind frei wählbar. Mit ← und → reist du weiter.</span><a href="README.md">Zum Entwicklungsplan</a></footer>
+</main>
+<script src="entwurf.js"></script>
+<script>
+const $ = s => document.querySelector(s)
+const roman = ["I","II","III","IV","V"]
+const select = (el,i) => Array.from($(el).children).forEach((b,k)=>b.setAttribute("aria-pressed",k===i))
+let current = -1
+function tile(element,x,y,cols){
+  // Die Hintergrundbilder sind etwas größer als das Raster. So bleiben die Schnittkanten außerhalb.
+  const [w,h]=getComputedStyle(element).backgroundSize.split(" ").map(parseFloat)
+  element.style.backgroundPosition = [(x+.5)*w/cols-50,(y+.5)*h/5-50].map((n,i)=>100*n/([w,h][i]-100)+"%").join(" ")
+}
+function add(parent,html,fn,tip){
+  const b=document.createElement("button")
+  b.innerHTML=html
+  b.onclick=fn
+  if(tip){b.title=tip;b.setAttribute("aria-label",tip)}
+  $(parent).appendChild(b)
+  return b
+}
+function portrait(k){
+  const [name,info]=akte[Math.floor(current/3)][3][k]
+  select("#faces",k)
+  $("#who").textContent=name
+  $("#role").textContent=k===3?"Aktboss":"Gegner "+(k+1)
+  $("#bio").textContent=info
+}
+function route(paths,spot){
+  const svg=$("#plan")
+  const lines=paths.map(d=>'<path d="'+d+'"/>').join("")
+  const line=(width,color)=>'<g fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round">'+lines+'</g>'
+  svg.innerHTML=line(12,"#182026")+line(7,"#efd7a7")
+  const dot=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="9" stroke="#182026" stroke-width="3" fill="'+c+'"/>'
+  let dots=""
+  for(const path of svg.querySelectorAll("g:first-child path")){
+    const start=path.getPointAtLength(0)
+    dots+=dot(start.x,start.y,"#c29aff")
+  }
+  const p=svg.querySelector("path"),end=p.getPointAtLength(p.getTotalLength())
+  svg.insertAdjacentHTML("beforeend",dots+dot(end.x,end.y,"#66ece5")+dot(...spot,"#ffd260"))
+}
+function show(index){
+  const i=(index+15)%15, a=Math.floor(i/3), s=i%3
+  const [name,,reward,crew]=akte[a]
+  if(Math.floor(current/3)!==a){
+    select("nav",a)
+    $("#chapter").innerHTML="<small>Akt "+roman[a]+"</small>"+name
+    $("#land").style.backgroundPositionY=(a*101.4+.7)*100/407+"%"
+    $(".stations").replaceChildren()
+    $("#faces").replaceChildren()
+    for(let k=0;k<3;k++){
+      const n=a*3+k
+      const btn=add(".stations",'<span class="frame"><span class="art"></span><span class="pin">'+(a+1)+'-'+(k+1)+(k===2?' · Boss':'')+'</span></span><span class="label">'+orte[n][0].replace('Wasserfallklamm','Wasserfall&shy;klamm').replace('Glühpilz-Grotte','Glühpilz-<wbr>Grotte')+'</span>',()=>show(n))
+      btn.className="stop"
+      tile(btn.querySelector(".art"),k,a,3)
+    }
+    crew.forEach(([who],k)=>{
+      const b=add("#faces","",()=>portrait(k),(k===3?"Aktboss · ":"")+who)
+      b.className="face"
+      tile(b,k,a,4)
+    })
+  }
+  current=i
+  const [place,count,decision,win,paths,spot,focus]=orte[i]
+  select(".stations",s)
+  tile($("#detail .art"),s,a,3)
+  $("#place").textContent=place
+  $("#count").textContent="Karte "+(a+1)+"-"+(s+1)+" · "+count+" Wellen"+(s===2?" · Aktboss":"")
+  $("#decision").textContent=decision
+  $("#win").innerHTML="<strong>Nach dem Sieg</strong><br>"+win+(s===2?" "+reward+" ist die Erstbelohnung.":"")
+  $("#next").textContent=(i===14?"Zurück zur Quellwiese":orte[i+1][0])+"  →"
+  route(paths,spot)
+  portrait(focus)
+  history.replaceState(null,"","#"+(i+1))
+}
+akte.forEach(([name,short],a)=>add("nav",roman[a]+"<span> · "+short+"</span>",()=>show(a*3),"Akt "+roman[a]+" · "+name))
+$("#next").onclick=()=>show(current+1)
+document.addEventListener("keydown",ev=>{
+  if(ev.altKey||ev.ctrlKey||ev.metaKey)return
+  if(ev.key==="ArrowRight"||ev.key==="ArrowLeft"){
+    ev.preventDefault()
+    show(current+(ev.key==="ArrowRight"?1:-1))
+    $(".stop[aria-pressed=true]").focus({preventScroll:true})
+  }
+})
+const openAtHash=()=>show(/^#([1-9]|1[0-5])$/.test(location.hash)?Number(location.hash.slice(1))-1:0)
+window.addEventListener("hashchange",openAtHash)
+openAtHash()
+</script>
+</html>

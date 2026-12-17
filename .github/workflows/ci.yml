@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Dieser Name ist der Statusname für den Branch-Schutz.
+    name: CI - Godot Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_FILE: Godot_v4.7.2-stable_linux.x86_64
+      GODOT_URL: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+      GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Godot holen und Prüfsumme vergleichen
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o godot.zip "$GODOT_URL/$GODOT_FILE.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum --check
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          rm godot.zip
+          echo "GODOT=$RUNNER_TEMP/godot/$GODOT_FILE" >> "$GITHUB_ENV"
+
+      - name: Import, Unit-Tests, Autotest, Export-Rauchtest
+        run: bash tools/test.sh --export
+
+      - name: Pakete aufheben
+        uses: actions/upload-artifact@v4
+        with:
+          name: quelltal-pakete
+          path: export/smoke-*.pck
+          retention-days: 7
+
+  # Zusätzlich und getrennt: der Pflicht-Check oben bleibt, wie er heißt und was er tut.
+  # Keine Geheimnisse nötig: der Debug-Schlüssel entsteht je Lauf neu und wird weggeworfen.
+  android:
+    name: CI - Android Debug-APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GODOT_FILE: Godot_v4.7.2-stable_linux.x86_64
+      GODOT_URL: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+      GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+      TEMPLATES_FILE: Godot_v4.7.2-stable_export_templates.tpz
+      TEMPLATES_SHA256: f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+      TEMPLATES_DIR: /home/runner/.local/share/godot/export_templates/4.7.2.stable
+      GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+      GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Godot holen und Prüfsumme vergleichen
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o godot.zip "$GODOT_URL/$GODOT_FILE.zip"
+          echo "$GODOT_SHA256  godot.zip" | sha256sum --check
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          rm godot.zip
+          echo "GODOT=$RUNNER_TEMP/godot/$GODOT_FILE" >> "$GITHUB_ENV"
+
+      # Das Vorlagenpaket hat 1,3 GB; aufgehoben wird nur die eine Datei, die der Export braucht.
+      - name: Android-Vorlage aus dem Zwischenspeicher
+        id: vorlage
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TEMPLATES_DIR }}
+          key: godot-android-debug-${{ env.TEMPLATES_SHA256 }}
+
+      - name: Android-Vorlage holen und Prüfsumme vergleichen
+        if: steps.vorlage.outputs.cache-hit != 'true'
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o vorlagen.tpz "$GODOT_URL/$TEMPLATES_FILE"
+          echo "$TEMPLATES_SHA256  vorlagen.tpz" | sha256sum --check
+          mkdir -p "$TEMPLATES_DIR"
+          unzip -q -j vorlagen.tpz templates/android_debug.apk templates/version.txt -d "$TEMPLATES_DIR"
+          rm vorlagen.tpz
+
+      - name: Android SDK und Java in Godot eintragen, Debug-Schlüssel erzeugen
+        run: |
+          "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" \
+            -storepass "$GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD" -keypass "$GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD" \
+            -alias "$GODOT_ANDROID_KEYSTORE_DEBUG_USER" -keyalg RSA -keysize 2048 -validity 30 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.config/godot"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' \
+            "$JAVA_HOME_17_X64" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.7.tres"
+
+      - name: Debug-APK bauen und prüfen
+        run: |
+          mkdir -p export && touch export/.gdignore
+          "$GODOT" --headless --path . --import
+          "$GODOT" --headless --path . --export-debug Android export/Quelltal.apk 2>&1 | tee export.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" export.log; then exit 1; fi
+          test -s export/Quelltal.apk
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify export/Quelltal.apk
+          "$build_tools/aapt2" dump permissions export/Quelltal.apk
+
+      - name: APK aufheben
+        uses: actions/upload-artifact@v4
+        with:
+          name: quelltal-android-debug
+          path: export/Quelltal.apk
+          retention-days: 7
