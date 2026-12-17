@@ -1,10 +1,13 @@
 class_name FxAbilities
 extends RefCounted
-## Die zwölf Fähigkeiten: die Höhepunkte des Kampfs. Alles wird beim Auslösen mit
+## Die Fähigkeiten bilden die Höhepunkte des Kampfs. Alles wird beim Auslösen mit
 ## Verzögerungen angelegt; Zahlen und Tautropfen warten bis zum Einschlag (IMPACT).
 
 ## Sekunden bei Tempo 1, bis die Wirkung trifft.
 const IMPACT: Dictionary = {
+	"federkranz": 0.21, "pfauenrad": 0.29, "ofenstich": 0.18, "kraterherz": 0.26,
+	"brandung": 0.21, "tiefensog": 0.32, "bruchkante": 0.2, "grubenchor": 0.31,
+	"scherwind": 0.14, "orkanflug": 0.18, "glockenruf": 0.24, "stundenkreis": 0.3,
 	"wurzelgriff": 0.18, "dornenwald": 0.22, "glutstoss": 0.22, "sonnenheulen": 0.26,
 	"flutwelle": 0.24, "springflut": 0.28, "wirbelwind": 0.2, "wolkenbruch": 0.26,
 	"beben": 0.18, "bergsturz": 0.34, "sporenwolke": 0.22, "schlummerhain": 0.28,
@@ -17,6 +20,7 @@ const IMPACT: Dictionary = {
 }
 ## Kamerawackeln beim Einschlag.
 const SHAKE: Dictionary = {
+	"kraterherz": 0.41, "tiefensog": 0.34, "grubenchor": 0.52, "orkanflug": 0.31,
 	"dornenwald": 0.25, "glutstoss": 0.4, "sonnenheulen": 0.3, "springflut": 0.35,
 	"wolkenbruch": 0.4, "beben": 0.6, "bergsturz": 0.85, "schlummerhain": 0.25,
 	"mondstrahl": 0.25, "sternenschauer": 0.4, "blitzschlag": 0.35, "donnerchor": 0.45,
@@ -91,30 +95,11 @@ static func cast(kit: FxKit, ability: String, m: MonsterUnit, at: Vector2, targe
 			_phoenix_wing(kit, home + Vector3.UP * size.x, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s)
 		"phoenixglanz":
 			_howl(kit, home, size, reach, targets, s)
-		"rankenfalle":
-			_roots(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
-		"urwaldbann":
-			_roots(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, true)
-		"eishauch":
-			_vortex(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
-		"gletscherbruch":
-			_prism_burst(kit, home, reach, targets, s, true)
-		"mondblick":
-			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, false)
-		"sternenwacht":
-			_thunder_choir(kit, home + Vector3.UP * size.y, reach, targets, s)
-		"harzguss":
-			_spores(kit, center, targets, float(AbilityCatalog.ALL[ability]["radius"]), s, false)
-		"bernsteinschatz":
-			_rockfall(kit, home, reach, targets, s)
-		"sturzflug":
-			_sky_bolts(kit, home + Vector3.UP * size.y, targets, s)
-		"himmelszorn":
-			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, true)
-		"schmelzglut":
-			_glow_strike(kit, home + Vector3.UP * size.x, targets, center, s)
-		"sonnenaufgang":
-			_moon_shower(kit, home + Vector3.UP * size.y, targets, s, true)
+		"rankenfalle", "urwaldbann", "eishauch", "gletscherbruch", "mondblick", "sternenwacht", \
+		"harzguss", "bernsteinschatz", "sturzflug", "himmelszorn", "schmelzglut", "sonnenaufgang", \
+		"federkranz", "pfauenrad", "ofenstich", "kraterherz", "brandung", "tiefensog", \
+		"bruchkante", "grubenchor", "scherwind", "orkanflug", "glockenruf", "stundenkreis":
+			FxHeroArts.cast(kit, m, ability, center, targets, s)
 		_:
 			# Unbekannte Fähigkeit: Welle in Elementfarbe bis zur Reichweite.
 			kit.ring_out(home, 0.4, reach, 0.6, Color(s.core, 0.9))

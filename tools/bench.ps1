@@ -1,9 +1,9 @@
 # Leistungsmessung mit Grenzwerten (scripts/dev/bench.gd), rund 40 s (ASCII-only).
 # Fenster auf dem zweiten Bildschirm und ohne Fokus. Nur auf ruhigem Rechner aussagekraeftig.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File tools/bench.ps1 [-Size 1600x900] [-Out bench.json] [-Mobil]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools/bench.ps1 [-Size 1600x900] [-Out bench.json] [-Mobil] [-Kampagne] [-Helden]
 # -Mobil: Mobile-Renderer und Grafikstufe des Handys (auf dem PC gemessen, ersetzt kein Geraet).
 # Exit: 0 gruen, 1 Grenzwert verletzt, 2 Zeitlimit, 3 kein Ergebnis, 4 kein Godot-Platz frei.
-param([string]$Size = '1600x900', [string]$Out = '', [switch]$Mobil)
+param([string]$Size = '1600x900', [string]$Out = '', [switch]$Mobil, [switch]$Kampagne, [switch]$Helden)
 . (Join-Path $PSScriptRoot 'godot.ps1')
 Add-Type -AssemblyName System.Windows.Forms
 
@@ -26,6 +26,8 @@ try {
   [IO.File]::WriteAllText($cfg, "[display]`nwindow/size/no_focus=true`n")
   $engine = if ($Mobil) { ' --rendering-method mobile' } else { '' }
   $flags = if ($Mobil) { ' --bench-mobil' } else { '' }
+  if ($Helden) { $flags += ' --bench-helden' }
+  if ($Kampagne) { $flags += ' --bench-kampagne' }
   $r = Invoke-GodotRun ('--path "' + $script:Root + '"' + $engine + ' --position ' + $position + ' --resolution ' + $Size + ' -- --bench "' + $Out + '"' + $flags) 210 $exe
   $r.lines | Where-Object { $_ -cmatch '^(BENCH |SUMMARY |FEHLER|  ok |  FEHL |ERROR|WARNING|SCRIPT ERROR)' } | ForEach-Object { Write-Host $_ }
   $code = $r.code

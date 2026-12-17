@@ -231,7 +231,7 @@ func _build_detail(detail: PanelContainer) -> void:
 	team_button.pressed.connect(func() -> void: toggle_team())
 	left.add_child(team_button)
 
-	var right := TalUi.vbox(8)
+	var right := TalUi.vbox(5)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(right)
 	_name = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TITEL)
@@ -436,12 +436,13 @@ func _refresh_detail(animate: bool) -> void:
 		_special.add_child(TalUi.label(String(special["name"]) + ":", "Tinte"))
 		var special_text := TalUi.label(special["text"], "TinteLeise")
 		special_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		special_text.clip_text = true
-		special_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		special_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_special.add_child(special_text)
 		_special.tooltip_text = "%s: %s" % [special["name"], special["text"]]
 	var shards := int(m["shards"])
 	_shards.text = tr("Splitter aus Beschwörungen: %d") % shards if shards > 0 else ""
+	if Progression.level_opens_evolution(profile, selected):
+		_shards.text = tr("Noch ein Level bis zur Verwandlung!")
 	_show_ability(selected, int(profile.monsters[selected]["stage"]))
 
 	var maxed_level := level >= Progression.MAX_LEVEL

@@ -17,6 +17,8 @@ func _run() -> void:
 	_check(load(str(ProjectSettings.get_setting("application/config/icon"))) != null, "Programmsymbol lädt")
 	_check(root.get_node_or_null("Platform") != null, "Autoload Platform läuft")
 	_check(not FileAccess.file_exists("res://tests/run_tests.gd") and not ResourceLoader.exists("res://tests/run_tests.gd"), "Tests liegen nicht im Paket")
+	for id: String in MapData.ids():
+		_check(ResourceLoader.exists("res://assets/ui/kampagne/felder/%s.webp" % id), "Spielfeld " + id)
 	_check_all("res://scripts", "Skripte")
 	_check_all("res://assets", "Assets")
 	print("SUMMARY suite=export passed=%d failed=%d" % [_passed, _failed])

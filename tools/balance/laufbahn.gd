@@ -140,7 +140,8 @@ func _evolve() -> void:
 			news.append("verwandelt: " + id)
 
 
-## Kauft das Günstigste: Level (niedrigstes im Team) oder Forschung.
+## Kauft das günstigste Level oder die günstigste Forschung. Bei gleichem Preis
+## geht ein Level, das sofort eine Verwandlung ermöglicht, vor.
 func _buy() -> bool:
 	var price := 1 << 60
 	var monster := ""
@@ -148,7 +149,7 @@ func _buy() -> bool:
 	for id: String in p.team:
 		if Progression.can_level_up(p, id):
 			var c := Progression.level_cost(int(p.monsters[id]["level"]), p)
-			if c < price:
+			if c < price or (c == price and Progression.level_opens_evolution(p, id) and not Progression.level_opens_evolution(p, monster)):
 				price = c
 				monster = id
 	for id: String in Research.ALL:

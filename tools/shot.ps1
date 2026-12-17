@@ -1,7 +1,8 @@
 # Bilder aus dem echten Spiel: lager.png, kampf_start.png, kampf.png (ASCII-only).
 # Fenster auf dem zweiten Bildschirm und ohne Fokus, damit der Nutzer ungestoert bleibt.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File tools/shot.ps1 -Out <Ordner> [-Size 1600x900]
-param([Parameter(Mandatory = $true)][string]$Out, [string]$Size = '1600x900')
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools/shot.ps1 -Out <Ordner> [-Size 1600x900] [-Felder]
+# -Felder nimmt nur die 15 Landschaften ohne HUD als PNG und WebP auf.
+param([Parameter(Mandatory = $true)][string]$Out, [string]$Size = '1600x900', [switch]$Felder)
 . (Join-Path $PSScriptRoot 'godot.ps1')
 Add-Type -AssemblyName System.Windows.Forms
 
@@ -19,8 +20,10 @@ try {
     $null = Invoke-GodotRun ('--headless --path "' + $script:Root + '" --import') 300
   }
   [IO.File]::WriteAllText($cfg, "[display]`nwindow/size/no_focus=true`n")
-  $r = Invoke-GodotRun ('--path "' + $script:Root + '" --position ' + $position + ' --resolution ' + $Size + ' --fixed-fps 60 -- --shot "' + $Out + '"') 180 $exe
+  $extra = if ($Felder) { ' --felder' } else { '' }
+  $r = Invoke-GodotRun ('--path "' + $script:Root + '" --position ' + $position + ' --resolution ' + $Size + ' --fixed-fps 60 -- --shot "' + $Out + '"' + $extra) 180 $exe
   $r.lines | Where-Object { $_ -cmatch '^SHOT |ERROR' } | ForEach-Object { Write-Host $_ }
+  if ($r.code -eq 0 -and ($r.lines -cmatch 'SCRIPT ERROR|Parse Error|ERROR:')) { exit 3 }
 } finally {
   Remove-Item -LiteralPath $cfg -Force -ErrorAction SilentlyContinue
   Exit-GodotTurn

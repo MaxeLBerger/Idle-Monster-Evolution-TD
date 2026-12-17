@@ -10,6 +10,12 @@ func run(main: Main) -> void:
 	if i >= 0 and i + 1 < args.size():
 		_dir = args[i + 1]
 	DirAccess.make_dir_recursive_absolute(_dir)
+	if args.has("--felder"):
+		main.profile.tutorial["done"] = true
+		if main.hub.title != null:
+			main.hub.title.play_button.pressed.emit()
+		await _fields(main, true)
+		return
 	await _save("titel")
 	if main.hub.title != null:
 		main.hub.title.play_button.pressed.emit()
@@ -58,14 +64,14 @@ func run(main: Main) -> void:
 	main.sim.open_waves.clear()
 	main.sim._queue.clear()
 	main.sim.wave_active = false
-	main.sim.wave = 9
+	main.sim.wave = 19
 	main.sim.start_wave()
 	for n in 900:
 		await get_tree().physics_frame
 	await _save("kampf_boss")
 	main.end_battle()
 	await _save("heimkehr")
-	# Kampagnen-Schau: Weltkarte, Chronik und zwei neue Biome.
+	# Kampagnen-Schau: Weltkarte, Chronik und alle Kampagnenorte.
 	for id: String in ["quellwiese", "muehlenbach", "sonnenhang", "wasserfallklamm", "basaltbruecke", "geysirbecken", "mondhain", "bernsteinhain", "urquelle"]:
 		main.profile.map_stars[id] = 3 if id != "urquelle" else 1
 		main.profile.map_best_wave[id] = MapData.new(id).campaign_waves
@@ -85,8 +91,21 @@ func run(main: Main) -> void:
 		await _save("weltkarte_boss")
 		map_screen.inspect("spiegelteich")
 		await _save("weltkarte_akt3")
+		map_screen._photo_btn.pressed.emit()
+		await _save("spielfeld")
+		map_screen._photo_btn.pressed.emit()
 		map_screen.inspect("urquelle")
 		await _save("weltkarte_akt5")
+		map_screen._travel_btn.pressed.emit()
+		await _save("schnellreise")
+		map_screen._travel_btn.pressed.emit()
+		for place_id: String in MapData.ids():
+			map_screen.inspect(place_id)
+			await _save("auswahl_" + place_id)
+		Sprache.apply("en")
+		map_screen.refresh()
+		await _save("atlas_en")
+		Sprache.apply("de")
 		var chron := map_screen.open_chronicle()
 		chron.select_enemy("nebelhirsch")
 		await _save("chronik")
@@ -96,10 +115,25 @@ func run(main: Main) -> void:
 		await _save("chronik_tagebuch")
 		chron.queue_free()
 	main.hub.close_screens()
-	for biome_id: String in ["bernsteinhain", "urquelle"]:
+	await _fields(main, false)
+
+
+func _fields(main: Main, quick: bool) -> void:
+	main.profile.map_stars.clear()
+	for biome_id: String in MapData.ids():
 		main.hub.selected_map = biome_id
 		main.start_battle()
-		await _save("kampf_" + biome_id)
+		if not quick:
+			await _save("kampf_" + biome_id)
+		main.hud.visible = false
+		await _save("ort_" + biome_id)
+		main.hud.visible = true
+		if not quick and not main.sim.map.boss_id.is_empty():
+			main.sim.wave = main.sim.map.campaign_waves - 1
+			main.sim.start_wave()
+			for n in 560:
+				main.sim.tick(1.0 / 60.0)
+			await _save("boss_" + biome_id)
 		main.end_battle()
 		main.hub.close_screens()
 		for n in 5:
@@ -112,7 +146,14 @@ func _save(label: String) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var path := _dir.path_join(label + ".png")
-	if get_viewport().get_texture().get_image().save_png(path) != OK:
+	var capture := get_viewport().get_texture().get_image()
+	if label.begins_with("ort_"):
+		var preview := _dir.path_join(label.trim_prefix("ort_") + ".webp")
+		if capture.save_webp(preview, true, 0.87) != OK:
+			push_error("Vorschau nicht gespeichert: " + preview)
+			get_tree().quit(1)
+			return
+	if capture.save_png(path) != OK:
 		push_error("Bild nicht gespeichert: " + path)
 		get_tree().quit(1)
 		return

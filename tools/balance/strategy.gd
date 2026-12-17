@@ -74,7 +74,7 @@ static func best_slot(sim: BattleSim, id: String, worst: bool = false) -> int:
 	var best := -1
 	var best_score := 0.0
 	for slot in sim.map.slots.size():
-		if sim.monsters.has(slot):
+		if sim.monsters.has(slot) or sim.is_rubble(slot):
 			continue
 		var score := sim.map.coverage(slot, reach)
 		if support:
@@ -92,7 +92,7 @@ static func casual_slot(sim: BattleSim, id: String) -> int:
 	var reach := float(MonsterCatalog.stats(id, int(sim.team[id]["stage"]), 1)["range"])
 	var free: Array = []
 	for slot in sim.map.slots.size():
-		if not sim.monsters.has(slot):
+		if not sim.monsters.has(slot) and not sim.is_rubble(slot):
 			free.append([sim.map.coverage(slot, reach), slot])
 	if free.is_empty():
 		return -1

@@ -46,9 +46,14 @@ func _init(p_map: MapData) -> void:
 	var last_dir := (map.waypoints[count - 1] - map.waypoints[count - 2]).normalized()
 	spring_dir = last_dir
 	_place_spring(map.waypoints[count - 1], last_dir)
+	if map.id == "urquelle":
+		spring = Vector2.ZERO
+		spring_radius = 1.65
+	elif map.id == "mondhain":
+		spring_radius = minf(spring_radius, 1.45)
 	gate_dir = (map.waypoints[1] - map.waypoints[0]).normalized()
 	gate = map.waypoints[0] - gate_dir * GATE_OFFSET
-	path = _round_path(map.waypoints)
+	path = map.waypoints.duplicate()
 	extra_paths = []
 	extra_gates = []
 	for raw: PackedVector2Array in map.extra_paths:
@@ -56,11 +61,14 @@ func _init(p_map: MapData) -> void:
 			continue
 		var dir := (raw[1] - raw[0]).normalized()
 		var gpos := raw[0] - dir * GATE_OFFSET
-		extra_paths.append(_round_path_with(raw, dir))
+		extra_paths.append(raw.duplicate())
 		if gpos.distance_to(gate) > 1.5:
 			extra_gates.append({"pos": gpos, "dir": dir})
-	_plan_water()
-	if theme.kind == ValleyTheme.Kind.GORGE:
+	if map.id in ["quellwiese", "wasserfallklamm"] or not MapData.MAPS.has(map.id):
+		_plan_water()
+	else:
+		fall_foot = Vector2(60, -60)
+	if map.id == "wasserfallklamm":
 		_plan_side_falls()
 
 
@@ -200,28 +208,6 @@ func _plan_side_falls() -> void:
 		if not side_falls.is_empty() and absf(foot.x - side_falls[0].x) < 6.0:
 			continue
 		side_falls.append(foot)
-
-
-func _round_path(points: PackedVector2Array) -> PackedVector2Array:
-	return _round_path_with(points, gate_dir)
-
-
-func _round_path_with(points: PackedVector2Array, start_dir: Vector2) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	# Hinter dem Tor verliert sich der Weg im Nebel.
-	out.append(points[0] - start_dir * 4.5)
-	for i in range(1, points.size() - 1):
-		var corner := points[i]
-		var before := points[i - 1]
-		var after := points[i + 1]
-		var r := minf(CORNER_RADIUS, minf(corner.distance_to(before), corner.distance_to(after)) * 0.45)
-		var a := corner + (before - corner).normalized() * r
-		var b := corner + (after - corner).normalized() * r
-		for k in 7:
-			var t := k / 6.0
-			out.append(a.lerp(corner, t).lerp(corner.lerp(b, t), t))
-	out.append(points[points.size() - 1])
-	return out
 
 
 func _plan_water() -> void:

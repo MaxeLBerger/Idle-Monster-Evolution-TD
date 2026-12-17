@@ -68,6 +68,7 @@ static func _kueken(color: Color) -> FigureBlueprint:
 		arm.tube([Vector3.ZERO, Vector3(side * 0.08, -0.08, 0.05)], [0.048, 0.04], FLUFF)
 		var foot := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.11, 0.1, 0.03), side, 0.0 if side < 0.0 else PI)
 		foot.ball(Vector3(side * 0.01, -0.05, 0.03), Vector3(0.08, 0.05, 0.1), DEEP)
+	HeroLight.leuchtling(bp, 1)
 	return bp.finish()
 
 
@@ -98,6 +99,7 @@ static func _falter(color: Color) -> FigureBlueprint:
 		arm.tube([Vector3.ZERO, Vector3(side * 0.1, -0.12, 0.08)], [0.052, 0.042], FLUFF)
 		var foot := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.11, 0.18, 0.02), side, 0.0 if side < 0.0 else PI)
 		foot.tube([Vector3.ZERO, Vector3(side * 0.02, -0.12, 0.02)], [0.052, 0.04], DEEP)
+	HeroLight.leuchtling(bp, 2)
 	return bp.finish()
 
 
@@ -145,4 +147,5 @@ static func _astral(color: Color) -> FigureBlueprint:
 	for i in 5:
 		var a := TAU * i / 5.0
 		FigureParts.star(orbit, Vector3(cos(a) * 0.82, sin(a * 2.0) * 0.24, sin(a) * 0.64), 0.062, MINT if i % 2 == 0 else GOLD)
+	HeroLight.leuchtling(bp, 3)
 	return bp.finish()

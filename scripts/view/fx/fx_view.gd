@@ -86,8 +86,10 @@ func bind(p_sim: BattleSim) -> void:
 	sim.enemy_healed.connect(_on_healed)
 	sim.enemy_split.connect(func(parent: EnemyUnit, children: Array) -> void: FxEvents.split(kit, parent, children))
 	sim.enemy_dashed.connect(func(e: EnemyUnit, _seconds: float) -> void: FxEvents.dashed(kit, e))
+	sim.guardian_cast.connect(_guardian_cast)
+	sim.guardian_interrupted.connect(_guardian_break)
 	sim.boss_phase_changed.connect(_on_boss_phase)
-	sim.boss_summoned.connect(func(_boss: EnemyUnit, minions: Array) -> void: FxEvents.summoned(kit, minions))
+	sim.boss_summoned.connect(func(boss: EnemyUnit, minions: Array) -> void: FxEvents.summoned(kit, minions, FxGuardians.tint(boss)))
 	sim.boss_breath.connect(_on_breath)
 	sim.life_restored.connect(_on_life_restored)
 
@@ -249,8 +251,13 @@ func _on_attack(m: MonsterUnit, target: EnemyUnit, victims: Array) -> void:
 	shot.style = FxStyle.of_monster(m)
 	shot.monster = m
 	shot.target = target
+	if m.id == "segling":
+		shot.reach = sim.monster_range(m)
 	shot.stage = clampi(m.stage, 1, 3)
 	shot.splash = float(m.stats.get("splash", 0.0))
+	shot.charged = m.attack_count > 0 and m.attack_count % (4 if m.id == "wogling" else 3) == 0
+	if m.id == "russling" and shot.charged:
+		shot.splash = 1.1 + m.stage * 0.23
 	var size := FxSizes.monster(m.id, m.stage)
 	var toward := Vector3(target.pos.x - m.pos.x, 0.0, target.pos.y - m.pos.y).normalized()
 	shot.origin = Vector3(m.pos.x, size.x, m.pos.y) + toward * size.z * 0.8
@@ -324,15 +331,27 @@ func _on_healed(e: EnemyUnit, amount: float, healer: EnemyUnit) -> void:
 	numbers.add(e, at, amount, HEAL_NUMBER, false, 0.7, true)
 
 
+func _guardian_cast(boss: EnemyUnit, targets: PackedVector2Array) -> void:
+	FxGuardians.release(kit, boss, targets, sim)
+	if boss.id in ["gischtkoloss", "aschefuerst", "nebelfuerst_erwacht"]:
+		_add_trauma(0.35)
+
+
+func _guardian_break(boss: EnemyUnit) -> void:
+	var at := FxGuardians.point(boss.pos, 1.48)
+	kit.ring_out(at, 2.4, 0.1, 0.44, Color("a6ffda"))
+	kit.burst(at, 14, 3.2, Color("a6ffda"))
+
+
 func _on_boss_phase(boss: EnemyUnit, _phase: int) -> void:
 	FxEvents.boss_phase(kit, boss)
-	screen.flash(Color(0.5, 0.25, 0.85), 0.16 if calm else 0.4)
+	screen.flash(FxGuardians.tint(boss), 0.11 if calm else 0.31)
 	_add_trauma(0.7)
 
 
 func _on_breath(boss: EnemyUnit, monsters: Array, _seconds: float) -> void:
 	FxEvents.breath(kit, boss, monsters)
-	screen.flash(Color(0.36, 0.28, 0.62), 0.14 if calm else 0.3)
+	screen.flash(FxGuardians.tint(boss), 0.09 if calm else 0.21)
 	_add_trauma(0.35)
 
 

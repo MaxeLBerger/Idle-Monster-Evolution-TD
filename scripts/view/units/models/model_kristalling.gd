@@ -55,6 +55,7 @@ static func _schildi(color: Color) -> FigureBlueprint:
 	_legs(bp, 0.18, 0.08, -0.22, 0.16, 0.085)
 	var tail := bp.part("tail", "", Vector3(0, 0.22, -0.35), "tail")
 	tail.crystal(Vector3.ZERO, Vector3(0, 0.08, -0.18), 0.045, CYAN, {"glow": 0.7})
+	HeroStone.kristalling(bp, 1)
 	return bp.finish()
 
 
@@ -85,6 +86,7 @@ static func _panzer(color: Color) -> FigureBlueprint:
 	var tail := bp.part("tail", "", Vector3(0, 0.36, -0.54), "tail")
 	tail.tube([Vector3.ZERO, Vector3(0, 0.04, -0.18)], [0.075, 0.05], SKIN)
 	tail.crystal(Vector3(0, 0.04, -0.15), Vector3(0, 0.16, -0.34), 0.065, CYAN, {"glow": 0.85})
+	HeroStone.kristalling(bp, 2)
 	return bp.finish()
 
 
@@ -135,4 +137,5 @@ static func _prisma(color: Color) -> FigureBlueprint:
 		var a := TAU * i / 4.0 + 0.4
 		var at := Vector3(cos(a) * 0.92, sin(a * 2.0) * 0.18, sin(a) * 0.74)
 		orbit.crystal(at - Vector3(0, 0.09, 0), at + Vector3(0, 0.12, 0), 0.05, cols[i], {"glow": 0.95})
+	HeroStone.kristalling(bp, 3)
 	return bp.finish()

@@ -49,6 +49,7 @@ static func _knirps(color: Color) -> FigureBlueprint:
 		leg.ball(Vector3(0, -0.07, 0.03), Vector3(0.09, 0.06, 0.11), DEEP)
 		var arm := bp.part("arm_" + n, "body", Vector3(side * 0.21, 0.04, 0.04), "arm", {"side": side})
 		arm.ball(Vector3(side * 0.07, -0.04, 0.04), Vector3(0.08, 0.07, 0.08), SNOW)
+	HeroWater.frostling(bp, 1)
 	return bp.finish()
 
 
@@ -71,6 +72,7 @@ static func _luchs(color: Color) -> FigureBlueprint:
 		leg.ball(Vector3(0, -0.2, 0.08), Vector3(0.11, 0.07, 0.13), DEEP)
 		var arm := bp.part("arm_" + n, "body", Vector3(side * 0.29, 0.1, 0.05), "arm", {"side": side})
 		arm.tube([Vector3.ZERO, Vector3(side * 0.14, -0.18, 0.08)], [0.09, 0.08], SNOW)
+	HeroWater.frostling(bp, 2)
 	return bp.finish()
 
 
@@ -97,4 +99,5 @@ static func _baer(color: Color) -> FigureBlueprint:
 		var arm := bp.part("arm_" + n, "body", Vector3(side * 0.44, 0.18, 0.06), "arm", {"side": side})
 		arm.tube([Vector3.ZERO, Vector3(side * 0.22, -0.32, 0.14)], [0.14, 0.13], color)
 		arm.ball(Vector3(side * 0.24, -0.36, 0.17), Vector3.ONE * 0.15, SNOW)
+	HeroWater.frostling(bp, 3)
 	return bp.finish()

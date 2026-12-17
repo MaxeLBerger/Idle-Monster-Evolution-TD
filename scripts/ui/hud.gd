@@ -90,6 +90,8 @@ func bind(p_sim: BattleSim) -> void:
 	sim.priority_changed.connect(func(_m: MonsterUnit) -> void: _refresh())
 	sim.wave_modified.connect(_on_wave_modified)
 	sim.wave_called_early.connect(func(_w: int, bonus: int) -> void: _say(tr("Vorgezogen: +%d Tau!") % bonus))
+	sim.guardian_warning.connect(func(boss: EnemyUnit) -> void: _say(tr(GuardianArts.RULES[boss.id].hint)))
+	sim.guardian_interrupted.connect(func(_boss: EnemyUnit) -> void: _say(tr("Zauber unterbrochen!")))
 	sim.boss_phase_changed.connect(_on_boss_phase)
 	sim.boss_breath.connect(func(_b: EnemyUnit, _m: Array, _s: float) -> void: _say("Nebelhauch! Die Monster sind kurz benommen."))
 	sim.rubble_cleared.connect(func(_s: int) -> void: _say("Geröll weggeräumt! Der Bauplatz ist frei."))
@@ -118,14 +120,11 @@ func show_slot(slot: int) -> void:
 		slot_panel.offset_right = 0
 		slot_panel.show_monster(sim, slot)
 		TalUi.appear(slot_panel)
-		if not right:
-			_preview.visible = false
 	elif slot >= 0 and sim.is_rubble(slot):
 		_say(tr("Geröllplatz: benötigt %d Tau zum Freiräumen.") % sim.rubble_cost(slot))
 	elif slot >= 0 and picked.is_empty() and sim.monsters.size() < sim.team.size():
 		_say("Wähle zuerst unten ein Monster.")
-	if not slot_panel.visible:
-		_preview.visible = not sim.wave_active
+	_layout_preview()
 
 
 ## Ziel der Tau-Tropfen in Bildschirmkoordinaten.
@@ -216,6 +215,7 @@ func _build() -> void:
 	_build_status(area)
 	_build_controls(area)
 	_build_bottom(area)
+	_build_preview(area)
 	_build_messages(area)
 
 	slot_panel = TalSlotPanel.new()
@@ -229,6 +229,8 @@ func _build() -> void:
 	slot_panel.sell_pressed.connect(func() -> void: sell_requested.emit(_selected_slot))
 	slot_panel.close_pressed.connect(func() -> void: show_slot(-1))
 	area.add_child(slot_panel)
+	for control: Control in [_card_row, wave_button, slot_panel]:
+		control.item_rect_changed.connect(_layout_preview, CONNECT_DEFERRED)
 
 	_pause_holder = Control.new()
 	_pause_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -308,16 +310,37 @@ func _build_status(area: Control) -> void:
 	_wave_mods.visible = false
 	wave_column.add_child(_wave_mods)
 
+
+func _build_preview(area: Control) -> void:
 	_preview = TalUi.panel("Plakette")
-	_preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_preview)
+	area.add_child(_preview)
+	_preview.minimum_size_changed.connect(_layout_preview, CONNECT_DEFERRED)
 	var list := TalUi.vbox(2)
 	_preview.add_child(list)
 	_preview_title = TalUi.label("Als Nächstes", "Leise", TalTheme.SCHRIFT_KLEIN)
 	list.add_child(_preview_title)
 	_preview_row = TalUi.vbox(3)
 	list.add_child(_preview_row)
+
+
+func _layout_preview() -> void:
+	if not picked.is_empty() or sim.wave_active:
+		_preview.hide()
+		return
+	_preview.reset_size()
+	const GAP := 12.0
+	const SIDE_GAP := 6.0
+	var button := wave_button.get_rect()
+	var card_area := _card_row.get_rect()
+	var at := Vector2(button.position.x - SIDE_GAP, button.end.y) - _preview.size
+	if at.x < card_area.end.x + SIDE_GAP:
+		at = Vector2(button.end.x, button.position.y - GAP) - _preview.size
+	var details := slot_panel.get_rect()
+	if slot_panel.visible and details.intersects(Rect2(at, _preview.size)):
+		at = Vector2(details.position.x - GAP, card_area.position.y - GAP) - _preview.size
+	_preview.position = at
+	_preview.show()
 
 
 func _build_controls(area: Control) -> void:
@@ -446,6 +469,7 @@ func _refresh() -> void:
 			slot_panel.show_monster(sim, _selected_slot)
 		else:
 			show_slot(-1)
+	_layout_preview()
 
 
 ## Fähigkeit des Monsters auf diesem Platz von Hand auslösen.
@@ -491,7 +515,6 @@ func _on_wave_started(wave: int) -> void:
 	_wave_bar.value = float(_wave_gone) / maxi(_wave_total, 1)
 	_wave_left.text = tr("noch %d") % (_wave_total - _wave_gone)
 	_show_mods(wave)
-	_preview.visible = false
 	_refresh()
 	var boss_id := ""
 	for entry: Dictionary in TalInfo.wave_preview(wave, sim):
@@ -529,7 +552,7 @@ func _notification(what: int) -> void:
 	if sim.wave_active:
 		_wave_left.text = tr("noch %d") % maxi(_wave_total - _wave_gone, sim.enemies.size())
 		_show_mods(sim.wave)
-	elif _preview.visible:
+	else:
 		_show_preview()
 	for factor: int in speed_buttons:
 		(speed_buttons[factor] as Button).tooltip_text = tr("Tempo %d (Taste F)") % factor
@@ -560,15 +583,21 @@ func _enemy_gone(leaked: bool) -> void:
 
 func _show_preview() -> void:
 	var next := sim.wave + 1
-	_preview.visible = true
 	_preview_title.text = tr("Als Nächstes: Welle %d") % next
 	TalUi.clear(_preview_row)
+	if sim.map.path_count() > 1:
+		var routes: Array[String] = []
+		for group: Dictionary in sim.preview_wave(next):
+			var code := String.chr(65 + int(group.path))
+			if not routes.has(code):
+				routes.append(code)
+		_preview_title.text += "  ·  " + " + ".join(routes)
 	var elements := false
 	for entry: Dictionary in TalInfo.wave_preview(next, sim):
 		var def: Dictionary = EnemyCatalog.ALL[entry["id"]]
 		var item := TalUi.hbox(6)
 		var orb := TalUi.icon("skull_mist", 38)
-		orb.self_modulate = (def["color"] as Color).lightened(0.35)
+		orb.texture = CampaignArt.portrait(String(entry["id"]))
 		item.add_child(orb)
 		var names := TalUi.vbox(-4)
 		names.custom_minimum_size.x = 176
@@ -589,7 +618,7 @@ func _show_preview() -> void:
 		_preview_row.add_child(item)
 	for id: String in sim.modifiers_for(next):
 		var mod: Dictionary = ModifierCatalog.ALL[id]
-		var line := TalUi.label("%s: %s" % [tr(mod["name"]), tr(mod["desc"])], "Label", TalTheme.SCHRIFT_KLEIN)
+		var line := TalUi.paragraph("%s: %s" % [tr(mod["name"]), tr(mod["desc"])], 400, "Label", TalTheme.SCHRIFT_KLEIN - 1)
 		line.add_theme_color_override("font_color", Color("cdb6ff"))
 		_preview_row.add_child(line)
 	if sim.rule.has("name"):
@@ -605,6 +634,7 @@ func _show_preview() -> void:
 		legend.add_child(TalUi.icon("shield", 18))
 		legend.add_child(TalUi.label("hält stand", "Leise", 15))
 		_preview_row.add_child(legend)
+	_layout_preview()
 
 
 func _announce(text: String, sub: String) -> void:
@@ -858,4 +888,3 @@ func _draw_cursor() -> void:
 	_cursor_ring.draw_set_transform(center, 0.0, Vector2(1.0, 0.68))
 	_cursor_ring.draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 48, Color(0.1, 0.05, 0.02, 0.7), 10.0, true)
 	_cursor_ring.draw_arc(Vector2.ZERO, radius + 2.0, 0.0, TAU, 48, Color("fffdf0"), 5.0, true)
-

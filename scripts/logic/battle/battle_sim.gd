@@ -30,6 +30,9 @@ signal shield_restored(enemy: EnemyUnit)
 signal enemy_healed(enemy: EnemyUnit, amount: float, healer: EnemyUnit)
 signal enemy_split(parent: EnemyUnit, children: Array)
 signal enemy_dashed(enemy: EnemyUnit, seconds: float)
+signal guardian_warning(boss: EnemyUnit)
+signal guardian_cast(boss: EnemyUnit, targets: PackedVector2Array)
+signal guardian_interrupted(boss: EnemyUnit)
 signal boss_phase_changed(boss: EnemyUnit, phase: int)
 signal boss_summoned(boss: EnemyUnit, minions: Array)
 signal boss_breath(boss: EnemyUnit, monsters: Array, seconds: float)
@@ -326,6 +329,12 @@ func start_wave() -> bool:
 	if map.hazard == "mondphase":
 		@warning_ignore("integer_division")
 		moon_phase = ((wave - 1) / 3) % 2
+		for m: MonsterUnit in monsters.values():
+			if m.ability.is_empty():
+				continue
+			var fraction := m.ability_left / m.ability_total
+			m.ability_total = ability_cooldown(m.ability)
+			m.ability_left = m.ability_total * fraction
 	var mods := modifiers_for(wave)
 	for g: Array in _groups(wave):
 		var path_idx := int(g[4]) if g.size() > 4 else 0
@@ -358,7 +367,7 @@ func preview_wave(wave_nr: int) -> Array:
 		var def: Dictionary = EnemyCatalog.ALL[g[0]]
 		var hp := float(def["hp"]) * hp_fac * hp_scale * _factor(mods, "hp")
 		out.append({
-			"id": g[0], "count": int(g[1]), "hp": hp,
+			"id": g[0], "path": int(g[4]) if g.size() > 4 else 0, "count": int(g[1]), "hp": hp,
 			"shield": float(def.get("shield", 0.0)) * hp_fac * hp_scale + hp * _total(mods, "shield"),
 			"weak": def.get("weak", []), "resist": def.get("resist", []), "traits": def.get("traits", []),
 		})
@@ -444,6 +453,12 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 	if sunder > 0.0:
 		break_armor(e, sunder)
 	var eff_amount := amount
+	if source.id == "klettling" and (e.slow_left > 0.0 or e.stun_left > 0.0):
+		eff_amount *= 1.6
+	if e.exposed > 0.0:
+		eff_amount *= 1.45
+	if e.link != null and e.link.alive and e.link.shield > 0 and e.link_left > 0:
+		eff_amount *= 0.48
 	# Sonnenstrahl-Anstieg (Zunderling): Folgetreffer auf dasselbe Ziel werden immer stärker.
 	if kind == "treffer" and float(source.stats.get("ramp", 0.0)) > 0.0:
 		var eid := e.get_instance_id()
@@ -454,12 +469,12 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 			source.ramp_hits = 0
 		eff_amount *= 1.0 + float(source.stats["ramp"]) * source.ramp_hits
 	# Sporenschleier (Sporenflüsterer): reduziert Schaden, solange nicht markiert/enttarnt.
-	var cloak := float(EnemyCatalog.ALL[e.id].get("cloak", 0.0))
-	if cloak > 0.0 and e.mark_left <= 0.0 and e.anti_heal_left <= 0.0 and source.element() != "licht" \
+	var cloak := 0.25 if e.veil_left > 0.0 else float(EnemyCatalog.ALL[e.id].get("cloak", 0.0))
+	if cloak > 0.0 and not _revealed(e, source) and e.mark_left <= 0.0 and e.anti_heal_left <= 0.0 and source.element() != "licht" \
 			and not bool(_relic_effect().get("reveal_spores", false)):
 		eff_amount *= 1.0 - cloak
 	# Gischt-Zone in der Wasserfallklamm: Sturm und Wasser treffen härter.
-	if map.hazard == "gischt" and source.element() in ["sturm", "wasser"]:
+	if map.hazard == "gischt" and absf(e.pos.x + 6.0) <= 4.5 and source.element() in ["sturm", "wasser"]:
 		eff_amount *= 1.15
 	e.last_effect = ElementCatalog.effect(source.element(), e.weak, e.resist)
 	e.last_kind = kind
@@ -469,6 +484,8 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 	var absorbed := 0.0
 	if e.shield > 0.0:
 		var shield_mult := (1.0 + SUNDER_SHIELD_BONUS if sunder > 0.0 else 1.0) * float(_relic_effect().get("shield_damage", 1.0))
+		if source.id == "schuerfling" and kind == "treffer":
+			shield_mult *= 2.0
 		var shield_hit := rest * shield_mult
 		absorbed = minf(e.shield, shield_hit)
 		e.shield -= absorbed
@@ -478,7 +495,7 @@ func damage_enemy(e: EnemyUnit, amount: float, source: MonsterUnit, kind: String
 	e.shield_wait = SHIELD_PAUSE
 	var dealt := 0.0
 	if rest > 0.0:
-		var armor := 0.0 if kind == "brand" or e.break_left > 0.0 else e.armor
+		var armor := 0.0 if kind == "brand" or e.exposed > 0.0 or e.break_left > 0.0 else e.armor
 		dealt = maxf(rest - armor, rest * 0.15)
 	# Tiefenfrost-Bruchschaden (Frostling): bei 4 Stapeln friert der Gegner ein und bricht mit +35 %.
 	var shatter := false
@@ -540,6 +557,10 @@ func stun_enemy(e: EnemyUnit, seconds: float, kind: String = "betaeubt") -> void
 		e.stun_left = time
 		e.stun_kind = kind
 		status_applied.emit(e, kind, time)
+		if kind == "betaeubt" and e.cast_left > 0.0:
+			e.cast_left = 0.0
+			e.cast_wait = 5.0
+			guardian_interrupted.emit(e)
 
 
 func burn_enemy(e: EnemyUnit, dps: float, seconds: float, source: MonsterUnit) -> void:
@@ -626,7 +647,7 @@ func _spawn(id: String, wave_nr: int, distance: float = 0.0, path_idx: int = 0) 
 	e.path_index = clampi(path_idx, 0, map.path_count() - 1)
 	e.max_hp = float(def["hp"]) * hp_fac * hp_scale * _factor(mods, "hp")
 	e.hp = e.max_hp
-	e.speed = float(def["speed"]) * _factor(mods, "speed") * (1.1 if map.hazard == "wind" else 1.0)
+	e.speed = float(def["speed"]) * _factor(mods, "speed")
 	e.armor = float(def["armor"]) + _total(mods, "armor")
 	e.tau = int(round(int(def["tau"]) * _factor(mods, "tau")))
 	e.weak = def.get("weak", [])
@@ -651,7 +672,34 @@ func _spawn(id: String, wave_nr: int, distance: float = 0.0, path_idx: int = 0) 
 	return e
 
 
+func _revealed(e: EnemyUnit, source: MonsterUnit) -> bool:
+	if source.pos.distance_to(e.pos) <= 2.75:
+		return true
+	if map.hazard == "sporen":
+		for light: Vector2 in MapData.SPORE_LIGHTS:
+			if light.distance_to(e.pos) <= 2.4:
+				return true
+	return false
+
+
+func active_paths(wave_number: int) -> int:
+	if map.id != "urquelle":
+		return map.path_count()
+	return 3 if wave_number >= 11 else (2 if wave_number >= 5 else 1)
+
+
+func reinforcement_path(e: EnemyUnit) -> int:
+	return (e.path_index + 1) % active_paths(e.wave)
+
+
+func hazard_time() -> float:
+	return _hazard_timer
+
+
 func _tick_hazards(dt: float) -> void:
+	if map.hazard == "wind":
+		_hazard_timer = fmod(_hazard_timer + dt, 7.0)
+		return
 	if map.hazard != "geysir":
 		return
 	_hazard_timer += dt
@@ -660,7 +708,9 @@ func _tick_hazards(dt: float) -> void:
 	_hazard_timer -= GEYSER_PERIOD
 	var hit_any := false
 	for e: EnemyUnit in enemies:
-		if e.alive and e.pos.distance_to(Vector2(0.0, 2.0)) <= 6.5:
+		if e.alive and e.pos.distance_to(MapData.STEAM_CENTER) <= MapData.STEAM_RADIUS:
+			if e.id == "gischtkoloss":
+				e.exposed = 2.5
 			slow_enemy(e, 0.4, 2.5)
 			hit_any = true
 	if hit_any:
@@ -728,7 +778,51 @@ func _update_status(e: EnemyUnit, dt: float) -> void:
 				shield_restored.emit(e)
 
 
+func _tick_family(e: EnemyUnit, dt: float) -> void:
+	e.age += dt
+	e.veil_left = maxf(0.0, e.veil_left - dt)
+	e.rush_left = maxf(0.0, e.rush_left - dt)
+	e.exposed = maxf(e.exposed - dt, 0.0)
+	if map.hazard == "wind":
+		e.wind_factor = 1.35 if _hazard_timer >= 5.0 else 1.0
+	if e.link != null:
+		e.link_left -= dt
+		if e.link_left <= 0 or not e.link.alive or e.link.shield <= 0 or (not e.is_boss() and e.pos.distance_to(e.link.pos) > 5.2):
+			e.link = null
+	match e.id:
+		"basaltkneifer":
+			var heading := (map.position_at(e.distance + 0.3, e.path_index) - e.pos).normalized()
+			if e.last_heading == Vector2.ZERO:
+				e.last_heading = heading
+			elif heading.dot(e.last_heading) < 0.72:
+				e.exposed = 2.6
+				e.last_heading = heading
+		"harzschnecke":
+			if not e.shell_lost and e.distance > map.length(e.path_index) * 0.75:
+				e.shell_lost = true
+				e.armor = 0.0
+				e.exposed = 3.0
+		"kohlenpanzer":
+			if fmod(e.age, 6.0) > 4.0:
+				e.exposed = 0.10
+		"finsterniskern":
+			if not e.reinforcement_sent and e.age >= 6.0:
+				e.reinforcement_sent = true
+				var child := _spawn("wolkenrochen", e.wave, 0.0, reinforcement_path(e))
+				child.tau = 1
+				hazard_triggered.emit("finsternis")
+		"spiegelschwan":
+			if not e.link_used and e.shield > 0:
+				for ally: EnemyUnit in enemies:
+					if ally.id in ["sporenfluesterer", "laternenraeuber"] and ally.link == null and ally.pos.distance_to(e.pos) < 4.0:
+						e.link_used = true
+						ally.link = e
+						ally.link_left = 5.0
+						break
+
+
 func _update_traits(e: EnemyUnit, dt: float) -> void:
+	_tick_family(e, dt)
 	var def: Dictionary = EnemyCatalog.ALL[e.id]
 	if e.dash_left > 0.0:
 		e.dash_left = maxf(e.dash_left - dt, 0.0)
@@ -760,13 +854,19 @@ func _heal_around(healer: EnemyUnit, rule: Dictionary) -> void:
 
 
 func _boss_actions(boss: EnemyUnit, rule: Dictionary, dt: float) -> void:
+	GuardianArts.tick(self, boss, dt)
 	boss.summon_wait -= dt
 	if boss.summon_wait <= 0.0:
 		var summon: Dictionary = rule["summon"]
 		boss.summon_wait = float(summon["every"])
 		var minions: Array = []
 		for i in int(summon["count"]):
-			var minion := _spawn(String(summon["id"]), boss.wave, maxf(boss.distance - 0.5 * i, 0.0), boss.path_index)
+			var arm := boss.path_index
+			var distance := maxf(boss.distance - 0.5 * i, 0.0)
+			if boss.id == "nebelfuerst_erwacht":
+				arm = boss_arm(boss)
+				distance = 0.0
+			var minion := _spawn(String(summon["id"]), boss.wave, distance, arm)
 			minion.tau = 1
 			minions.append(minion)
 		boss_summoned.emit(boss, minions)
@@ -777,7 +877,7 @@ func _boss_actions(boss: EnemyUnit, rule: Dictionary, dt: float) -> void:
 			boss.breath_wait = float(breath["every"])
 			var dazed := monsters_within(boss.pos, float(breath["radius"]))
 			for m: MonsterUnit in dazed:
-				m.daze_left = float(breath["seconds"])
+				m.daze_left = maxf(m.daze_left, float(breath["seconds"]))
 			if not dazed.is_empty():
 				boss_breath.emit(boss, dazed, float(breath["seconds"]))
 
@@ -794,15 +894,33 @@ func _enter_phase(boss: EnemyUnit, phase: int) -> void:
 	boss_phase_changed.emit(boss, phase)
 
 
+func boss_arm(boss: EnemyUnit) -> int:
+	return (boss.phase - 1) % active_paths(boss.wave)
+
+
 func _apply_phase(boss: EnemyUnit, phase: int) -> void:
 	var rule: Dictionary = EnemyCatalog.ALL[boss.id]["phases"][phase - 1]
 	boss.phase = phase
+	if boss.id == "schleierkoenigin" and map.id == "spiegelteich":
+		var shore := (phase - 1) % 2
+		var distance := boss.distance / map.length(boss.path_index) * map.length(shore)
+		var swan := _spawn("spiegelschwan", boss.wave, distance, shore)
+		swan.link_used = true
+		swan.tau = 1
+		boss.link = swan
+		boss.link_left = 6.0
+	if boss.id == "aschefuerst":
+		boss.armor = 0.0 if phase == 2 else float(EnemyCatalog.ALL[boss.id].armor)
+	if boss.id == "nebelfuerst_erwacht" and phase == 4:
+		boss.shield = 0.0
+		boss.max_shield = 0.0
+		boss.exposed = 4.0
 	boss.weak = rule["weak"]
 	boss.resist = rule["resist"]
 	boss.summon_wait = float(rule["summon"]["every"]) * 0.5
 	if rule.has("breath"):
 		boss.breath_wait = float(rule["breath"]["every"]) * 0.4
-	if rule.has("shield"):
+	if rule.has("shield") and not (boss.id == "nebelfuerst_erwacht" and phase == 4):
 		boss.max_shield = boss.max_hp * float(rule["shield"])
 		boss.shield = boss.max_shield
 
@@ -859,11 +977,16 @@ func _act_monsters(dt: float) -> void:
 		if target == null:
 			continue
 		m.cooldown = float(m.stats["interval"])
+		m.attack_count += 1
 		var victims: Array = _victims(m, target)
 		monster_attacked.emit(m, target, victims)
 		var damage := attack_damage(m)
 		for e: EnemyUnit in victims:
 			damage_enemy(e, damage, m)
+		if m.id == "wogling" and m.attack_count % 4 == 0 and target.alive:
+			push_enemy(target, 0.75 + 0.25 * m.stage)
+		if m.id == "taktling" and m.attack_count % 3 == 0:
+			HeroTactics.chime(self, m)
 
 
 func _cast(m: MonsterUnit, auto: bool) -> bool:
@@ -875,10 +998,11 @@ func _cast(m: MonsterUnit, auto: bool) -> bool:
 
 func _score(m: MonsterUnit, e: EnemyUnit) -> float:
 	# Der Weg als Nachkommaanteil entscheidet Gleichstände zugunsten des Vordersten.
-	var ahead := e.distance * 0.0001
+	var front := e.distance - map.length(e.path_index)
+	var ahead := front * 0.0001
 	match m.priority:
 		MonsterUnit.Priority.LAST:
-			return -e.distance
+			return -front
 		MonsterUnit.Priority.STRONG:
 			return e.hp + e.shield + ahead
 		MonsterUnit.Priority.WEAK:
@@ -886,12 +1010,14 @@ func _score(m: MonsterUnit, e: EnemyUnit) -> float:
 		MonsterUnit.Priority.FAST:
 			return e.current_speed() + ahead
 		MonsterUnit.Priority.VULNERABLE:
-			return ElementCatalog.effect(m.element(), e.weak, e.resist) * 10000.0 + e.distance
+			return ElementCatalog.effect(m.element(), e.weak, e.resist) * 10000.0 + front
 		_:
-			return e.distance
+			return front
 
 
 func _victims(m: MonsterUnit, target: EnemyUnit) -> Array:
+	if m.id == "segling":
+		return HeroTactics.lane(self, m, target, 0.49 + m.stage * 0.085)
 	var out: Array = [target]
 	var volley := int(m.stats.get("volley", 0))
 	if volley > 0:
@@ -904,6 +1030,8 @@ func _victims(m: MonsterUnit, target: EnemyUnit) -> Array:
 		for i in mini(volley + m.stage - 2, candidates.size()):
 			out.append(candidates[i])
 	var splash := float(m.stats["splash"])
+	if m.id == "russling" and m.attack_count % 3 == 0:
+		splash = 1.1 + m.stage * 0.23
 	if splash > 0.0:
 		for e in enemies:
 			if not out.has(e) and e.pos.distance_to(target.pos) <= splash:

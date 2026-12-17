@@ -66,6 +66,8 @@ static func field_map(layout: ValleyLayout) -> ImageTexture:
 	data.resize(w * h * 4)
 	data.fill(255)
 	_stamp_line(data, w, h, 0, layout.path, 0.0)
+	for extra in layout.extra_paths:
+		_stamp_line(data, w, h, 0, extra, 0.0)
 	_stamp_line(data, w, h, 1, layout.stream_in, 0.0)
 	_stamp_line(data, w, h, 1, layout.stream_out, 0.0)
 	var pool := layout.fall_foot + Vector2(0, 0.7)

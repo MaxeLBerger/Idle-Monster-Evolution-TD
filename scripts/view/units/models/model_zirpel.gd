@@ -94,6 +94,7 @@ static func _zirpe(color: Color) -> FigureBlueprint:
 	_antennae(bp, radii, 0.3, 0.0)
 	_wings(bp, "body", Vector3(0.09, 0.2, -0.02), 0.34, 0.11)
 	_legs(bp, 0.17, 0.2, 0.038, [0.06, -0.2])
+	HeroStorm.zirpel(bp, 1)
 	return bp.finish()
 
 
@@ -115,6 +116,7 @@ static func _donner(color: Color) -> FigureBlueprint:
 	_antennae(bp, radii, 0.36, 0.045)
 	_wings(bp, "body", Vector3(0.14, 0.27, -0.02), 0.56, 0.18)
 	_legs(bp, 0.27, 0.34, 0.052, [0.14, -0.14, -0.41])
+	HeroStorm.zirpel(bp, 2)
 	return bp.finish()
 
 
@@ -152,4 +154,5 @@ static func _gewitter(color: Color) -> FigureBlueprint:
 		var a := TAU * i / 3.0
 		var at := Vector3(cos(a) * 0.95, sin(a * 2.0) * 0.2, sin(a) * 0.75)
 		_bolt(orbit, [at + Vector3(0.04, 0.14, 0), at + Vector3(-0.04, 0.02, 0), at + Vector3(0.035, 0.0, 0), at + Vector3(-0.03, -0.13, 0)], 0.028)
+	HeroStorm.zirpel(bp, 3)
 	return bp.finish()

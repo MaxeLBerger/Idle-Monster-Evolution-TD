@@ -46,6 +46,7 @@ static func _falke(color: Color) -> FigureBlueprint:
 		wing.leaf(Vector3.ZERO, Vector3(side * 0.42, 0.18, -0.14), 0.14, STORM, {"end": BOLT, "glow": 0.35, "flat": 0.85})
 		var leg := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.11, 0.1, 0.02), side, 0.0 if side < 0.0 else PI)
 		leg.ball(Vector3(0, -0.06, 0.04), Vector3(0.07, 0.045, 0.09), GOLD)
+	HeroStorm.falkling(bp, 1)
 	return bp.finish()
 
 
@@ -66,6 +67,7 @@ static func _schwinge(color: Color) -> FigureBlueprint:
 		wing.leaf(Vector3.ZERO, Vector3(side * 0.72, 0.36, -0.18), 0.22, STORM, {"end": BOLT, "glow": 0.45, "flat": 0.86})
 		var leg := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.14, 0.18, 0.04), side, 0.0 if side < 0.0 else PI)
 		leg.tube([Vector3.ZERO, Vector3(0, -0.14, 0.04)], [0.06, 0.045], GOLD)
+	HeroStorm.falkling(bp, 2)
 	return bp.finish()
 
 
@@ -93,4 +95,5 @@ static func _greif(color: Color) -> FigureBlueprint:
 	for i in 5:
 		var a := TAU * i / 5.0
 		orbit.crystal(Vector3(cos(a) * 0.85, sin(a * 2.0) * 0.2, sin(a) * 0.66), Vector3(cos(a) * 0.95, sin(a * 2.0) * 0.2 + 0.18, sin(a) * 0.72), 0.055, BOLT if i % 2 == 0 else GOLD, {"glow": 0.95})
+	HeroStorm.falkling(bp, 3)
 	return bp.finish()

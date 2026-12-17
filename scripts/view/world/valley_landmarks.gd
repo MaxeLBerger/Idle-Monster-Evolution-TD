@@ -5,10 +5,11 @@ extends RefCounted
 
 static func build(stage: ValleyStage) -> void:
 	_path_stones(stage)
-	_gate(stage)
+	gates(stage)
 	_ruins(stage)
 	_lanterns(stage)
-	_bridge(stage)
+	if not stage.layout.stream_out.is_empty():
+		_bridge(stage)
 	_fence(stage)
 
 
@@ -47,7 +48,7 @@ static func _path_stones(stage: ValleyStage) -> void:
 		carry -= length
 
 
-static func _gate(stage: ValleyStage) -> void:
+static func gates(stage: ValleyStage) -> void:
 	_build_gate_at(stage, stage.layout.gate, stage.layout.gate_dir)
 	for extra: Dictionary in stage.layout.extra_gates:
 		_build_gate_at(stage, extra["pos"] as Vector2, extra["dir"] as Vector2)

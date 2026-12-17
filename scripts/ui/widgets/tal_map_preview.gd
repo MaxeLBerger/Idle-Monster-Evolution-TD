@@ -43,8 +43,8 @@ static func to_view(point: Vector2, bounds: Rect2, area: Vector2) -> Vector2:
 ## Kurze Legenden-Einträge für die Besonderheiten einer Karte: [{"color", "text"}].
 static func legend_items(m: MapData) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if m.path_count() > 1:
-		out.append({"color": Color("8c74c8"), "text": Sprache.t("%d Nebeltore") % m.path_count()})
+	if m.gate_count() > 1:
+		out.append({"color": Color("8c74c8"), "text": Sprache.t("%d Nebeltore") % m.gate_count()})
 	var counts: Dictionary = {}
 	var rubble_cost := 0
 	for key: Variant in m.special_slots:

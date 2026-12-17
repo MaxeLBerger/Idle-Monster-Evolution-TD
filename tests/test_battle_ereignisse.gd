@@ -36,7 +36,8 @@ func test_anzahl_und_vorschau() -> void:
 	var preview: Array = sim.preview_wave(1)
 	eq(int(preview[0]["count"]), 11, "mehr Gegner")
 	ok(is_equal_approx(float(preview[0]["hp"]), float(_sim().preview_wave(1)[0]["hp"]) * 0.5), "Vorschau mit Regel")
-	var bosses: Array = sim.preview_wave(10).filter(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
+	ok(not sim.preview_wave(10).any(func(e: Dictionary) -> bool: return EnemyCatalog.is_boss_id(e.id)), "Kein Aktboss im Obstgarten")
+	var bosses: Array = sim.preview_wave(20).filter(func(e: Dictionary) -> bool: return e["id"] == "nebelfuerst")
 	eq(int(bosses[0]["count"]), 1, "nur ein Nebelfürst")
 
 

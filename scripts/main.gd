@@ -116,7 +116,7 @@ func start_battle() -> void:
 	add_child(battle)
 	valley = ValleyView.new()
 	battle.add_child(valley)
-	valley.build(map)
+	valley.build(map, CampaignProgress.stars_for(profile, map.id) > 0, CampaignProgress.stars_for(profile, "urquelle") > 0)
 	camera_rig = CameraRig.new()
 	battle.add_child(camera_rig)
 	camera_rig.setup(map.bounds)
@@ -201,6 +201,8 @@ func _commit_battle_reward() -> Dictionary:
 		"moonlight": sim.moonlight,
 		"seen_enemies": sim.seen_enemies,
 	})
+	if bool(reward.get("campaign", {}).get("first_clear", false)):
+		profile.set_meta("reise_von", sim.map.id)
 	save_profile()
 	return reward
 

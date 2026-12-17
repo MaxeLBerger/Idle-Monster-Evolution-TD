@@ -79,6 +79,7 @@ static func _baby(color: Color) -> FigureBlueprint:
 		foot.ball(Vector3(side * 0.02, -0.05, 0.05), Vector3(0.105, 0.05, 0.135), DEEP)
 	var tail := bp.part("tail", "", Vector3(0, 0.18, -0.22), "tail")
 	tail.leaf(Vector3.ZERO, Vector3(0, 0.04, -0.26), 0.11, DEEP, {"flat": 0.72, "end": color.lightened(0.15)})
+	HeroWater.perling(bp, 1)
 	return bp.finish()
 
 
@@ -112,6 +113,7 @@ static func _otter(color: Color) -> FigureBlueprint:
 		leg.ball(Vector3(side * 0.04, -0.15, 0.09), Vector3(0.12, 0.05, 0.16), DEEP)
 	var tail := bp.part("tail", "", Vector3(0, 0.26, -0.24), "tail")
 	tail.leaf(Vector3.ZERO, Vector3(0, 0.08, -0.44), 0.16, color.darkened(0.1), {"flat": 0.72, "end": PEARL})
+	HeroWater.perling(bp, 2)
 	return bp.finish()
 
 
@@ -155,4 +157,5 @@ static func _fuerst(color: Color) -> FigureBlueprint:
 	for i in 5:
 		var a := TAU * i / 5.0
 		_pearl(orbit, Vector3(cos(a) * 0.84, sin(a * 2.0) * 0.22, sin(a) * 0.66), 0.055 + 0.012 * (i % 2))
+	HeroWater.perling(bp, 3)
 	return bp.finish()

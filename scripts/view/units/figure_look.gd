@@ -30,6 +30,13 @@ static func ghost() -> ShaderMaterial:
 	return _cache["ghost"]
 
 
+## Die Seifenhaut darf den Kern nicht in der Tiefenkarte verdecken.
+static func film() -> ShaderMaterial:
+	var mat := _material("film", "nebel")
+	mat.render_priority = 1
+	return mat
+
+
 static func ember() -> ShaderMaterial:
 	return _material("ember", "glut")
 

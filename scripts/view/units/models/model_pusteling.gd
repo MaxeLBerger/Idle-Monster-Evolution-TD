@@ -69,6 +69,7 @@ static func _puste(color: Color) -> FigureBlueprint:
 		var n := "l" if side < 0.0 else "r"
 		var foot := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.12, 0.1, 0.05), side, 0.0 if side < 0.0 else PI)
 		foot.ball(Vector3(side * 0.01, -0.05, 0.03), Vector3(0.09, 0.06, 0.11), STEM.darkened(0.15))
+	HeroLight.pusteling(bp, 1)
 	return bp.finish()
 
 
@@ -102,6 +103,7 @@ static func _schirm(color: Color) -> FigureBlueprint:
 		var t := bp.part("tendril_%d" % i, "body", Vector3(x, -0.14, -0.03), "sway", {"phase": i * 2.1})
 		t.tube([Vector3.ZERO, Vector3(x * 0.7, -0.12, -0.04), Vector3(x * 1.3, -0.2, 0.01)], [0.026, 0.018, 0.012], STEM, {"sides": 6})
 		t.ball(Vector3(x * 1.3, -0.22, 0.01), Vector3.ONE * 0.038, CORE, {"glow": 0.9})
+	HeroLight.pusteling(bp, 2)
 	return bp.finish()
 
 
@@ -150,4 +152,5 @@ static func _bluete(color: Color) -> FigureBlueprint:
 	for i in 5:
 		var a := TAU * i / 5.0
 		FigureParts.star(orbit, Vector3(cos(a) * 0.78, sin(a * 2.0) * 0.24, sin(a) * 0.62), 0.06, STAR)
+	HeroLight.pusteling(bp, 3)
 	return bp.finish()

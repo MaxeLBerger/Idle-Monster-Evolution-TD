@@ -17,6 +17,8 @@ static func monster(id: String, stage: int) -> UnitFigure:
 		_plans[key] = _monster_plan(id, s)
 	var figure := UnitFigure.new()
 	figure.name = "%s_%d" % [id, s]
+	figure.hero_id = id
+	figure.hero_stage = s
 	figure.setup(_plans[key])
 	return figure
 
@@ -102,4 +104,6 @@ static func _monster_plan(id: String, stage: int) -> FigureBlueprint:
 		"bernling": return ModelBernling.build(stage, color)
 		"falkling": return ModelFalkling.build(stage, color)
 		"zunderling": return ModelZunderling.build(stage, color)
+		"klettling", "russling", "wogling", "schuerfling", "segling", "taktling":
+			return HeroCompanions.build(id, stage, color)
 	return ModelFallback.build(stage, color)

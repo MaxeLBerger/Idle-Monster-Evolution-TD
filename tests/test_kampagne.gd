@@ -57,8 +57,9 @@ func test_geroell_relikte_und_mehrfach_pfade() -> void:
 	eq(sim.tau, BattleSim.START_TAU + 60, "Mühlenstein gibt +60 Tau")
 	ok(sim.clear_rubble(6), "Geröll geräumt")
 	ok(not sim.is_rubble(6) and sim.can_place("glutfunk", 6), "jetzt bebaubar")
+	sim.wave = 3 # Ab der vierten Welle greifen beide Arme gleichzeitig an.
 	sim.start_wave()
-	for i in 120:
+	for i in 240:
 		sim.tick(1.0 / 60.0)
 	ok(sim.enemies.any(func(e: EnemyUnit) -> bool: return e.path_index == 1), "Gegner laufen über zweiten Pfad")
 

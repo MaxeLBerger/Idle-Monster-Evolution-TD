@@ -11,8 +11,16 @@ const SETTINGS_PATH := "user://bench_einstellungen.cfg"
 const ENEMIES := 80
 const ENEMY_KINDS: Array[String] = ["nebling", "huscher", "motte", "panzer", "klotz", "irrlicht", "schildwicht", "pflegerin", "blase"]
 const BOSS := "nebelfuerst"
+## Nur im Belastungstest treffen die neuen Figuren aller fünf Akte aufeinander.
+const ATLAS_KINDS: Array[String] = [
+	"basaltkneifer", "blasenkugel", "spiegelschwan", "sporenfluesterer",
+	"harzschnecke", "kohlenpanzer", "wolkenrochen", "finsterniskern",
+]
+var _atlas := false
 ## Volles Team: Fläche, Einzelziel, Verlangsamung, Kette, Aura.
 const TEAM: Array[String] = ["moosling", "glutfunk", "troepfling", "zirpel", "pusteling"]
+## Zwei Fünferteams decken zusammen alle sechs Neuzugänge ab.
+const COMPANIONS: Array[String] = ["klettling", "russling", "wogling", "segling", "taktling"]
 ## Wem ein Signal-Behandler gehört, nach dem Ordner seines Skripts.
 const OWNERS := {
 	"res://scripts/view/units/": "figuren", "res://scripts/view/fx/": "effekte",
@@ -125,12 +133,19 @@ func run(main: Main) -> void:
 
 	for id: String in MonsterCatalog.ALL:
 		main.profile.monsters[id] = {"level": 10, "stage": MonsterCatalog.MAX_STAGE, "shards": 0}
-	main.profile.team = TEAM.duplicate()
+	var companions := OS.get_cmdline_user_args().has("--bench-helden")
+	main.profile.team = COMPANIONS.duplicate() if companions else TEAM.duplicate()
+	if companions:
+		print("BENCH team=", main.profile.team)
 	main.profile.tutorial["done"] = true
 	var results: Dictionary = {}
 
 	main.open_hub()
 	results["lager"] = await _measure("lager")
+	_atlas = OS.get_cmdline_user_args().has("--bench-kampagne")
+	if _atlas:
+		main.hub.selected_map = "spiegelteich"
+		print("BENCH kampagne=spiegelteich/urquelle")
 
 	_start_battle(main)
 	main.sim.wave = 4
@@ -141,11 +156,16 @@ func run(main: Main) -> void:
 	main.end_battle()
 	await get_tree().process_frame
 
+	if companions:
+		main.profile.team[2] = "schuerfling"
+		print("BENCH ansturm_team=", main.profile.team)
+	if _atlas:
+		main.hub.selected_map = "urquelle"
 	_start_battle(main)
 	for slot: int in main.sim.monsters.keys():
 		while main.sim.upgrade(slot):
 			pass
-	main.sim.wave = 10
+	main.sim.wave = main.sim.map.campaign_waves
 	main.sim.wave_active = true
 	_swarm = main.sim
 	results["ansturm"] = await _measure("ansturm")
@@ -268,19 +288,21 @@ func _fill() -> void:
 		_waves.start_wave()
 	if _swarm == null:
 		return
-	var length := _swarm.map.length()
-	if not _swarm.enemies.any(func(e: EnemyUnit) -> bool: return e.id == BOSS):
-		_spawn(BOSS, 0.05 * length)
+	var boss := _swarm.map.boss_id if _atlas else BOSS
+	var kinds := ATLAS_KINDS if _atlas else ENEMY_KINDS
+	if not _swarm.enemies.any(func(e: EnemyUnit) -> bool: return e.id == boss):
+		_spawn(boss, 0.05 * _swarm.map.length())
 	while _swarm.enemies.size() < ENEMIES:
 		# Die erste Ladung über den Weg verteilt, Nachschub nahe am Anfang.
 		var share := float(_spawned) / ENEMIES * 0.8 if _spawned < ENEMIES else fmod(_spawned * 0.618, 1.0) * 0.1
-		_spawn(ENEMY_KINDS[_spawned % ENEMY_KINDS.size()], share * length)
+		var arm := _spawned % _swarm.map.path_count()
+		_spawn(kinds[_spawned % kinds.size()], share * _swarm.map.length(arm), arm)
 
 
 ## Über die Simulation selbst, damit Schild, Heilung, Sprint und Signale stimmen.
-func _spawn(kind: String, distance: float) -> void:
+func _spawn(kind: String, distance: float, arm := 0) -> void:
 	_spawned += 1
-	_swarm.call("_spawn", kind, _swarm.wave, distance)
+	_swarm.call("_spawn", kind, _swarm.wave, distance, arm)
 
 
 func _start_battle(main: Main) -> void:

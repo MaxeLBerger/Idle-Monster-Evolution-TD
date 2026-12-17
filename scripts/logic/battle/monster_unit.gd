@@ -31,6 +31,7 @@ var daze_left: float = 0.0
 var damage_dealt: float = 0.0
 var last_target_id: int = 0
 var ramp_hits: int = 0
+var attack_count: int = 0
 
 
 func element() -> String:

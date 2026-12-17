@@ -4,19 +4,19 @@ extends RefCounted
 ## Alles bleibt abseits von Weg und Bauplätzen, geteilte Meshes für hohe Bildrate.
 
 
-static func build(stage: ValleyStage) -> void:
+static func build(stage: ValleyStage, restored := false) -> void:
 	match stage.theme.biome:
 		"wiese":
 			_cottage(stage, Vector2(-10.5, -11.4))
 			_petal_drift(stage, Color("ffd8e4"))
 		"muehle":
-			_watermill(stage, Vector2(0.0, -11.6))
 			_petal_drift(stage, Color("fff0b8"))
 		"sonnenhang":
 			_windmill(stage, Vector2(-8.5, -11.8))
 			_petal_drift(stage, Color("ffe082"))
 		"klamm":
-			_rainbow(stage)
+			if restored:
+				_rainbow(stage)
 		"basalt":
 			_basalt_columns(stage)
 		"geysir":
@@ -35,15 +35,11 @@ static func build(stage: ValleyStage) -> void:
 		"glutkessel":
 			_forge_pillars(stage)
 			_ember_rise(stage)
-		"wolkensteg":
-			_floating_isles(stage)
-			_rainbow(stage)
 		"sternenwarte":
 			_astrolabe(stage)
 			_floating_lanterns(stage)
 		"urquelle":
 			_amphitheater(stage)
-			_floating_isles(stage)
 	_special_slot_glows(stage)
 
 
@@ -77,18 +73,6 @@ static func _cottage(stage: ValleyStage, p: Vector2) -> void:
 	stage.puff(Vector3(p.x + 0.6, h + 3.0, p.y - 0.2), Vector2(1.4, 1.4), Color(0.95, 0.92, 0.90, 0.26), 0.35, 0.4)
 
 
-## Wassermühle mit hölzernem Mühlrad.
-static func _watermill(stage: ValleyStage, p: Vector2) -> void:
-	_cottage(stage, p)
-	var h := stage.layout.height(p.x + 1.4, p.y + 0.4)
-	var kit := MeshKit.new()
-	for i in 8:
-		var a := TAU * i / 8.0
-		var dir := Vector3(0, sin(a), cos(a))
-		kit.box(Transform3D(Basis(Vector3.RIGHT, a), dir * 0.6), Vector3(0.35, 0.1, 0.9), Color("8a5e3c"))
-	stage.add(kit.mesh(), stage.prop_mat, Transform3D(Basis.IDENTITY, Vector3(p.x + 1.4, maxf(h, 0.4) + 0.9, p.y + 0.4)))
-
-
 ## Windrad auf dem Sonnenhang.
 static func _windmill(stage: ValleyStage, p: Vector2) -> void:
 	var h := stage.layout.height(p.x, p.y)
@@ -96,11 +80,19 @@ static func _windmill(stage: ValleyStage, p: Vector2) -> void:
 	var rng := stage.rng
 	kit.tube(PackedVector3Array([Vector3(0, -0.2, 0), Vector3(0, 3.2, 0)]), PackedFloat32Array([0.95, 0.55]), 8, Color("ece0c2"), true)
 	kit.tier(Vector3(0, 3.1, 0), 0.72, 0.85, 8, Color("d96a45"), Color("a64d32"), rng, 0.08)
+	var tower := Transform3D(Basis(Vector3.UP, 0.22), Vector3(p.x, h - 0.1, p.y))
+	stage.add(kit.mesh(), stage.prop_mat, tower)
+	kit = MeshKit.new()
 	for i in 4:
 		var a := i * PI * 0.5 + 0.35
-		kit.box(Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a) * 1.15, 2.7 + sin(a) * 1.15, 0.7)),
+		kit.box(Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a) * 1.15, sin(a) * 1.15, 0)),
 				Vector3(2.2, 0.38, 0.06), Color("f5e9c8"))
-	stage.add(kit.mesh(), stage.prop_mat, Transform3D(Basis(Vector3.UP, 0.22), Vector3(p.x, h - 0.1, p.y)))
+		kit.box(Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a) * 1.27, sin(a) * 1.27, 0.045)),
+				Vector3(2.48, 0.12, 0.09), Color("8c5236"))
+	kit.blob(Vector3.ZERO, Vector3.ONE * 0.31, Color("efad46"), Color("a45b31"), rng)
+	var vanes := stage.add(kit.mesh(), stage.prop_mat, tower.translated_local(Vector3(0, 2.7, 0.8)))
+	if not stage.calm and vanes.is_inside_tree():
+		vanes.create_tween().set_loops().tween_property(vanes, "rotation:z", -TAU, 15.0).as_relative()
 
 
 ## Sanfter Regenbogen-Schimmer in der Gischt.
@@ -124,7 +116,13 @@ static func _basalt_columns(stage: ValleyStage) -> void:
 	var layout := stage.layout
 	var rng := stage.rng
 	var kit := MeshKit.new()
-	kit.tube(PackedVector3Array([Vector3(0, -0.3, 0), Vector3(0, 2.4, 0)]), PackedFloat32Array([0.52, 0.48]), 6, Color("4b5064"), true)
+	kit.tube(PackedVector3Array([Vector3(0, -10, 0), Vector3(0, 2.4, 0)]), PackedFloat32Array([1.54, 0.86]), 6, Color("4b5064"), true)
+	kit.tube(PackedVector3Array([Vector3.UP * 2.24, Vector3.UP * 2.42]), PackedFloat32Array([0.89, 0.86]), 6, Color("7278a3"))
+	for j in 3:
+		var base := Vector3(cos(j * 2.1), 0, sin(j * 2.1)) * 0.41
+		kit.glow = 0.34
+		kit.tube(PackedVector3Array([base + Vector3.UP * 2.4, base * 1.28 + Vector3.UP * 2.93, base * 1.58 + Vector3.UP * (3.23 + j * 0.28)]),
+				PackedFloat32Array([0.18, 0.23, 0.01]), 5, Color("7291e0") if j % 2 else Color("85e5e3"))
 	var col := kit.mesh()
 	var field := layout.field
 	var x := field.position.x - 1.5
@@ -201,9 +199,9 @@ static func _prayer_flags(stage: ValleyStage) -> void:
 	var colors: Array[Color] = [Color("ff8c52"), Color("ffd966"), Color("7ce8e0"), Color("d8a4ff")]
 	for side: float in [-1.0, 1.0]:
 		var x := side * 12.5
-		var z := layout.field.position.y - 1.2
+		var z := -5.3
 		var h := layout.height(x, z)
-		kit.tube(PackedVector3Array([Vector3(x, h - 0.2, z), Vector3(x, h + 3.2, z)]), PackedFloat32Array([0.1, 0.06]), 6, Color("7d5639"), true)
+		kit.tube(PackedVector3Array([Vector3(x, h - 0.8, z), Vector3(x, h + 3.2, z)]), PackedFloat32Array([0.1, 0.06]), 6, Color("7d5639"), true)
 		for k in 4:
 			kit.box(Transform3D(Basis(Vector3.UP, 0.2), Vector3(x + side * -0.55 - k * side * 0.45, h + 2.7 - k * 0.14, z)),
 					Vector3(0.42, 0.52, 0.04), colors[k % colors.size()])
@@ -243,18 +241,6 @@ static func _ember_rise(stage: ValleyStage) -> void:
 	stage.motes(points, 0.16, Color("ffbe54"), 2.8, 1.1, 0.7)
 
 
-## Schwebende Felsinseln im Wolkenmeer.
-static func _floating_isles(stage: ValleyStage) -> void:
-	var rng := stage.rng
-	var kit := MeshKit.new()
-	kit.tier(Vector3(0, 0.5, 0), 1.6, 0.65, 7, Color("7ccca0"), Color("549678"), rng, 0.1)
-	kit.tier(Vector3(0, -0.5, 0), 1.45, -1.5, 7, Color("9698b2"), Color("646888"), rng, 0.16)
-	var isle := kit.mesh()
-	for spot: Array in [[-18.0, 2.2, -16.0, 1.1], [18.5, 3.0, -15.5, 1.25], [-9.0, 4.2, -20.0, 0.9], [10.0, 3.6, -21.0, 1.0]]:
-		stage.place(isle, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(spot[3])),
-				Vector3(float(spot[0]), float(spot[1]), float(spot[2]))), Color.WHITE, null, false)
-
-
 ## Messing-Sternenringe für die Sternenwarte.
 static func _astrolabe(stage: ValleyStage) -> void:
 	var kit := MeshKit.new()
@@ -278,6 +264,9 @@ static func _amphitheater(stage: ValleyStage) -> void:
 	var rng := stage.rng
 	kit.tube(PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 3.6, 0)]), PackedFloat32Array([0.45, 0.38]), 8, Color("f0e8d4"), true)
 	kit.box(Transform3D(Basis.IDENTITY, Vector3(0, 3.7, 0)), Vector3(1.1, 0.3, 1.1), Color("ffd66b"), rng, 0.02)
+	kit.tube(PackedVector3Array([Vector3.UP * 3.75, Vector3.UP * 4.12]), PackedFloat32Array([0.58, 0.26]), 8, Color("f7ddb3"))
+	kit.glow = 0.68
+	kit.tube(PackedVector3Array([Vector3.UP * 4, Vector3.UP * 4.35, Vector3.UP * 4.94]), PackedFloat32Array([0.21, 0.34, 0.01]), 6, Color("7bf2eb"))
 	var pillar := kit.mesh()
 	for i in 6:
 		var a := lerpf(-0.9, 0.9, i / 5.0)

@@ -8,12 +8,12 @@ signal changed
 signal team_requested
 
 const ACT_ROMAN: Array[String] = ["I", "II", "III", "IV", "V"]
-const CARD_SIZE := Vector2(262, 294)
+const CARD_SIZE := Vector2(248, 258)
 ## Positionen der 3 Orts-Karten im Akt-Panorama (Anteil an Breite/Höhe).
 const STAGE_ANCHORS: Array[Vector2] = [
-	Vector2(0.195, 0.63),
-	Vector2(0.500, 0.53),
-	Vector2(0.805, 0.44),
+	Vector2(0.19, 0.60),
+	Vector2(0.50, 0.39),
+	Vector2(0.81, 0.56),
 ]
 
 var profile: Profile
@@ -33,11 +33,14 @@ var _act_tabs: Dictionary = {}
 var _act_badges: Dictionary = {}
 var _stars_plate: PanelContainer
 var _stars_label: Label
-var _journey_strip: _JourneyStrip
+var _journey_strip: GridContainer
 var _canvas: _ActPanorama
 var _prev_act_btn: Button
 var _next_act_btn: Button
-var _card_parts: Dictionary = {}
+var _travel: PanelContainer
+var _travel_btn: Button
+var _photo_btn: Button
+var _photo: TextureRect
 var _chest_buttons: Array[Button] = []
 var _act_star_bar: TalBar
 var _act_star_label: Label
@@ -103,17 +106,6 @@ func _init(p_profile: Profile, p_selected: String) -> void:
 	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_row.add_child(left_col)
 
-	# 1. Gesamte Kampagnen-Reiseleiste (alle 5 Akte und alle 15 Orte direkt erreichbar)
-	var strip_panel := TalUi.panel("Plakette")
-	strip_panel.custom_minimum_size.y = 74
-	left_col.add_child(strip_panel)
-	_journey_strip = _JourneyStrip.new(profile, selected)
-	_journey_strip.custom_minimum_size = Vector2(0, 54)
-	_journey_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_journey_strip.resized.connect(_layout_world_pins)
-	strip_panel.add_child(_journey_strip)
-	_build_world_pins()
-
 	# 2. Illustriertes Akt-Panorama mit 3 großen Orts-Karten samt Kartenvorschau
 	var map_frame := TalUi.panel("Mulde")
 	map_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -127,6 +119,33 @@ func _init(p_profile: Profile, p_selected: String) -> void:
 	_canvas.resized.connect(_layout_stage_cards)
 	map_frame.add_child(_canvas)
 	_build_stage_cards()
+	_travel_btn = TalUi.button("Schnellreise", "map", "PergamentKnopf", Vector2(178, 64))
+	_travel_btn.add_theme_font_size_override("font_size", 17)
+	_travel_btn.add_theme_constant_override("icon_max_width", 26)
+	_travel_btn.pressed.connect(func() -> void:
+		_travel.visible = not _travel.visible
+		_photo_btn.visible = not _travel.visible)
+	_canvas.add_child(_travel_btn)
+	_travel = TalUi.panel("Plakette")
+	_canvas.add_child(_travel)
+	_travel.hide()
+	_journey_strip = GridContainer.new()
+	_journey_strip.columns = 3
+	_travel.add_child(_journey_strip)
+	_photo = TextureRect.new()
+	_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_photo.mouse_filter = Control.MOUSE_FILTER_STOP
+	_canvas.add_child(_photo)
+	_photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photo.hide()
+	_photo_btn = TalUi.button("Spielfeld", "map", "PergamentKnopf", Vector2(178, 64))
+	_photo_btn.add_theme_font_size_override("font_size", 17)
+	_photo_btn.add_theme_constant_override("icon_max_width", 26)
+	_photo_btn.pressed.connect(func() -> void: _show_field(not _photo.visible))
+	_canvas.add_child(_photo_btn)
+	_build_world_pins()
+	_layout_stage_cards()
 
 	# 3. Untere Akt-Truhen-Leiste
 	left_col.add_child(_build_chest_bar())
@@ -139,11 +158,17 @@ func _init(p_profile: Profile, p_selected: String) -> void:
 
 func _ready() -> void:
 	super()
+	if profile.has_meta("reise_von"):
+		var origin := String(profile.get_meta("reise_von"))
+		profile.remove_meta("reise_von")
+		inspect(origin)
+		if not ValleyView.calm_motion:
+			_canvas.travel(origin)
 	TalUi.focus(fight_button if CampaignProgress.is_unlocked(profile, selected) else choose_buttons.get(selected))
 
 
 func refresh() -> void:
-	_refresh_all()
+	_show_field(false)
 
 
 ## Wählt die Karte fürs Lager und schließt das Fenster. false, wenn sie noch gesperrt ist.
@@ -156,6 +181,20 @@ func choose(id: String) -> bool:
 	return true
 
 
+func _show_field(showing: bool) -> void:
+	_photo.texture = load("res://assets/ui/kampagne/felder/%s.webp" % selected) if showing else null
+	_photo.visible = showing
+	_photo_btn.text = tr("Reisekarte") if showing else tr("Spielfeld")
+	_canvas.showing_field = showing
+	_canvas.queue_redraw()
+	for control: Control in _canvas.get_children():
+		if control != _photo and control != _photo_btn:
+			control.visible = false
+	if not showing:
+		_travel_btn.show()
+		_refresh_all()
+
+
 func inspect(id: String) -> void:
 	if not MapData.MAPS.has(id):
 		return
@@ -164,21 +203,26 @@ func inspect(id: String) -> void:
 	if CampaignProgress.stars_for(profile, id) == 0:
 		moonlight = false
 	_chest_toast.visible = false
-	_refresh_all()
+	_show_field(false)
 
 
 func _build_world_pins() -> void:
 	world_pins.clear()
 	for id: String in MapData.ids():
 		var pin := Button.new()
-		pin.custom_minimum_size = Vector2(54, 32)
-		pin.focus_mode = Control.FOCUS_NONE
+		pin.custom_minimum_size = Vector2(0, 76)
+		pin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pin.icon = CampaignArt.place(id)
+		pin.expand_icon = true
+		pin.add_theme_constant_override("icon_max_width", 64)
+		pin.clip_text = true
+		pin.focus_mode = Control.FOCUS_ALL
 		pin.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		pin.add_theme_font_size_override("font_size", 13)
+		pin.add_theme_font_size_override("font_size", 17)
 		pin.pressed.connect(func() -> void: inspect(id))
 		_journey_strip.add_child(pin)
 		world_pins[id] = pin
-	_layout_world_pins()
 
 
 func _style_world_pin(pin: Button, kind: TalTheme.Knopf, dark_text: bool) -> void:
@@ -199,89 +243,22 @@ func _style_world_pin(pin: Button, kind: TalTheme.Knopf, dark_text: bool) -> voi
 	pin.add_theme_constant_override("outline_size", 1 if dark_text else 4)
 
 
-func _layout_world_pins() -> void:
-	var w := _journey_strip.size.x if _journey_strip.size.x > 100.0 else 1080.0
-	var h := _journey_strip.size.y if _journey_strip.size.y > 20.0 else 54.0
-	var ids := MapData.ids()
-	for i in ids.size():
-		var id := String(ids[i])
-		var act_idx := int(MapData.MAPS[id]["act"]) - 1
-		var stage_idx := int(MapData.MAPS[id]["stage"]) - 1
-		var zone_w := w / 5.0
-		var cx := act_idx * zone_w + (0.19 + stage_idx * 0.31) * zone_w
-		var pin: Button = world_pins[id]
-		pin.size = Vector2(54, 32)
-		pin.position = Vector2(cx - 27.0, h - 34.0)
-	_journey_strip.queue_redraw()
-
-
 func _build_stage_cards() -> void:
-	choose_buttons.clear()
-	_card_parts.clear()
 	for id: String in MapData.ids():
 		var card := Button.new()
-		card.custom_minimum_size = CARD_SIZE
-		card.size = CARD_SIZE
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.focus_mode = Control.FOCUS_ALL
+		card.accessibility_name = tr(String(MapData.MAPS[id]["name"]))
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		card.pressed.connect(func() -> void: inspect(id))
-
-		var margin := MarginContainer.new()
-		margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		margin.add_theme_constant_override("margin_left", 14)
-		margin.add_theme_constant_override("margin_right", 14)
-		margin.add_theme_constant_override("margin_top", 10)
-		margin.add_theme_constant_override("margin_bottom", 14)
-		card.add_child(margin)
-
-		var col := TalUi.vbox(5)
-		margin.add_child(col)
-
-		var top_row := TalUi.hbox(6)
-		col.add_child(top_row)
-		var code_lbl := TalUi.label(MapData.stage_code(id), "Tinte", TalTheme.SCHRIFT_KLEIN)
-		code_lbl.add_theme_font_override("font", TalTheme.font(0.9))
-		top_row.add_child(code_lbl)
-		var name_lbl := TalUi.label("", "Tinte", 18)
-		name_lbl.add_theme_font_override("font", TalTheme.font(0.85))
-		name_lbl.clip_text = true
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top_row.add_child(name_lbl)
-		var badge_icon := TalUi.icon("map", 24)
-		top_row.add_child(badge_icon)
-
-		var mini_preview := TalMapPreview.new(id, false, true)
-		mini_preview.custom_minimum_size = Vector2(230, 120)
-		mini_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(mini_preview)
-
-		var mid_row := TalUi.hbox(6)
-		mid_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_child(mid_row)
-		var stars_box := TalUi.hbox(3)
-		mid_row.add_child(stars_box)
-		mid_row.add_child(TalUi.stretch())
-		var waves_lbl := TalUi.label("", "TinteLeise", 15)
-		mid_row.add_child(waves_lbl)
-
-		var status_pill := TalUi.panel("Plakette")
-		status_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var pill_lbl := TalUi.centered("", "Titel", 15)
-		status_pill.add_child(pill_lbl)
-		col.add_child(status_pill)
-
+		card.focus_entered.connect(_canvas.queue_redraw)
+		card.focus_exited.connect(_canvas.queue_redraw)
+		card.mouse_entered.connect(_canvas.queue_redraw)
+		card.mouse_exited.connect(_canvas.queue_redraw)
 		_canvas.add_child(card)
 		choose_buttons[id] = card
-		_card_parts[id] = {
-			"code": code_lbl,
-			"name": name_lbl,
-			"icon": badge_icon,
-			"preview": mini_preview,
-			"stars": stars_box,
-			"waves": waves_lbl,
-			"pill": status_pill,
-			"pill_label": pill_lbl,
-		}
+	_canvas.cards = choose_buttons
 
 	_prev_act_btn = TalUi.icon_button("back", "Voriger Akt", 58, "PergamentKnopf")
 	_prev_act_btn.pressed.connect(func() -> void:
@@ -321,8 +298,13 @@ func _layout_stage_cards() -> void:
 	if _next_act_btn != null:
 		_next_act_btn.position = Vector2(w - 68.0, h * 0.56 - 29.0)
 	if goal_button != null:
-		goal_button.size = Vector2(186, 54)
+		goal_button.size = Vector2(186, 64)
 		goal_button.position = Vector2(w - 202.0, 14.0)
+	if _travel_btn != null:
+		_travel_btn.position = Vector2(w - 394, 14)
+		_photo_btn.position = Vector2(16, h - 78)
+		_travel.position = Vector2(18, 88)
+		_travel.size = Vector2(w - 36, h - 108)
 	_canvas.queue_redraw()
 
 
@@ -474,13 +456,14 @@ func _start_selected_battle() -> void:
 
 
 func _refresh_all() -> void:
+	_photo_btn.visible = not _travel.visible
 	var total := CampaignProgress.total_stars(profile)
 	var bonus_pct := roundi(CampaignProgress.idle_star_bonus(profile) * 100.0)
 	_stars_label.text = "%d / %d" % [total, CampaignCatalog.max_stars()]
 	_stars_plate.tooltip_text = tr("Kampagnen-Sterne: +%d %% Dauer-Bonus auf die Schatztruhe") % bonus_pct
 
 	var frontier := CampaignProgress.recommended_map(profile)
-	goal_button.visible = selected != frontier
+	goal_button.visible = selected != frontier and not _photo.visible
 
 	for aid: int in _act_tabs:
 		var tb: Button = _act_tabs[aid]
@@ -493,14 +476,13 @@ func _refresh_all() -> void:
 		TalUi.set_badge(_act_badges[aid], str(ready_chests) if ready_chests > 0 else "")
 
 	# 15-Orte-Reiseleiste aktualisieren
-	_journey_strip.selected = selected
-	_journey_strip.active_act = _active_act
+	_travel.hide()
 	for id: String in world_pins:
 		var pin: Button = world_pins[id]
 		var open := CampaignProgress.is_unlocked(profile, id)
 		var stars := CampaignProgress.stars_for(profile, id)
 		var code := MapData.stage_code(id)
-		pin.text = "%s ★%d" % [code, stars] if stars > 0 else code
+		pin.text = code + "  " + tr(String(MapData.MAPS[id].name)) + ("  ★%d" % stars if stars > 0 else "")
 		if id == selected:
 			_style_world_pin(pin, TalTheme.Knopf.GOLD, true)
 		elif id == frontier:
@@ -509,6 +491,10 @@ func _refresh_all() -> void:
 			_style_world_pin(pin, TalTheme.Knopf.PERGAMENT, true)
 		else:
 			_style_world_pin(pin, TalTheme.Knopf.HOLZ, false)
+		var font_size := 17
+		while font_size > 13 and pin.get_theme_font("font").get_string_size(pin.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 248:
+			font_size -= 1
+		pin.add_theme_font_size_override("font_size", font_size)
 		pin.tooltip_text = "%s · %s" % [code, tr(String(MapData.MAPS[id]["name"]))]
 	_journey_strip.queue_redraw()
 
@@ -516,70 +502,15 @@ func _refresh_all() -> void:
 	_canvas.selected = selected
 	_canvas.active_act = _active_act
 	_canvas.queue_redraw()
-	_prev_act_btn.visible = _active_act > 1
-	_next_act_btn.visible = _active_act < CampaignCatalog.ACTS.size()
+	_prev_act_btn.visible = _active_act > 1 and not _photo.visible
+	_next_act_btn.visible = _active_act < CampaignCatalog.ACTS.size() and not _photo.visible
 
 	for id: String in choose_buttons:
 		var def: Dictionary = MapData.MAPS[id]
 		var card: Button = choose_buttons[id]
 		var in_act := int(def["act"]) == _active_act
-		card.visible = in_act
-		var open := CampaignProgress.is_unlocked(profile, id)
-		var stars := CampaignProgress.stars_for(profile, id)
-		var moon_done := CampaignProgress.has_moonlight(profile, id)
-		var is_boss := not String(def["boss"]).is_empty()
-		card.theme_type_variation = &"GoldKnopf" if id == selected else (&"PergamentKnopf" if open else &"")
+		card.visible = in_act and not _photo.visible
 		card.tooltip_text = "%s · %s" % [MapData.stage_code(id), tr(String(def["name"]))]
-
-		var parts: Dictionary = _card_parts[id]
-		var light_card := id == selected or open
-		var title_var := "Tinte" if light_card else "Label"
-		var sub_var := "TinteLeise" if light_card else "Leise"
-		(parts["code"] as Label).theme_type_variation = title_var
-		var name_lbl: Label = parts["name"]
-		name_lbl.text = tr(String(def["name"]))
-		name_lbl.theme_type_variation = title_var
-		(parts["icon"] as TextureRect).texture = TalUi.icon_texture("lock" if not open else ("skull_mist" if is_boss else ("check" if moon_done else "map")))
-		(parts["preview"] as TalMapPreview).set_map(id, not open)
-
-		var stars_box: HBoxContainer = parts["stars"]
-		TalUi.clear(stars_box)
-		if open:
-			for s_i in CampaignCatalog.MAX_STARS_PER_MAP:
-				stars_box.add_child(TalUi.icon("star" if s_i < stars else "star_empty", 24))
-		else:
-			stars_box.add_child(TalUi.icon("lock", 22))
-		var waves_lbl: Label = parts["waves"]
-		waves_lbl.theme_type_variation = sub_var
-		var best_w := CampaignProgress.map_best_wave(profile, id)
-		waves_lbl.text = (tr("%d / %d Wellen") % [best_w, int(def["waves"])]) if (open and stars == 0 and best_w > 0) else (tr("%d Wellen") % int(def["waves"]))
-
-		var pill_lbl: Label = parts["pill_label"]
-		var stage_cfg := CampaignCatalog.stage_info(id)
-		var fc_monster := String((stage_cfg.get("first_clear", {}) as Dictionary).get("monster", ""))
-		if id == frontier:
-			pill_lbl.text = tr("★ Nächstes Ziel")
-			pill_lbl.add_theme_color_override("font_color", Color("a8f07a"))
-		elif not open:
-			if not fc_monster.is_empty() and MonsterCatalog.ALL.has(fc_monster):
-				pill_lbl.text = tr("Wächter · +%s") % tr(MonsterCatalog.stage_name(fc_monster, 1))
-				pill_lbl.add_theme_color_override("font_color", Color("ffd46b"))
-			else:
-				var prev := CampaignCatalog.prev_map(id)
-				pill_lbl.text = tr("Ab %s") % tr(String(MapData.MAPS[prev]["name"])) if not prev.is_empty() else tr("Gesperrt")
-				pill_lbl.add_theme_color_override("font_color", TalTheme.SCHRIFT_LEISE)
-		elif stars == 0:
-			if not fc_monster.is_empty() and MonsterCatalog.ALL.has(fc_monster):
-				pill_lbl.text = tr("Erstabschluss: +%s") % tr(MonsterCatalog.stage_name(fc_monster, 1))
-			else:
-				pill_lbl.text = tr("Bereit zum Aufbruch")
-			pill_lbl.add_theme_color_override("font_color", Color("ffe082"))
-		elif moon_done:
-			pill_lbl.text = tr("Mondlicht gemeistert")
-			pill_lbl.add_theme_color_override("font_color", TalTheme.LEUCHTEN)
-		else:
-			pill_lbl.text = tr("Mondlicht offen (+60 ◆)")
-			pill_lbl.add_theme_color_override("font_color", Color("d8c8ff"))
 
 	_refresh_chests()
 	_refresh_detail()
@@ -690,50 +621,21 @@ func _refresh_detail() -> void:
 	TalUi.clear(_enemies_row)
 	_enemies_row.add_child(TalUi.label(tr("Gegner:"), "TinteLeise", 14))
 	var enemies := CampaignCatalog.key_enemies(selected)
-	var shown_enemies: Array[String] = []
-	var char_budget := 0
-	if not boss_id.is_empty() and EnemyCatalog.ALL.has(boss_id):
-		shown_enemies.append(boss_id)
-		char_budget += tr(String(EnemyCatalog.ALL[boss_id]["name"])).length()
 	for eid: String in enemies:
-		if shown_enemies.has(eid) or shown_enemies.size() >= 3 or not EnemyCatalog.ALL.has(eid):
-			continue
-		var ename := tr(String(EnemyCatalog.ALL[eid]["name"]))
-		if shown_enemies.size() >= 2 and char_budget + ename.length() > 28:
-			continue
-		shown_enemies.append(eid)
-		char_budget += ename.length()
-	var pill_style := StyleBoxFlat.new()
-	pill_style.bg_color = Color(0.20, 0.13, 0.08, 0.92)
-	pill_style.border_color = Color("b68a42")
-	pill_style.set_border_width_all(1)
-	pill_style.set_corner_radius_all(8)
-	pill_style.content_margin_left = 7
-	pill_style.content_margin_right = 8
-	pill_style.content_margin_top = 3
-	pill_style.content_margin_bottom = 3
-	for eid: String in shown_enemies:
-		if not EnemyCatalog.ALL.has(eid):
-			continue
-		var edef: Dictionary = EnemyCatalog.ALL[eid]
-		var is_b := EnemyCatalog.is_boss_id(eid)
-		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", pill_style)
-		var row := TalUi.hbox(4)
-		chip.add_child(row)
-		var orb := TalUi.icon("skull_mist", 18 if not is_b else 20)
-		orb.self_modulate = (edef["color"] as Color).lightened(0.38)
-		row.add_child(orb)
-		var elbl := TalUi.label(tr(String(edef["name"])), "Titel" if is_b else "Label", 13)
-		row.add_child(elbl)
-		var tip_lines: Array[String] = [tr(String(edef["name"]))]
-		var weak: Array = edef.get("weak", [])
-		if not weak.is_empty():
-			tip_lines.append(tr("Schwach: %s") % TalInfo.element_list(weak))
-		var traits := TalInfo.trait_names(eid)
-		if not traits.is_empty():
-			tip_lines.append(traits)
-		chip.tooltip_text = "\n".join(tip_lines)
+		var chip := Button.new()
+		chip.icon = CampaignArt.portrait(eid)
+		chip.expand_icon = true
+		chip.custom_minimum_size = Vector2(64, 64)
+		chip.add_theme_constant_override("icon_max_width", 58)
+		chip.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		var secret := EnemyCatalog.is_boss_id(eid) and not profile.seen_enemies.has(eid)
+		if secret:
+			chip.self_modulate = Color("372c44")
+		var enemy: Dictionary = EnemyCatalog.ALL[eid]
+		chip.tooltip_text = tr(String(enemy.name)) + (" · ?" if secret else "\n" + tr(String(enemy.desc)))
+		chip.pressed.connect(func() -> void:
+			var book := open_chronicle()
+			book.select_enemy(eid))
 		_enemies_row.add_child(chip)
 
 	# Empfohlene Elemente & Abgleich mit dem Team
@@ -857,7 +759,7 @@ func _focus_act(aid: int) -> void:
 		if CampaignProgress.stars_for(profile, selected) == 0:
 			moonlight = false
 	_chest_toast.visible = false
-	_refresh_all()
+	_show_field(false)
 
 
 func open_chronicle() -> TalChronicleScreen:
@@ -876,6 +778,10 @@ func open_chronicle() -> TalChronicleScreen:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and _is_topmost() and (_travel.visible or _photo.visible) and event.is_action_pressed("ui_cancel"):
+		_show_field(false)
+		get_viewport().set_input_as_handled()
+		return
 	super(event)
 	if event.is_echo() or not event.is_pressed() or not is_visible_in_tree() or not _is_topmost():
 		return
@@ -895,172 +801,128 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and profile != null and _stars_label != null:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and profile != null and _travel != null and fight_button != null:
 		_refresh_all()
 
 
-## Kompakte 15-Orte-Reiseleiste über alle 5 Akte hinweg.
-class _JourneyStrip extends Control:
-	var profile: Profile
-	var selected: String
-	var active_act: int = 1
-
-	func _init(p_profile: Profile, p_selected: String) -> void:
-		profile = p_profile
-		selected = p_selected
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var zone_w := w / 5.0
-		var font := TalTheme.font(0.8)
-		for i in CampaignCatalog.ACTS.size():
-			var act: Dictionary = CampaignCatalog.ACTS[i]
-			var x0 := i * zone_w
-			var col: Color = act["color"]
-			var bg := Rect2(x0 + 2.0, 0.0, zone_w - 4.0, h)
-			var is_active := (i + 1) == active_act
-			draw_rect(bg, Color(col.r, col.g, col.b, 0.24 if is_active else 0.10), true)
-			if is_active:
-				draw_rect(Rect2(x0 + 4.0, 0.0, zone_w - 8.0, 3.0), TalTheme.MESSING_HELL, true)
-			var title := "%s · %s" % [ACT_ROMAN[i], tr(String(act["name"]))]
-			draw_string(font, Vector2(x0 + 8.0, 15.0), title, HORIZONTAL_ALIGNMENT_LEFT, zone_w - 16.0, 13,
-				TalTheme.MESSING_HELL if is_active else TalTheme.SCHRIFT_LEISE)
-
-		# Verbindungslinie zwischen allen 15 Orten
-		var ids := MapData.ids()
-		var py := h - 19.0
-		for i in range(1, ids.size()):
-			var a_id := String(ids[i - 1])
-			var b_id := String(ids[i])
-			var ax := (int(MapData.MAPS[a_id]["act"]) - 1) * zone_w + (0.19 + (int(MapData.MAPS[a_id]["stage"]) - 1) * 0.31) * zone_w
-			var bx := (int(MapData.MAPS[b_id]["act"]) - 1) * zone_w + (0.19 + (int(MapData.MAPS[b_id]["stage"]) - 1) * 0.31) * zone_w
-			var cleared := CampaignProgress.stars_for(profile, a_id) > 0
-			var open := CampaignProgress.is_unlocked(profile, b_id)
-			draw_line(Vector2(ax, py), Vector2(bx, py), Color("1c1008", 0.75), 6.0, true)
-			draw_line(Vector2(ax, py), Vector2(bx, py), Color("ffd45a") if cleared else (Color("d9c193") if open else Color("6a6478", 0.5)), 3.0, true)
-
-
-## Gemaltes Akt-Panorama mit Biom-Kulisse, Überschrift und gewundenem Reisepfad zwischen den 3 Orts-Karten.
 class _ActPanorama extends Control:
-	const PALETTES: Dictionary = {
-		1: {"sky": Color("d9ebba"), "far": Color("88b86a"), "mid": Color("659e4c"), "ground": Color("7bb054"), "water": Color("5fc6dc")},
-		2: {"sky": Color("b8dce8"), "far": Color("5e849c"), "mid": Color("476c82"), "ground": Color("568678"), "water": Color("7be0f2")},
-		3: {"sky": Color("242b54"), "far": Color("353e74"), "mid": Color("2a4468"), "ground": Color("263a5c"), "water": Color("68c8e8")},
-		4: {"sky": Color("f0cfa0"), "far": Color("b86c3c"), "mid": Color("965232"), "ground": Color("b67838"), "water": Color("f4a044")},
-		5: {"sky": Color("395884"), "far": Color("6488b4"), "mid": Color("7ca4cc"), "ground": Color("8cb4d8"), "water": Color("aef6ec")},
-	}
-
 	var profile: Profile
 	var selected: String
-	var active_act: int = 1
+	var active_act: int
+	var cards: Dictionary
+	var showing_field := false
+	var journey := ""
+	var progress := 1.0
 
-	func _init(p_profile: Profile, p_selected: String, p_act: int) -> void:
+	func _init(p_profile: Profile, id: String, act: int) -> void:
 		profile = p_profile
-		selected = p_selected
-		active_act = p_act
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		selected = id
+		active_act = act
+
+	func travel(id: String) -> void:
+		journey = id
+		progress = 0.0
+		var tween := create_tween()
+		tween.tween_method(func(t: float) -> void:
+			progress = t
+			queue_redraw(), 0.0, 1.0, 1.35)
+
+	func _plate(pos: Vector2, width: float, height: float, text: String, font_size: int, lit := false) -> void:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("ffe6a2") if lit else Color("261710ec")
+		style.border_color = Color("f6cb74")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(roundi(height * 0.38))
+		style.shadow_color = Color("160d16a0")
+		style.shadow_size = 5
+		draw_style_box(style, Rect2(pos - Vector2(width, height) * 0.5, Vector2(width, height)))
+		draw_string(TalTheme.font(0.9), pos + Vector2(6 - width * 0.5, font_size * 0.34), text, HORIZONTAL_ALIGNMENT_CENTER, width - 12, font_size, Color("432515") if lit else Color("fff3d6"))
 
 	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var pal: Dictionary = PALETTES.get(active_act, PALETTES[1])
-		var dark_act := active_act in [3, 5]
-
-		# Himmel und gestaffelte Bergketten des Bioms
-		draw_rect(Rect2(0, 0, w, h), pal["sky"] as Color, true)
-		draw_circle(Vector2(w * 0.82, h * 0.18), h * 0.22, Color(1.0, 0.96, 0.78, 0.26 if dark_act else 0.44))
-		if active_act == 3:
-			draw_circle(Vector2(w * 0.82, h * 0.17), 34.0, Color("fff6d2", 0.88))
-			draw_circle(Vector2(w * 0.835, h * 0.155), 28.0, pal["sky"] as Color)
-		elif active_act == 5:
-			var aurora := PackedVector2Array([
-				Vector2(w * 0.08, h * 0.22), Vector2(w * 0.32, h * 0.12),
-				Vector2(w * 0.62, h * 0.20), Vector2(w * 0.92, h * 0.10),
-			])
-			draw_polyline(aurora, Color("9ff0e4", 0.30), 22.0, true)
-			draw_polyline(aurora, Color("d2b8ff", 0.24), 10.0, true)
-
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0, h), Vector2(0, h * 0.46), Vector2(w * 0.18, h * 0.30),
-			Vector2(w * 0.40, h * 0.42), Vector2(w * 0.64, h * 0.26),
-			Vector2(w * 0.86, h * 0.36), Vector2(w, h * 0.24), Vector2(w, h),
-		]), pal["far"] as Color)
-
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0, h), Vector2(0, h * 0.62), Vector2(w * 0.26, h * 0.50),
-			Vector2(w * 0.54, h * 0.58), Vector2(w * 0.78, h * 0.46),
-			Vector2(w, h * 0.54), Vector2(w, h),
-		]), pal["mid"] as Color)
-
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0, h), Vector2(0, h * 0.78), Vector2(w * 0.35, h * 0.72),
-			Vector2(w * 0.70, h * 0.79), Vector2(w, h * 0.70), Vector2(w, h),
-		]), pal["ground"] as Color)
-
-		# Flusslauf / Wolkenstrom durch das Tal
-		var stream := PackedVector2Array([
-			Vector2(0.0, h * 0.88), Vector2(w * 0.24, h * 0.80), Vector2(w * 0.48, h * 0.86),
-			Vector2(w * 0.74, h * 0.76), Vector2(w, h * 0.66),
-		])
-		draw_polyline(stream, Color((pal["water"] as Color).r, (pal["water"] as Color).g, (pal["water"] as Color).b, 0.44), 18.0, true)
-		draw_polyline(stream, Color(1, 1, 1, 0.26), 6.0, true)
-
-		# Reisepfad zwischen den 3 Orten des Akts (inkl. Ein- und Ausgang zum Nachbar-Akt)
+		if showing_field:
+			draw_rect(Rect2(Vector2.ZERO, size), Color("201724"))
+			return
+		if cards.is_empty():
+			return
 		var act := CampaignCatalog.act_info(active_act)
-		var maps: Array = act["maps"]
-		var pts: Array[Vector2] = []
-		for s_i in 3:
-			var anc := STAGE_ANCHORS[s_i]
-			var cx := clampf(anc.x * w, 68.0 + CARD_SIZE.x * 0.5, w - 68.0 - CARD_SIZE.x * 0.5)
-			var cy := clampf(anc.y * h, 82.0 + CARD_SIZE.y * 0.5, h - 14.0 - CARD_SIZE.y * 0.5)
-			pts.append(Vector2(cx, cy))
+		var maps: Array = act.maps
+		var slice := CampaignArt.region(CampaignArt.VISTAS, 1, 0, active_act - 1)
+		slice = slice.grow_individual(-slice.size.x * 0.13, 0, -slice.size.x * 0.13, 0)
+		draw_texture_rect_region(CampaignArt.VISTAS, Rect2(Vector2.ZERO, size), slice)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("17102132"))
+		var title := "%s · %s" % [tr("Akt %s") % ACT_ROMAN[active_act - 1], tr(String(act.name))]
+		var width := minf(size.x - 435, TalTheme.font(0.9).get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 52)
+		var font_size := 27
+		while font_size > 18 and TalTheme.font(0.9).get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width - 18:
+			font_size -= 1
+		_plate(Vector2(24 + width * 0.5, 48), width, 60, title, font_size)
+		var points: Array[Vector2] = []
+		for id: String in maps:
+			points.append((cards[id] as Button).get_rect().get_center() - Vector2(0, 20))
+		for i in 3:
+			var a := points[i]
+			var b := points[i + 1] if i < 2 else Vector2(size.x + 12, a.y - 100)
+			if i == 2 and active_act == 5:
+				b = points[0] + Vector2(0, -180)
+			var bend := (b - a) * Vector2(0.55, -0.15)
+			var line := PackedVector2Array()
+			for k in 49:
+				line.append(a.bezier_interpolate(a + bend, b - bend, b, k / 48.0))
+			var won := CampaignProgress.stars_for(profile, maps[i]) > 0
+			if i < 2 or (won and active_act < 5):
+				draw_polyline(line, Color("2a160eb8"), 15, true)
+				for k in range(0, 49, 2):
+					draw_circle(line[k], 4.4, Color("ffdb67") if won else Color("fff4d8"), true, -1, true)
+			if maps[i] == journey and progress < 1:
+				var p := a.bezier_interpolate(a + bend, b - bend, b, progress)
+				for r in [24, 14, 8]:
+					draw_circle(p, r, Color("ffdf67", 0.24 if r > 8 else 1.0))
+		for i in 3:
+			_draw_place(maps[i], points[i], i)
 
-		if active_act > 1:
-			var entry_pt := Vector2(0.0, pts[0].y + 24.0)
-			draw_line(entry_pt, pts[0], Color("2b1d14", 0.55), 14.0, true)
-			draw_line(entry_pt, pts[0], Color("ffd45a") if CampaignProgress.is_unlocked(profile, String(maps[0])) else Color("8a8496", 0.55), 7.0, true)
-
-		for i in range(1, pts.size()):
-			var prev_id := String(maps[i - 1])
-			var next_id := String(maps[i])
-			var cleared := CampaignProgress.stars_for(profile, prev_id) > 0
-			var open := CampaignProgress.is_unlocked(profile, next_id)
-			var mid := pts[i - 1].lerp(pts[i], 0.5) + Vector2(0.0, -24.0 if i == 1 else 22.0)
-			var curve := PackedVector2Array([pts[i - 1], mid, pts[i]])
-			draw_polyline(curve, Color("2b1d14", 0.62), 15.0, true)
-			draw_polyline(curve, Color("ffd45a") if cleared else (Color("f0dfb8") if open else Color("7c788a", 0.55)), 8.0, true)
-
-		if active_act < CampaignCatalog.ACTS.size():
-			var exit_pt := Vector2(w, pts[2].y - 18.0)
-			var act_cleared := CampaignProgress.stars_for(profile, String(maps[2])) > 0
-			draw_line(pts[2], exit_pt, Color("2b1d14", 0.55), 14.0, true)
-			draw_line(pts[2], exit_pt, Color("ffd45a") if act_cleared else Color("8a8496", 0.45), 7.0, true)
-
-		# Akt-Überschrift und Untertitel oben links im Panorama
-		var banner := StyleBoxFlat.new()
-		banner.bg_color = Color(0.14, 0.09, 0.05, 0.80)
-		banner.border_color = Color("d8a94a", 0.72)
-		banner.set_border_width_all(2)
-		banner.set_corner_radius_all(12)
-		draw_style_box(banner, Rect2(16.0, 12.0, minf(560.0, w - 32.0), 62.0))
-
-		var font_bold := TalTheme.font(0.9)
-		var font_reg := TalTheme.font(0.4)
-		var title := "%s · %s" % [tr("Akt %s") % ACT_ROMAN[active_act - 1], tr(String(act["name"]))]
-		var subtitle := tr(String(act["subtitle"]))
-		draw_string(font_bold, Vector2(30.0, 38.0), title, HORIZONTAL_ALIGNMENT_LEFT, 530.0, 22, TalTheme.MESSING_HELL)
-		draw_string(font_reg, Vector2(30.0, 61.0), subtitle, HORIZONTAL_ALIGNMENT_LEFT, 530.0, 15, TalTheme.SCHRIFT_LEISE)
-
-		# Sanfter Leuchtrahmen um die aktuell gewählte Orts-Karte
-		for s_i in maps.size():
-			if String(maps[s_i]) == selected:
-				var glow := StyleBoxFlat.new()
-				glow.draw_center = false
-				glow.border_color = Color("ffd45a")
-				glow.set_border_width_all(4)
-				glow.set_corner_radius_all(20)
-				glow.shadow_color = Color(1.0, 0.82, 0.30, 0.45)
-				glow.shadow_size = 12
-				draw_style_box(glow, Rect2(pts[s_i] - CARD_SIZE * 0.5 - Vector2(5, 5), CARD_SIZE + Vector2(10, 10)))
+	func _draw_place(id: String, p: Vector2, col: int) -> void:
+		var card: Button = cards[id]
+		var open := CampaignProgress.is_unlocked(profile, id)
+		var stars := CampaignProgress.stars_for(profile, id)
+		var focus := selected == id
+		var r := 92.0 if focus else 82.0
+		if card.has_focus() or card.is_hovered():
+			r += 4.0
+			draw_arc(p, r + 14, 0, TAU, 64, Color("fff5cd"), 3, true)
+		if focus:
+			for ring in 6:
+				draw_circle(p, r + 26 - 3 * ring, Color("ffd65325"), true, -1, true)
+		draw_circle(p + Vector2(0, 6), r + 11, Color("1e0f17a0"), true, -1, true)
+		draw_circle(p, r + 10, Color("412518"), true, -1, true)
+		draw_circle(p, r + 7, Color("ffe07b") if focus or stars else Color("c49e60"), true, -1, true)
+		draw_circle(p, r + 2, Color("674227"), true, -1, true)
+		CampaignArt.medal(self, p, r, col, active_act - 1, Color.WHITE if open else Color("ac9cb7"))
+		var badge := p - Vector2(0, r)
+		_plate(badge, 74, 34, MapData.stage_code(id), 18)
+		if col == 2:
+			var crown := PackedVector2Array()
+			for v: Vector2 in [Vector2(-19, 0), Vector2(-23, -22), Vector2(-9, -12), Vector2(0, -28), Vector2(9, -12), Vector2(23, -22), Vector2(19, 0)]:
+				crown.append(badge + v - Vector2(0, 16))
+			draw_colored_polygon(crown, Color("ffce54"))
+			crown.append(crown[0])
+			draw_polyline(crown, Color("6a350e"), 2, true)
+		var name_text := tr(String(MapData.MAPS[id].name))
+		var name_size := 21
+		while name_size > 14 and TalTheme.font(0.9).get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > 226:
+			name_size -= 1
+		_plate(p + Vector2(0, r + 18), 238, 43, name_text, name_size, focus)
+		if not open:
+			draw_texture_rect(TalUi.icon_texture("lock"), Rect2(p - Vector2(25, 25), Vector2(50, 50)), false)
+		elif stars > 0:
+			var bar := p + Vector2(0, r + 51)
+			_plate(bar, 112, 31, "", 16)
+			for k in 3:
+				draw_texture_rect(TalUi.icon_texture("star" if k < stars else "star_empty"), Rect2(bar + Vector2(30 * k - 43, -13), Vector2(26, 26)), false)
+			if CampaignProgress.has_moonlight(profile, id):
+				draw_circle(bar + Vector2(65, 0), 16, Color("fff1a4"))
+				draw_circle(bar + Vector2(71, -4), 13, Color("44345f"))
+		elif id == CampaignProgress.recommended_map(profile):
+			_plate(p + Vector2(0, r + 53), 178, 32, tr("★ Nächstes Ziel"), 16)
+		if focus:
+			var tip := p - Vector2(0, r + (52 if col == 2 else 25))
+			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-14, -18), tip + Vector2(14, -18)]), Color("ffe27f"))

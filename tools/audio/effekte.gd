@@ -7,7 +7,8 @@ const Synth := preload("synth.gd")
 const LINIEN: Array[String] = [
 	"moosling", "glutfunk", "troepfling", "wolkling", "kiesling", "pilzling",
 	"leuchtling", "zirpel", "perling", "kristalling", "pusteling", "flammling",
-	"rankling", "frostling", "glimmer", "bernling", "falkling", "zunderling", "standard",
+	"rankling", "frostling", "glimmer", "bernling", "falkling", "zunderling",
+	"klettling", "russling", "wogling", "schuerfling", "segling", "taktling", "standard",
 ]
 
 ## Name -> [Anzahl Varianten, Spitze]
@@ -208,6 +209,18 @@ static func rechne(name: String, variante: int = 0) -> PackedFloat32Array:
 			out = _knistern(0.35, saat, 65)
 			Synth.mische(out, Synth.gleitton(0.24, 520.0, 140.0, 26.0, 14.0), 0, 0.8)
 			Synth.mische(out, Synth.glocke(1480.0 + 120.0 * variante, 0.25, 0.3), _s(0.03), 0.45)
+		"angriff_klettling", "einschlag_klettling", "faehigkeit_klettling", "faehigkeit_klettling_gross":
+			out = _ruf(name, variante, saat, 392.0, [1, 1.25, 1.5, 2])
+		"angriff_russling", "einschlag_russling", "faehigkeit_russling", "faehigkeit_russling_gross":
+			out = _ruf(name, variante, saat, 196.0, [1, 1.5, 1.25, 2])
+		"angriff_wogling", "einschlag_wogling", "faehigkeit_wogling", "faehigkeit_wogling_gross":
+			out = _ruf(name, variante, saat, 659.0, [2, 1.5, 1.33, 1])
+		"angriff_schuerfling", "einschlag_schuerfling", "faehigkeit_schuerfling", "faehigkeit_schuerfling_gross":
+			out = _ruf(name, variante, saat, 147.0, [1.5, 1, 1.5, 2])
+		"angriff_segling", "einschlag_segling", "faehigkeit_segling", "faehigkeit_segling_gross":
+			out = _ruf(name, variante, saat, 523.0, [1, 2, 1.5, 2])
+		"angriff_taktling", "einschlag_taktling", "faehigkeit_taktling", "faehigkeit_taktling_gross":
+			out = _ruf(name, variante, saat, 880.0, [2, 1.5, 1.25, 1])
 		"angriff_standard":
 			out = Synth.zupf(330.0 + 40.0 * variante, 0.3, 0.6, 0.985, saat)
 		"einschlag_standard":
@@ -684,4 +697,32 @@ static func _blitz(saat: int) -> PackedFloat32Array:
 		var t := float(i) / Synth.RATE
 		out[i] *= exp(-t * 45.0) * 1.4
 	Synth.rampen(out, 0.0005, 0.02)
+	return out
+
+
+## Dasselbe Intervall taucht im kurzen Angriff und in der langen Antwort wieder auf.
+static func _ruf(name: String, variante: int, saat: int, grundton: float, folge: Array) -> PackedFloat32Array:
+	var zauber := name.begins_with("faehigkeit")
+	var gross := name.ends_with("_gross")
+	var hit := name.begins_with("einschlag")
+	var out := Synth.leer((1.37 if gross else 1.08) if zauber else 0.39)
+	var motif := 4 if gross else (3 if zauber else 1)
+	for i in motif:
+		var f := grundton * float(folge[i]) * (1.0 + variante * 0.04) * (0.667 if hit else 1.0)
+		var timbre: PackedFloat32Array
+		match name.get_slice("_", 1):
+			"klettling": timbre = _rascheln(0.32, saat)
+			"russling": timbre = _knistern(0.32, saat, 38)
+			"wogling": timbre = _tropfen(f)
+			"schuerfling": timbre = Synth.holz(f, 0.26, 0.8)
+			"segling": timbre = _wisch(0.31, 2400.0, 360.0, saat, 0.92)
+			"taktling": timbre = Synth.glocke(f, 0.53, 0.38)
+
+			_: timbre = Synth.leer(0.2)
+		Synth.mische(out, timbre, _s(0.127 * i), 0.82)
+		Synth.mische(out, Synth.zupf(f, 0.29, 0.71, 0.986, saat + i), _s(0.127 * i + 0.026), 0.58)
+		if zauber:
+			Synth.mische(out, Synth.glocke(f * 2.0, 0.66, 0.43), _s(0.127 * i + 0.065), 0.35)
+	if hit or gross:
+		Synth.mische(out, Synth.gleitton(0.3, grundton * 1.25, grundton * 0.45, 28.0, 9.0), _s(0.052), 0.53)
 	return out

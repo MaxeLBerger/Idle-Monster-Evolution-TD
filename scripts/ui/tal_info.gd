@@ -41,6 +41,8 @@ static func view_stats(id: String, stage: int, level: int) -> Dictionary:
 ## Besondere Fähigkeit als {"icon", "name", "text"}; leer, wenn die Linie keine hat.
 static func special(id: String, stage: int) -> Dictionary:
 	var def: Dictionary = MonsterCatalog.ALL[id]
+	if def.has("tactic"):
+		return {"icon": "elem_" + String(def.element), "name": Sprache.t(def.role), "text": Sprache.t(def.tactic)}
 	if int(def.get("frost", 0)) > 0:
 		return {"icon": "slow", "name": Sprache.t("Tiefenfrost"), "text": Sprache.t("friert nach 4 Treffern ein (+35 % Bruchschaden)")}
 	if bool(def.get("anti_heal", false)):
@@ -360,4 +362,3 @@ static func shard_count(reward: Dictionary) -> int:
 	for id: String in shards:
 		total += int(shards[id])
 	return total
-

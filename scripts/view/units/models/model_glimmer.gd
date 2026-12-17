@@ -46,6 +46,7 @@ static func _kueken(color: Color) -> FigureBlueprint:
 		wing.leaf(Vector3.ZERO, Vector3(side * 0.32, 0.08, -0.1), 0.12, NIGHT, {"end": STAR, "glow": 0.3, "flat": 0.8})
 		var leg := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.11, 0.08, 0.02), side, 0.0 if side < 0.0 else PI)
 		leg.ball(Vector3(0, -0.05, 0.04), Vector3(0.07, 0.04, 0.09), GOLD)
+	HeroLight.glimmer(bp, 1)
 	return bp.finish()
 
 
@@ -67,6 +68,7 @@ static func _kauz(color: Color) -> FigureBlueprint:
 		wing.ball(Vector3(side * 0.38, 0.16, -0.08), Vector3.ONE * 0.055, GOLD, {"glow": 0.9})
 		var leg := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.12, 0.16, 0.02), side, 0.0 if side < 0.0 else PI)
 		leg.ball(Vector3(0, -0.1, 0.05), Vector3(0.08, 0.05, 0.1), GOLD)
+	HeroLight.glimmer(bp, 2)
 	return bp.finish()
 
 
@@ -94,4 +96,5 @@ static func _eule(color: Color) -> FigureBlueprint:
 	for i in 5:
 		var a := TAU * i / 5.0
 		FigureParts.star(orbit, Vector3(cos(a) * 0.82, sin(a * 2.0) * 0.22, sin(a) * 0.65), 0.06, STAR if i % 2 == 0 else GOLD)
+	HeroLight.glimmer(bp, 3)
 	return bp.finish()

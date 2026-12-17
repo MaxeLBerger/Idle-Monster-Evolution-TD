@@ -1,7 +1,7 @@
 extends TestCase
 ## Elemente, Panzer, Schild und Zielwahl.
 
-const AT := 16.5
+const AT := 19.0
 
 
 func _arena(team: Dictionary) -> BattleSim:

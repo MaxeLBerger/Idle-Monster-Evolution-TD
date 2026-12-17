@@ -71,6 +71,13 @@ static func evolve_requirements(p: Profile, id: String) -> Dictionary:
 	}
 
 
+## Für die Sammlung und die Kaufentscheidung bei gleich teuren Leveln.
+static func level_opens_evolution(p: Profile, id: String) -> bool:
+	var req := evolve_requirements(p, id)
+	return not req.is_empty() and req.level.have + 1 == req.level.need \
+			and req.essence.have >= req.essence.need and req.shards.have >= req.shards.need
+
+
 static func can_evolve(p: Profile, id: String) -> bool:
 	return bool(evolve_requirements(p, id).get("ok", false))
 

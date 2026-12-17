@@ -136,6 +136,48 @@ const ALL: Dictionary = {
 		"volley": 0, "burn": 0.3, "mark": 0.0, "sunder": 1.5, "ramp": 0.2,
 		"role": "Sonnenstrahl", "abilities": ["schmelzglut", "sonnenaufgang"],
 	},
+	"klettling": {
+		"stages": ["Klettling", "Fächerküken", "Dornpfau"], "element": "wald", "rarity": 1,
+		"color": Color("479c71"), "cost": 105, "damage": 14.0, "range": 3.35, "interval": 0.96,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 0.0,
+		"role": "Rankenjagd", "tactic": "60 % mehr Schaden gegen gebremste oder festgehaltene Ziele", "abilities": ["federkranz", "pfauenrad"],
+	},
+	"russling": {
+		"stages": ["Rußling", "Ofensalamander", "Vulkanmolch"], "element": "feuer", "rarity": 1,
+		"color": Color("d85131"), "cost": 110, "damage": 15.0, "range": 3.15, "interval": 0.88,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 0.0,
+		"role": "Glutkammer", "tactic": "jeder dritte Schuss explodiert in der Gruppe", "abilities": ["ofenstich", "kraterherz"],
+	},
+	"wogling": {
+		"stages": ["Wogling", "Wolkenwal", "Gezeitenwal"], "element": "wasser", "rarity": 2,
+		"color": Color("439fc7"), "cost": 130, "damage": 17.0, "range": 3.5, "interval": 1.12,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 0.0,
+		"role": "Gegenstrom", "tactic": "jeder vierte Treffer spült das Ziel zurück", "abilities": ["brandung", "tiefensog"],
+	},
+	"schuerfling": {
+		"stages": ["Schürfling", "Tunnelgräber", "Erzdachs"], "element": "stein", "rarity": 1,
+		"color": Color("a67565"), "cost": 115, "damage": 24.0, "range": 3.6, "interval": 1.35,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 2.0,
+		"role": "Erzspalter", "tactic": "dreifacher Schildschaden, bricht Rüstung", "abilities": ["bruchkante", "grubenchor"],
+	},
+	"segling": {
+		"stages": ["Segling", "Windrochen", "Sturmsegler"], "element": "sturm", "rarity": 2,
+		"color": Color("5dcdd5"), "cost": 140, "damage": 21.0, "range": 4.75, "interval": 1.0,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 0.0,
+		"role": "Windschneise", "tactic": "trifft weitere Ziele in gerader Linie", "abilities": ["scherwind", "orkanflug"],
+	},
+	"taktling": {
+		"stages": ["Taktling", "Glockenfee", "Zeitweberin"], "element": "licht", "rarity": 3,
+		"color": Color("ba8aea"), "cost": 145, "damage": 13.5, "range": 3.45, "interval": 1.15,
+		"splash": 0.0, "slow": 0.0, "chain": 0, "aura": 0.0,
+		"volley": 0, "burn": 0.0, "mark": 0.0, "sunder": 0.0,
+		"role": "Zeitsprung", "tactic": "jeder dritte Schuss verkürzt eine fremde Abklingzeit um 1 s", "abilities": ["glockenruf", "stundenkreis"],
+	},
 }
 
 

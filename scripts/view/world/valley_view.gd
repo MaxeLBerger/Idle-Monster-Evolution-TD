@@ -15,12 +15,16 @@ var rubble_nodes: Dictionary = {}
 var spring: ValleySpring
 
 
-func build(p_map: MapData) -> void:
+func build(p_map: MapData, restored := false, finale := false) -> void:
 	map = p_map
 	layout = ValleyLayout.new(map)
 	var stage := ValleyStage.new(self, layout, low_detail, calm_motion)
 	ValleyBackdrop.build(stage)
-	var ground := _ground(stage)
+	var scene := CampaignLandscape.new()
+	var deck := CampaignLandscape.DECKS.has(map.biome)
+	var ground: ShaderMaterial
+	if not deck:
+		ground = _ground(stage)
 	rubble_nodes.clear()
 	for i in map.slots.size():
 		var circle := SlotCircle.new()
@@ -32,15 +36,26 @@ func build(p_map: MapData) -> void:
 	spring = ValleySpring.new()
 	add_child(spring)
 	spring.build(stage)
-	ValleyWater.build(stage)
-	ValleyLandmarks.build(stage)
-	ValleyFlora.build(stage)
-	match layout.theme.kind:
-		ValleyTheme.Kind.GORGE:
-			ValleyGorge.build(stage)
-		ValleyTheme.Kind.MOONGROVE, ValleyTheme.Kind.OBSERVATORY:
-			ValleyMoongrove.build(stage)
-	ValleyCampaignDecor.build(stage)
+	if map.id in ["quellwiese", "wasserfallklamm"]:
+		ValleyWater.build(stage)
+	if deck:
+		ValleyLandmarks.gates(stage)
+	else:
+		ValleyLandmarks.build(stage)
+		if map.biome != "grotte":
+			ValleyFlora.build(stage)
+		match map.biome:
+			"klamm": ValleyGorge.build(stage)
+			"mondhain": ValleyMoongrove.build(stage)
+	ValleyCampaignDecor.build(stage, restored)
+	scene.finale = finale
+	scene.build(stage, restored)
+	if CampaignHeights.BIOMES.has(map.biome):
+		CampaignHeights.new().build(stage, restored)
+	else:
+		CampaignLife.new().build(stage, restored)
+	if deck:
+		ground = scene.surface_mat
 	stage.flush()
 	var pools := stage.pool_map()
 	if pools != null:
@@ -87,6 +102,9 @@ func landmarks() -> PackedVector3Array:
 		var p := layout.spring + offset
 		out.append(Vector3(p.x, 0.0, p.y))
 	out.append(Vector3(layout.gate.x, 1.5, layout.gate.y))
+	for extra in layout.extra_gates:
+		var pos: Vector2 = extra.pos
+		out.append(Vector3(pos.x, 1.5, pos.y))
 	return out
 
 

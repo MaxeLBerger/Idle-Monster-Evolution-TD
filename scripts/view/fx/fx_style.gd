@@ -57,4 +57,20 @@ static func of(p_element: String, fallback: Color = Color("cfd8ff")) -> FxStyle:
 static func of_monster(m: MonsterUnit) -> FxStyle:
 	var def: Dictionary = MonsterCatalog.ALL.get(m.id, {})
 	var color: Color = m.stats.get("color", def.get("color", Color("cfd8ff")))
-	return of(String(m.stats.get("element", def.get("element", ""))), color)
+	var element := String(m.stats.get("element", def.get("element", "")))
+	var base := of(element, color)
+	if not FxHeroShots.INKS.has(m.id):
+		return base
+	var key := "hero:" + m.id
+	if not _cache.has(key):
+		var style := FxStyle.new()
+		style.element = element
+		style.flight = base.flight
+		style.arc = base.arc
+		style.number = base.number
+		style.core = Color(FxHeroShots.INKS[m.id][0])
+		style.accent = Color(FxHeroShots.INKS[m.id][1])
+		style.light = style.core.lightened(0.73)
+		style.dark = base.dark.lerp(style.core.darkened(0.51), 0.51)
+		_cache[key] = style
+	return _cache[key]

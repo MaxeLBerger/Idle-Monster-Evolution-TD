@@ -27,7 +27,7 @@ void fragment() {
 	// Saum in hellem Mondblau, damit sich die Gestalten von der warmen Wiese abheben.
 	EMISSION = tint * vec3(0.18, 0.2, 0.34)
 			+ mix(vec3(0.5, 0.66, 1.0), vec3(1.0, 0.22, 0.42), rage) * rim * 0.55
-			+ vec3(0.62, 0.95, 1.0) * UV.x * 1.4
+			+ mix(tint, vec3(0.62, 0.95, 1.0), 0.16) * UV.x * 1.4
 			+ vec3(flash * 0.6);
 	ALPHA = clamp(COLOR.a * mix(0.90, 1.0, rim) * fade, 0.0, 1.0);
 }

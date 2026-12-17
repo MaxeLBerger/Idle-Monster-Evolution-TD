@@ -143,10 +143,10 @@ func test_stufenquoten_und_wunschruf() -> void:
 	ok(Summoning.set_focus(p, "flammling") and p.summon_focus.is_empty(), "erneutes Wählen hebt auf")
 
 
-func test_alle_zwoelf_monster_lassen_sich_beschwoeren() -> void:
+func test_alle_monster_lassen_sich_beschwoeren() -> void:
 	var p := Profile.new()
 	var rng := _rng(42)
 	for i in 450:
 		p.crystals = Progression.SUMMON_COST
 		Summoning.summon(p, rng)
-	eq(p.monsters.size(), MonsterCatalog.ALL.size(), "alle zwölf Linien im Tal versammelt")
+	eq(p.monsters.size(), MonsterCatalog.ALL.size(), "alle Linien im Tal versammelt")

@@ -37,6 +37,12 @@ static func prepare_profile() -> Profile:
 		"bernling": {"level": 26, "stage": 2, "shards": 120},
 		"falkling": {"level": 34, "stage": 3, "shards": 80},
 		"zunderling": {"level": 35, "stage": 3, "shards": 80},
+		"klettling": {"level": 32, "stage": 3, "shards": 80},
+		"russling": {"level": 32, "stage": 3, "shards": 80},
+		"wogling": {"level": 32, "stage": 3, "shards": 80},
+		"schuerfling": {"level": 32, "stage": 3, "shards": 80},
+		"segling": {"level": 32, "stage": 3, "shards": 80},
+		"taktling": {"level": 32, "stage": 3, "shards": 80},
 	}
 	p.best_wave = 52
 	for id: String in MapData.ids():

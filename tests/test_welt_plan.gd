@@ -26,9 +26,10 @@ func test_gegner_bleiben_auf_dem_sichtbaren_weg() -> void:
 	for map in karten():
 		var layout := ValleyLayout.new(map)
 		var worst := 0.0
-		var length := map.length()
-		for i in 401:
-			worst = maxf(worst, layout.path_distance(map.position_at(length * i / 400.0)))
+		for arm in map.path_count():
+			for i in 401:
+				var p := map.position_at(map.length(arm) * i / 400.0, arm)
+				worst = maxf(worst, layout.path_distance(p))
 		ok(worst <= 0.65, "%s: Spiellinie weicht %.2f m vom Bild ab" % [map.id, worst])
 
 

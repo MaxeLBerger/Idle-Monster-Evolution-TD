@@ -66,6 +66,7 @@ static func _kueken(color: Color) -> FigureBlueprint:
 	for i in 3:
 		var x := (i - 1) * 0.08
 		tail.leaf(Vector3.ZERO, Vector3(x * 1.5, 0.16 - absf(x) * 0.3, -0.24), 0.075, color if i == 1 else EMBER, {"end": GOLD, "glow": 0.65})
+	HeroFire.flammling(bp, 1)
 	return bp.finish()
 
 
@@ -102,6 +103,7 @@ static func _gefieder(color: Color) -> FigureBlueprint:
 		tail.tube([Vector3.ZERO, Vector3(side * 0.14, -0.06, -0.28), Vector3(side * 0.22, 0.16, -0.52)],
 				[0.055, 0.042, 0.018], color, {"end": GOLD, "glow": 0.75})
 		FigureParts.flame(tail, Vector3(side * 0.22, 0.12, -0.54), 0.1)
+	HeroFire.flammling(bp, 2)
 	return bp.finish()
 
 
@@ -155,4 +157,5 @@ static func _phoenix(color: Color) -> FigureBlueprint:
 		var a := TAU * i / 4.0
 		var at := Vector3(cos(a) * 0.84, sin(a * 2.0) * 0.22, sin(a) * 0.66)
 		FigureParts.flame(orbit, at - Vector3(0, 0.06, 0), 0.085)
+	HeroFire.flammling(bp, 3)
 	return bp.finish()

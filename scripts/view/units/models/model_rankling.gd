@@ -64,6 +64,7 @@ static func _knirps(color: Color) -> FigureBlueprint:
 		leg.tube([Vector3.ZERO, Vector3(0, -0.11, 0.02)], [0.06, 0.05], BARK)
 		var arm := bp.part("arm_" + n, "body", Vector3(side * 0.2, 0.05, 0.04), "arm", {"side": side})
 		arm.leaf(Vector3.ZERO, Vector3(side * 0.18, -0.05, 0.08), 0.06, LEAF)
+	HeroForest.rankling(bp, 1)
 	return bp.finish()
 
 
@@ -86,6 +87,7 @@ static func _laeufer(color: Color) -> FigureBlueprint:
 		m.tube([Vector3.ZERO, Vector3(0, -0.36, 0.02)], [0.068, 0.052], BARK)
 	var tail := bp.part("tail", "body", Vector3(0, 0.08, -0.36), "tail")
 	tail.leaf(Vector3.ZERO, Vector3(0, 0.18, -0.24), 0.1, LEAF, {"end": BLOOM})
+	HeroForest.rankling(bp, 2)
 	return bp.finish()
 
 
@@ -111,4 +113,5 @@ static func _geweih(color: Color) -> FigureBlueprint:
 	for i in 4:
 		var a := TAU * i / 4.0
 		orbit.ball(Vector3(cos(a) * 0.72, sin(a * 2.0) * 0.18, sin(a) * 0.58), Vector3.ONE * 0.055, BLOOM, {"glow": 0.9})
+	HeroForest.rankling(bp, 3)
 	return bp.finish()

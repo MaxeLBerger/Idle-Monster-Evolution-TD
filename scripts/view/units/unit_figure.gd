@@ -31,6 +31,12 @@ var shadow_size: float = 0.0
 var shield_ratio: float = 0.0
 var stun_kind: String = ""
 var phase: int = 0
+var head_pitch := 0.0
+var casting := 0.0
+var rushing := false
+var _release := 0.0
+var _orbit_angle := 0.0
+var claw_spread := 0.0
 
 var _plan: FigureBlueprint
 var _pivot: Node3D
@@ -57,6 +63,12 @@ var _on_field: bool = false
 var _grounded: bool = false
 var _clock: float = 0.0
 var _blink_in: float = 2.0
+var hero_id := ""
+var hero_stage := 1
+var _skill_t := -1.0
+var _impact := 0.25
+var _gather := 0.0
+var _surge := 0.0
 var _attack_t: float = -1.0
 var _attack_dir := Vector3.BACK
 var _hurt_t: float = -1.0
@@ -96,7 +108,11 @@ func setup(plan: FigureBlueprint, phase: float = -1.0) -> void:
 			var kind: String = p["kind"]
 			if kind == "":
 				kind = "ghost" if plan.ghost else "solid"
-			mi.material_override = FigureLook.ember() if kind == "ember" else (FigureLook.ghost() if kind == "ghost" else FigureLook.solid())
+			match kind:
+				"ember": mi.material_override = FigureLook.ember()
+				"ghost": mi.material_override = FigureLook.ghost()
+				"film": mi.material_override = FigureLook.film()
+				_: mi.material_override = FigureLook.solid()
 			if plan.ghost or kind != "solid":
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_meshes.append(mi)
@@ -198,7 +214,21 @@ func _ground_mark(mode: int, size: float, tint: Color) -> MeshInstance3D:
 
 
 ## Angriffsbewegung in Richtung eines Weltpunkts.
+func perform_skill(toward: Vector3, delay: float) -> void:
+	_skill_t = 0.0
+	_impact = maxf(0.055, delay)
+	_attack_t = -1.0
+	_aim(toward)
+
+
 func attack(toward: Vector3) -> void:
+	if _skill_t >= 0.0 and _skill_t < _impact + 0.16:
+		return
+	_attack_t = 0.0
+	_aim(toward)
+
+
+func _aim(toward: Vector3) -> void:
 	var local := toward - position
 	local.y = 0.0
 	if local.length_squared() > 0.0001:
@@ -207,7 +237,6 @@ func attack(toward: Vector3) -> void:
 		face(lerp_angle(atan2(local.x, local.z), 0.0, 0.22))
 		rotation.y = _target_yaw
 	_rest_in = REST_AFTER
-	_attack_t = 0.0
 
 
 ## Kurzes Zucken bei Treffern. strength unter 1 für Nebensachen wie Brandschaden.
@@ -337,7 +366,11 @@ func set_stun(kind: String) -> void:
 	_place_extras()
 
 
-## Phase eines Bosses (1 bis 3): zeigt zusätzliche Teile, ab 3 glüht er im Zorn.
+func cast_spell() -> void:
+	_release = 1.0
+
+
+## Phase eines Bosses (1 bis 4): zeigt zusätzliche Teile, ab 3 glüht er im Zorn.
 func set_phase(value: int) -> void:
 	if value == phase:
 		return
@@ -345,7 +378,11 @@ func set_phase(value: int) -> void:
 	phase = value
 	for entry in _phased:
 		(entry["node"] as Node3D).visible = phase >= int(entry["from"])
+	if _nodes.has("frost"):
+		part_node("frost").visible = value == 2
 	var rage := 1.0 if phase >= 3 else (0.3 if phase == 2 else 0.0)
+	if _nodes.has("regalia") or _nodes.has("silk") or _nodes.has("turbine") or _nodes.has("frost"):
+		rage *= 0.18
 	for mi in _meshes:
 		mi.set_instance_shader_parameter("rage", rage)
 	if rises:
@@ -453,6 +490,8 @@ func advance(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, _target_yaw, clampf(delta * 12.0, 0.0, 1.0))
 		_turning = absf(angle_difference(rotation.y, _target_yaw)) > 0.005
 
+	_release = move_toward(_release, 0.0, delta * 1.52)
+	_orbit_angle += delta * (0.9 + casting * 1.3 + _release * 2.4) * (1.45 if phase >= 3 else 1.0) * (0.34 if calm_motion else 1.0)
 	var breath := sin(_clock * (2.6 if _plan.hover <= 0.0 else 2.0))
 	var squash := Vector3(1.0 - 0.012 * breath, 1.0 + 0.025 * breath, 1.0 - 0.012 * breath)
 	var offset := Vector3.ZERO
@@ -475,6 +514,14 @@ func advance(delta: float) -> void:
 		roll += sin(_clock * 4.0) * 0.09
 		lean -= 0.07
 
+	var power := 0.34 if calm_motion else 1.0
+	if rushing:
+		lean += 0.22 * power
+		offset.y += 0.15 * power
+	if casting > 0.0 or _release > 0.0:
+		lean += (_release * 0.33 - casting * 0.17) * power
+		offset.y += (casting * 0.18 + sin(_release * PI) * 0.17) * power
+		flash = _release * 0.23 * power
 	var strike := 0.0
 	var windup := 0.0
 	if _attack_t >= 0.0:
@@ -492,6 +539,48 @@ func advance(delta: float) -> void:
 			offset += dir * (strike * 0.34 - windup * 0.12) * height * 0.7
 			offset.y += strike * 0.08 * height
 			lean += strike * 0.28 - windup * 0.22
+
+	# Die Pose folgt der sichtbaren Flugzeit, auch bei beschleunigtem Kampf.
+	_gather = 0.0
+	_surge = 0.0
+	if _skill_t >= 0.0:
+		_skill_t += delta
+		_gather = _pulse(_skill_t, 0.0, _impact * 1.15) * power
+		_surge = _pulse(_skill_t, _impact * 0.68, _impact + 0.51) * power
+		flash = maxf(flash, _gather * 0.17)
+		if _skill_t >= _impact + 0.51:
+			_skill_t = -1.0
+
+	if not hero_id.is_empty():
+		var load_up := _gather + windup * power * 0.32
+		var force := _surge + strike * power * 0.39
+		var sway := sin(_clock * 2.4) * power
+		match hero_id:
+			"moosling", "kiesling", "frostling", "schuerfling":
+				offset.y += load_up * height * 0.153
+				lean += force * 0.228 - load_up * 0.254
+				squash.y *= 1.0 - force * 0.15
+			"glutfunk", "zunderling", "russling":
+				lean -= force * 0.368
+				roll += load_up * 0.17
+				offset.z += (load_up * 0.08 - force * 0.129) * height
+			"falkling", "flammling", "leuchtling", "segling":
+				offset.y += (load_up * 0.33 + force * 0.076) * height
+				lean += force * 0.32 - load_up * 0.22
+				roll += 0.06 * sway + force * 0.31
+				offset.z += force * 0.29 * height
+			"troepfling", "wogling", "perling":
+				spin += 0.105 * sway + load_up * 0.436 - force * 0.255
+				roll += 0.05 * sway + force * 0.155
+				offset.y += (force * 0.18 + load_up * 0.085) * height
+			"pilzling", "pusteling", "taktling", "glimmer":
+				offset.y += (force * 0.189 + load_up * 0.095) * height
+				spin += 0.097 * sway + force * 0.428 - load_up * 0.34
+				squash.x *= 1.0 + load_up * 0.133
+			"rankling", "klettling", "wolkling", "zirpel", "kristalling":
+				offset.z += (force * 0.194 - load_up * 0.147) * height
+				lean += force * 0.242 - load_up * 0.21
+				offset.y += 0.15 * load_up * height
 
 	if _hurt_t >= 0.0:
 		_hurt_t += delta
@@ -621,6 +710,10 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 	_blink_in -= delta
 	if _blink_in < -0.14:
 		_blink_in = 2.0 + fmod(_clock * 1.73, 3.2)
+	var energy := 0.28 if calm_motion else 1.0
+	var flourish := (casting - _release * 0.7) * energy
+	var burst := _surge + strike * energy * 0.46
+	var fan := burst + _gather * 0.47
 	var lid := 1.0
 	if _blink_in < 0.0:
 		lid = 1.0 - 0.9 * sin(-_blink_in / 0.14 * PI)
@@ -641,7 +734,7 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 				node.scale = Vector3(1.0 + 0.1 * happy, open * (1.0 + 0.12 * windup), 1.0)
 			"head":
 				node.rotation = rot + Vector3(
-					sin(_clock * 1.7 + phase) * 0.035 + strike * 0.22 - windup * 0.18 - happy * 0.15,
+					head_pitch - _gather * 0.26 + _surge * ( -0.37 if hero_id in ["glutfunk", "zunderling"] else 0.14) + sin(_clock * 1.7 + phase) * 0.035 + strike * 0.22 - windup * 0.18 - happy * 0.15,
 					sin(_clock * 0.8 + phase) * 0.09 * (1.0 - _walk),
 					sin(_clock * 1.1 + phase) * 0.045)
 				node.position = pos + Vector3(0, sin(_clock * 2.6 - 0.6) * 0.008, 0)
@@ -651,18 +744,68 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 				node.position = pos + Vector3(0, maxf(0.0, cos(_gait + phase)) * 0.05 * _walk, 0)
 			"arm":
 				var idle := sin(_clock * 2.1 + phase) * 0.07
-				var up := windup * 1.3 + happy * (1.9 + 0.4 * sin(_clock * 14.0))
+				var up := _gather * 1.75 + _surge * 0.56 + windup * 1.3 + happy * (1.9 + 0.4 * sin(_clock * 14.0))
 				node.rotation = rot + Vector3(
-					sin(_gait + phase) * 0.6 * _walk - strike * 1.5 + windup * 0.7,
-					0,
+					sin(_gait + phase) * 0.6 * _walk - strike * 1.5 + windup * 0.7 - _surge * 1.01,
+					side * claw_spread,
 					side * (idle + up))
+			"bough", "fan", "prism", "frill":
+				var idle := sin(_clock * 2.56 + phase + 0.26 * side) * energy
+				var open := 0.163 if a.role == "fan" else 0.295
+				node.rotation = rot + Vector3(0.074 * idle + 0.22 * burst,
+						side * (0.091 * idle + 0.286 * fan), side * (0.071 * idle + open * (_gather - burst)))
+			"heart", "gills", "spout":
+				var wave := sin(_clock * 3.2 + phase) * energy
+				var growth := 1.0 + wave * 0.061 + 0.23 * fan
+				if a.role == "spout":
+					node.scale.y = 0.92 + 0.244 * wave + 0.451 * burst
+				elif a.role == "gills":
+					node.rotation.y = _orbit_angle * 0.28 + burst * 0.53
+				else:
+					node.scale = Vector3.ONE * growth
+			"pincer":
+				node.rotation.y = side * (0.116 * sin(_clock * 3.3) * energy + 0.51 * (_gather - burst))
+			"sunwheel":
+				node.rotation.z = _orbit_angle * 0.56 + fan * 1.044
+			"pendulum":
+				node.rotation.z = sin(_clock * 3.45) * 0.63 * energy + burst * 0.47
+			"sail", "flipper":
+				var glide := sin(_clock * 2.79) * energy
+				node.rotation = rot + Vector3(glide * 0.21, side * 0.22 * burst, side * (0.304 * glide + 0.64 * (_gather - burst)))
+			"fluke":
+				node.rotation.x = sin(_clock * 2.79 - 1.136) * 0.44 * energy + 0.71 * burst
+			"hoof":
+				node.rotation.x = sin(_gait + phase) * 0.63 * _walk
+				node.position.y = pos.y + maxf(0, cos(_gait + phase)) * _walk * 0.17
+			"breaker", "conductor":
+				var strength := 1.38 if a.role == "breaker" else 0.77
+				node.rotation = rot + Vector3(-flourish * strength + sin(_clock * 2.35 + side) * 0.16, -side * flourish * 0.35,
+						side * (sin(_clock * 1.9 + side) * 0.13 + flourish * 0.81))
+			"mantle":
+				var sweep := sin(_clock * 2.74 + phase) * 0.19 * energy
+				node.rotation = rot + Vector3(0, side * (0.19 + sweep + flourish * 0.55), side * (sweep + flourish * 0.62))
+			"fin":
+				node.rotation = rot + Vector3(0, side * (0.28 if rushing else 0.0), side * (0.12 if rushing else sin(_clock * 3.1) * 0.42 * energy))
+			"stream":
+				node.rotation = rot + Vector3(sin(_clock * 4.3 + phase) * 0.17, sin(_clock * 3.7 + side) * 0.26, 0) * energy
+			"jet":
+				node.scale.y = 1.0 + energy * (0.23 * sin(_clock * 4.9 + side) + 0.4 * casting)
+			"pulse":
+				node.scale = Vector3.ONE * (1.0 + energy * (sin(_clock * 3.42) * 0.086 + casting * 0.21 + _release * 0.37))
+			"lantern":
+				node.position = pos + Vector3(0.04 * sin(_clock * 3), 0.025 * cos(_clock * 6), 0.052 * sin(_clock * 4.2)) * energy
+				node.rotation.z = sin(_clock * 3) * 0.34 * energy
+			"dial":
+				node.rotation.z = rot.z + _orbit_angle * side * 0.61
+			"cyclone":
+				node.rotation.y = rot.y - _orbit_angle * 3.4
 			"wing":
 				var rate := 26.0 if phase > 0.5 else 3.2
 				var amp := 0.5 if phase > 0.5 else 0.22
 				if strike > 0.0 or happy > 0.0:
 					rate = maxf(rate, 16.0)
 					amp = maxf(amp, 0.45)
-				node.rotation = rot + Vector3(0, 0, side * sin(_clock * rate) * amp)
+				node.rotation = rot + Vector3(0, 0, side * (sin(_clock * rate) * amp * energy + 0.73 * _gather - 0.378 * _surge))
 			"tail":
 				var wag := 2.4 + 6.0 * happy + 2.0 * _walk
 				node.rotation = rot + Vector3(
@@ -678,7 +821,7 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 					0,
 					sin(_clock * 2.3 + phase) * 0.09)
 			"orbit":
-				node.rotation = rot + Vector3(0, _clock * (0.9 + strike * 6.0) * (2.2 if self.phase >= 3 else 1.0) + phase, 0)
+				node.rotation = rot + Vector3(0, _orbit_angle + phase + strike * 0.6, 0)
 				node.position = pos + Vector3(0, sin(_clock * 2.0 + phase) * 0.04, 0)
 			"spin":
 				node.rotation = rot + Vector3(0, 0, sin(_clock * 0.9 + phase) * 0.12 + strike * 1.2)
@@ -689,10 +832,10 @@ func _animate_parts(delta: float, strike: float, windup: float, happy: float) ->
 				node.rotation = rot + Vector3(0, _clock * 1.2 + phase, 0)
 			"flame":
 				var f := 1.0 + 0.12 * sin(_clock * 11.0 + phase) + 0.07 * sin(_clock * 17.0 + phase * 2.0)
-				node.scale = Vector3(2.0 - f, f + 0.35 * strike, 2.0 - f) * (a["scale"] as Vector3)
+				node.scale = Vector3(2.0 - f, f + 0.35 * strike + _surge * 0.61, 2.0 - f) * (a["scale"] as Vector3)
 				node.rotation = rot + Vector3(sin(_clock * 5.0 + phase) * 0.08, 0, sin(_clock * 6.3 + phase) * 0.1)
 			"wobble":
 				var sway := 0.05 * sin(_clock * 2.7 + phase)
 				node.scale = Vector3(1.0 + sway, 1.0 - sway, 1.0 + sway * 0.5) * (a["scale"] as Vector3)
 			"mouth":
-				node.scale = Vector3(1.0 + 0.3 * happy, 1.0 + 1.2 * maxf(happy, strike), 1.0)
+				node.scale = Vector3(1.0 + 0.3 * happy, 1.0 + 1.2 * maxf(happy, maxf(strike, _surge)), 1.0)

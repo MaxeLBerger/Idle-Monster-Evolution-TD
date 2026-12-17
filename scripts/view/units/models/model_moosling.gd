@@ -60,6 +60,7 @@ static func _knirps(color: Color) -> FigureBlueprint:
 		foot.ball(Vector3(side * 0.02, -0.055, 0.04), Vector3(0.11, 0.07, 0.13), WOOD)
 		var arm := bp.part("arm_" + n, "", Vector3(side * 0.3, 0.33, 0.04), "arm", {"side": side})
 		arm.tube([Vector3.ZERO, Vector3(side * 0.09, -0.07, 0.04), Vector3(side * 0.12, -0.14, 0.07)], [0.06, 0.052, 0.055], color.darkened(0.1))
+	HeroForest.moosling(bp, 1)
 	return bp.finish()
 
 
@@ -108,6 +109,7 @@ static func _wart(color: Color) -> FigureBlueprint:
 		var leg := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.18, 0.24, 0.0), side, 0.0 if side < 0.0 else PI)
 		leg.tube([Vector3.ZERO, Vector3(side * 0.03, -0.16, 0.03)], [0.11, 0.1], BARK)
 		leg.ball(Vector3(side * 0.045, -0.18, 0.08), Vector3(0.13, 0.065, 0.16), WOOD)
+	HeroForest.moosling(bp, 2)
 	return bp.finish()
 
 
@@ -172,4 +174,5 @@ static func _koloss(color: Color) -> FigureBlueprint:
 	for i in 4:
 		var a := TAU * i / 4.0
 		fireflies.ball(Vector3(cos(a) * 0.82, sin(a * 2.0) * 0.28, sin(a) * 0.6), Vector3.ONE * 0.035, Color("eaff8a"), {"glow": 1.0, "seg": 8, "rings": 6})
+	HeroForest.moosling(bp, 3)
 	return bp.finish()

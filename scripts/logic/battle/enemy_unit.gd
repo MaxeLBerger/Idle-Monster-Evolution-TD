@@ -44,10 +44,24 @@ var mark_left: float = 0.0
 var break_left: float = 0.0
 ## Meter, die der Gegner noch zurückgespült wird.
 var push_left: float = 0.0
+var age := 0.0
+var wind_factor := 1.0
+var exposed := 0.0
+var shell_lost := false
+var reinforcement_sent := false
+var link: EnemyUnit
+var link_used := false
+var link_left := 0.0
+var last_heading := Vector2.ZERO
 var dash_left: float = 0.0
 var dash_wait: float = 0.0
 var heal_wait: float = 0.0
-## Nebelfürst: 1 bis 3, sonst 0.
+var rush_left := 0.0
+var veil_left := 0.0
+var cast_wait := 3.2
+var cast_left := 0.0
+var cast_target := Vector2.ZERO
+## Wächter haben bis zu vier Phasen, normale Gegner bleiben in Phase 0.
 var phase: int = 0
 var summon_wait: float = 0.0
 var breath_wait: float = 0.0
@@ -71,7 +85,9 @@ func has_trait(trait_id: String) -> bool:
 func current_speed() -> float:
 	if stun_left > 0.0 or push_left > 0.0:
 		return 0.0
-	var out := speed
+	var out := speed * wind_factor
+	if rush_left > 0.0:
+		out *= 1.9 if id == "nebelhirsch" else 1.38
 	if slow_left > 0.0:
 		out *= 1.0 - slow
 	if dash_left > 0.0:

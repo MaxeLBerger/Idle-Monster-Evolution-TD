@@ -6,7 +6,8 @@ extends RefCounted
 static func build(stage: ValleyStage) -> void:
 	_environment(stage)
 	_lights(stage)
-	_distance(stage)
+	if not CampaignLandscape.DECKS.has(stage.theme.biome):
+		_distance(stage)
 	_fireflies(stage)
 
 

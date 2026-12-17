@@ -78,6 +78,7 @@ static func _funke(color: Color) -> FigureBlueprint:
 	FigureParts.flame(tuft, Vector3.ZERO, 0.075)
 	_legs(bp, 0.12, 0.07, -0.19, 0.17, 0.055, color)
 	_tail(bp, "tail", Vector3(0, 0.25, -0.27), [Vector3.ZERO, Vector3(0, 0.06, -0.15), Vector3(0, 0.24, -0.19)], [0.06, 0.11, 0.075], color, 0.11, 0.0)
+	HeroFire.glutfunk(bp, 1)
 	return bp.finish()
 
 
@@ -101,6 +102,7 @@ static func _fuchs(color: Color) -> FigureBlueprint:
 	FigureParts.flame(tuft, Vector3.ZERO, 0.085)
 	_legs(bp, 0.19, 0.1, -0.4, 0.4, 0.07, color)
 	_tail(bp, "tail", Vector3(0, 0.54, -0.5), [Vector3.ZERO, Vector3(0, 0.02, -0.26), Vector3(0, 0.26, -0.4), Vector3(0, 0.56, -0.32)], [0.09, 0.2, 0.19, 0.07], color, 0.17, 0.0)
+	HeroFire.glutfunk(bp, 2)
 	return bp.finish()
 
 
@@ -140,4 +142,5 @@ static func _wolf(color: Color) -> FigureBlueprint:
 	_tail(bp, "tail", Vector3(0, 0.86, -0.66), [Vector3.ZERO, Vector3(0, 0.1, -0.28), Vector3(0, 0.42, -0.42), Vector3(0, 0.82, -0.3)], [0.09, 0.19, 0.18, 0.07], color, 0.19, 0.0)
 	_tail(bp, "tail_l", Vector3(-0.1, 0.78, -0.64), [Vector3.ZERO, Vector3(-0.24, 0.0, -0.26), Vector3(-0.53, 0.22, -0.32), Vector3(-0.68, 0.52, -0.2)], [0.08, 0.16, 0.15, 0.06], color, 0.15, 1.7)
 	_tail(bp, "tail_r", Vector3(0.1, 0.78, -0.64), [Vector3.ZERO, Vector3(0.24, 0.0, -0.26), Vector3(0.53, 0.22, -0.32), Vector3(0.68, 0.52, -0.2)], [0.08, 0.16, 0.15, 0.06], color, 0.15, 3.4)
+	HeroFire.glutfunk(bp, 3)
 	return bp.finish()

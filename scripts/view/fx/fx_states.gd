@@ -15,6 +15,8 @@ static func draw(kit: FxKit, sim: BattleSim, time: float, calm: bool) -> void:
 		_monster(kit, m, time, calm)
 	for e in sim.enemies:
 		_enemy(kit, sim.map, e, time, calm)
+		if e.cast_left > 0.0:
+			FxGuardians.charge(kit, sim, e)
 
 
 static func _enemy(kit: FxKit, map: MapData, e: EnemyUnit, time: float, calm: bool) -> void:
@@ -58,6 +60,16 @@ static func _enemy(kit: FxKit, map: MapData, e: EnemyUnit, time: float, calm: bo
 			var off := side * (i - 1) * radius * 0.75 + Vector3.UP * (size.x * (0.6 + 0.35 * i))
 			var from := ground + off + lead * radius * 0.7
 			kit.band.put_streak(from + lead * (0.9 + 0.3 * (i % 2)), from, 0.16, color)
+	if e.rush_left > 0.0:
+		var color := Color("ffcb5c") if e.is_boss() else Color("d9a1ff")
+		for j in 3:
+			var p := point_behind(map, e, 0.42 * (j + 1))
+			kit.spark.put(p, 0.59 - 0.12 * j, color, time)
+			kit.glow.put(p, 0.85, Color(color, 0.42))
+	if e.veil_left > 0.0:
+		for j in 6:
+			var a := j * PI / 3 + (0.0 if calm else time * 1.85)
+			kit.puff.put(heart + Vector3(cos(a), 0.32 * sin(2 * a), sin(a)) * radius, 1.5, Color("9775b6a4"))
 	if e.phase > 0:
 		for i in e.weak.size():
 			var element: String = e.weak[i]
@@ -67,6 +79,10 @@ static func _enemy(kit: FxKit, map: MapData, e: EnemyUnit, time: float, calm: bo
 			kit.orb.put(at, 0.52, s.core)
 			kit.spark.put(at, 0.85, Color(s.light, 0.9), time * 2.0)
 			kit.glow.put(at, 1.15, Color(s.core, 0.55))
+
+
+static func point_behind(map: MapData, e: EnemyUnit, gap: float) -> Vector3:
+	return FxGuardians.point(map.position_at(maxf(0.0, e.distance - gap), e.path_index), 0.54)
 
 
 static func _slowed(kit: FxKit, e: EnemyUnit, ground: Vector3, size: Vector3, time: float, phase: float) -> void:

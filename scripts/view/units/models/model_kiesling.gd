@@ -68,6 +68,7 @@ static func _kiesel(color: Color) -> FigureBlueprint:
 		arm.rock(Vector3(side * 0.08, -0.08, 0.03), Vector3(0.09, 0.09, 0.09), color.darkened(0.14), 12 + int(side))
 		var foot := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.16, 0.13, 0.03), side, 0.0 if side < 0.0 else PI)
 		foot.rock(Vector3(side * 0.02, -0.065, 0.03), Vector3(0.12, 0.08, 0.13), color.darkened(0.22), 9 + int(side))
+	HeroStone.kiesling(bp, 1)
 	return bp.finish()
 
 
@@ -102,6 +103,7 @@ static func _bock(color: Color) -> FigureBlueprint:
 		leg.rock(Vector3(side * 0.02, -0.11, 0), Vector3(0.11, 0.17, 0.12), color.darkened(0.06), 18 + int(side), {"jitter": 0.1})
 		leg.tube([Vector3(side * 0.03, -0.22, 0.01), Vector3(side * 0.035, -0.34, 0.03)], [0.07, 0.085], color.darkened(0.2))
 		leg.rock(Vector3(side * 0.035, -0.35, 0.04), Vector3(0.105, 0.06, 0.12), Color("564b66"), 23 + int(side), {"jitter": 0.08})
+	HeroStone.kiesling(bp, 2)
 	return bp.finish()
 
 
@@ -154,4 +156,5 @@ static func _riese(color: Color) -> FigureBlueprint:
 		var at := Vector3(cos(a) * 0.98, sin(a * 2.0) * 0.18, sin(a) * 0.72)
 		orbit.rock(at, Vector3(0.07, 0.085, 0.07), color, 60 + i, {"jitter": 0.2})
 		orbit.crystal(at, at + Vector3(0, 0.13, 0), 0.028, GEM, {"glow": 0.8})
+	HeroStone.kiesling(bp, 3)
 	return bp.finish()

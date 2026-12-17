@@ -41,6 +41,7 @@ static func _gecko(color: Color) -> FigureBlueprint:
 		m.ball(Vector3(0, -0.09, 0.03), Vector3(0.08, 0.06, 0.1), SHELL)
 	var tail := bp.part("tail", "body", Vector3(0, 0.02, -0.24), "tail")
 	tail.tube([Vector3.ZERO, Vector3(0, 0.04, -0.18), Vector3(0, 0.16, -0.26)], [0.09, 0.07, 0.04], color, {"end": AMBER})
+	HeroStone.bernling(bp, 1)
 	return bp.finish()
 
 
@@ -63,6 +64,7 @@ static func _saurier(color: Color) -> FigureBlueprint:
 	var tail := bp.part("tail", "body", Vector3(0, 0.04, -0.4), "tail")
 	tail.tube([Vector3.ZERO, Vector3(0, 0.06, -0.32), Vector3(0, 0.2, -0.52)], [0.14, 0.1, 0.06], color, {"end": AMBER})
 	tail.ball(Vector3(0, 0.22, -0.56), Vector3.ONE * 0.13, AMBER, {"glow": 0.7})
+	HeroStone.bernling(bp, 2)
 	return bp.finish()
 
 
@@ -89,4 +91,5 @@ static func _drache(color: Color) -> FigureBlueprint:
 	var tail := bp.part("tail", "body", Vector3(0, 0.02, -0.48), "tail")
 	tail.tube([Vector3.ZERO, Vector3(0, 0.08, -0.42), Vector3(0, 0.32, -0.74)], [0.18, 0.12, 0.06], color, {"end": AMBER})
 	tail.ball(Vector3(0, 0.34, -0.78), Vector3.ONE * 0.16, AMBER, {"glow": 0.9})
+	HeroStone.bernling(bp, 3)
 	return bp.finish()

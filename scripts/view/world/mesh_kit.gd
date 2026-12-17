@@ -185,7 +185,7 @@ func _push(p: Vector3, n: Vector3, color: Color) -> void:
 	var at := xform * p
 	_v.append(at)
 	_n.append((xform.basis * n).normalized())
-	color.a = sway * clampf((p.y - sway_from) / maxf(sway_to - sway_from, 0.001), 0.0, 1.0)
+	color.a = sway * clampf(inverse_lerp(sway_from, sway_to, p.y), 0.0, 1.0) if sway != 0.0 and sway_to != sway_from else 0.0
 	_c.append(color)
 	_g.append(Vector2(glow, 0.0))
 

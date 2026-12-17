@@ -49,6 +49,7 @@ static func _tropfen(color: Color) -> FigureBlueprint:
 		foot.ball(Vector3(side * 0.02, -0.06, 0.06), Vector3(0.11, 0.05, 0.13), DEEP, {"gloss": 0.6})
 	var tail := bp.part("tail", "", Vector3(0, 0.24, -0.27), "tail")
 	_fin(tail, Vector3.ZERO, Vector3(0, 0.12, -0.24), 0.11, Vector3.RIGHT)
+	HeroWater.troepfling(bp, 1)
 	return bp.finish()
 
 
@@ -102,6 +103,7 @@ static func _molch(color: Color) -> FigureBlueprint:
 	tail.tube([Vector3.ZERO, Vector3(0.12, -0.14, -0.26), Vector3(0.36, -0.12, -0.32), Vector3(0.55, 0.08, -0.24), Vector3(0.6, 0.32, -0.16)], [0.17, 0.13, 0.095, 0.065, 0.035], color, {"end": FIN, "gloss": 0.6})
 	_fin(tail, Vector3(0.58, 0.28, -0.17), Vector3(0.66, 0.6, -0.1), 0.12)
 	_fin(tail, Vector3(0.24, -0.05, -0.32), Vector3(0.38, 0.22, -0.4), 0.09)
+	HeroWater.troepfling(bp, 2)
 	return bp.finish()
 
 
@@ -158,4 +160,5 @@ static func _waechter(color: Color) -> FigureBlueprint:
 		var a := TAU * i / 5.0
 		var at := Vector3(cos(a) * 0.82, sin(a * 2.0) * 0.22, sin(a) * 0.66)
 		_droplet(orbit, at, 0.06 + 0.015 * (i % 2))
+	HeroWater.troepfling(bp, 3)
 	return bp.finish()

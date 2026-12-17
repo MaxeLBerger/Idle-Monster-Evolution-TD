@@ -24,21 +24,57 @@ var _vanishing: Array[UnitFigure] = []
 ## Besiegte, die noch auf ihren Einschlag warten: {"figure", "left"}.
 var _dying: Array[Dictionary] = []
 var _shadows: FigureShadows
+var _signs := ImmediateMesh.new()
+var _ink := StandardMaterial3D.new()
+var _drawing := false
+var _gates: Array[Label3D] = []
+var _leaf_leader := false
+var _marked_wave := -1
+var _marked_routes: Array[int] = []
 
 
 func bind(p_sim: BattleSim) -> void:
 	sim = p_sim
 	_shadows = FigureShadows.new()
 	add_child(_shadows)
+	_ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ink.vertex_color_use_as_albedo = true
+	_ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var marks := MeshInstance3D.new()
+	marks.mesh = _signs
+	marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(marks)
+	if sim.map.path_count() > 1:
+		for i in sim.map.path_count():
+			var line := sim.map.path_points(i)
+			var pos := line[0].lerp(line[1], 0.6)
+			if sim.map.id == "windgrat":
+				pos = line[1].lerp(line[2], 0.48) if i == 0 else Vector2(0, -4)
+			var letter := Label3D.new()
+			letter.text = String.chr(65 + i)
+			letter.position = Vector3(pos.x, 1.15, pos.y)
+			letter.font_size = 82
+			letter.outline_size = 18
+			letter.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			letter.modulate = Color("ffe28a")
+			add_child(letter)
+			_gates.append(letter)
 	sim.monster_placed.connect(_on_monster_placed)
 	sim.monster_upgraded.connect(_on_monster_upgraded)
 	sim.monster_removed.connect(_on_monster_removed)
 	sim.monster_attacked.connect(_on_monster_attacked)
+	sim.ability_used.connect(_on_skill)
 	sim.enemy_spawned.connect(_on_enemy_spawned)
 	sim.enemy_damaged.connect(_on_enemy_damaged)
 	sim.enemy_died.connect(_on_enemy_gone)
 	sim.enemy_leaked.connect(_on_enemy_gone)
 	sim.wave_cleared.connect(_on_wave_cleared)
+	sim.guardian_cast.connect(_cast_spell)
+
+
+func _cast_spell(boss: EnemyUnit, _targets: PackedVector2Array) -> void:
+	if _enemies.has(boss):
+		(_enemies[boss] as UnitFigure).cast_spell()
 
 
 ## Figur auf einem Bauplatz, sonst null.
@@ -64,6 +100,9 @@ func show_range(slot: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_signs.clear_surfaces()
+	_drawing = false
+	_terrain_signs()
 	_land_hits(delta)
 	var flying := {}
 	for hit in _pending:
@@ -81,6 +120,10 @@ func _process(delta: float) -> void:
 			var ratio := e.hp / e.max_hp
 			if absf(ratio - figure.health()) > 0.004:
 				figure.set_health(ratio)
+		if e.alive:
+			_enemy_signs(e, figure)
+	if _drawing:
+		_signs.surface_end()
 	_place_shadows()
 	for m: MonsterUnit in _monsters:
 		(_monsters[m] as UnitFigure).set_stun("betaeubt" if m.daze_left > 0.0 else "")
@@ -110,6 +153,8 @@ func _show_state(e: EnemyUnit, figure: UnitFigure) -> void:
 	figure.set_shield(e.shield / e.max_shield if e.max_shield > 0.0 else 0.0)
 	figure.set_stun(e.stun_kind if e.stun_left > 0.0 else "")
 	figure.set_phase(e.phase)
+	figure.casting = 1.0 - e.cast_left / GuardianArts.CHARGE if e.cast_left > 0.0 else 0.0
+	figure.rushing = e.rush_left > 0.0 or e.dash_left > 0.0
 
 
 ## Spielschritte laufen im Tempo, die Wartezeit hier in echten Sekunden. Dieselben Zeiten wie
@@ -180,16 +225,28 @@ func _on_monster_removed(m: MonsterUnit) -> void:
 	_monsters.erase(m)
 
 
+func _on_skill(m: MonsterUnit, ability: String, at: Vector2, targets: Array) -> void:
+	if not _monsters.has(m):
+		return
+	if at == m.pos and not targets.is_empty() and targets[0] is EnemyUnit:
+		at = targets[0].pos
+	var delay := float(FxAbilities.IMPACT.get(ability, 0.2)) / sqrt(maxf(_speed(), 1.0))
+	(_monsters[m] as UnitFigure).perform_skill(Vector3(at.x, 0.0, at.y), delay)
+
+
 func _on_monster_attacked(m: MonsterUnit, target: EnemyUnit, _victims: Array) -> void:
 	(_monsters[m] as UnitFigure).attack(Vector3(target.pos.x, 0.0, target.pos.y))
 
 
 func _on_enemy_spawned(e: EnemyUnit) -> void:
 	var figure := UnitFactory.enemy(e.id)
+	if not _leaf_leader and sim.map.id == "quellwiese" and e.wave == sim.map.campaign_waves and e.id == "nebling":
+		_leaf_leader = true
+		figure.scale *= 1.55
 	figure.shared_shadow = true
 	figure.position = Vector3(e.pos.x, 0.0, e.pos.y)
 	# Gleich in Laufrichtung, sonst drehen sich alle erst am Eingang um.
-	var ahead := sim.map.position_at(e.distance + 0.5) - e.pos
+	var ahead := sim.map.position_at(e.distance + 0.5, e.path_index) - e.pos
 	figure.rotation.y = _walk_yaw(ahead.x, ahead.y)
 	figure.face(figure.rotation.y)
 	add_child(figure)
@@ -240,3 +297,97 @@ func _on_wave_cleared(_wave: int, _gold: int) -> void:
 	for figure: UnitFigure in _monsters.values():
 		figure.celebrate()
 		figure.face(0.0)
+
+
+## Alle Vorzeichen teilen sich eine einzige dynamische Geometrie.
+func _stroke(a: Vector3, b: Vector3, width: float, color: Color) -> void:
+	if not _drawing:
+		_signs.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _ink)
+		_drawing = true
+	var normal := Vector3(a.z - b.z, 0, b.x - a.x).normalized() * width
+	_signs.surface_set_color(color)
+	for point: Vector3 in [a + normal, b + normal, b - normal, b - normal, a - normal, a + normal]:
+		_signs.surface_add_vertex(point)
+
+
+func _circle(at: Vector2, height: float, radius: float, color: Color, amount := 1.0) -> void:
+	var center := Vector3(at.x, height, at.y)
+	var prev := center + Vector3.RIGHT * radius
+	for k in range(1, 25):
+		var angle := k * TAU / 24 * amount
+		var point := center + Vector3(cos(angle), 0, sin(angle)) * radius
+		_stroke(prev, point, 0.048, color)
+		prev = point
+
+
+func _terrain_signs() -> void:
+	var map := sim.map
+	var next := sim.wave + 1
+	if not _gates.is_empty() and _marked_wave != next:
+		_marked_wave = next
+		_marked_routes.clear()
+		for group: Array in CampaignCatalog.wave_groups(map.id, next):
+			_marked_routes.append(int(group[4]) if group.size() > 4 else 0)
+	for i in _gates.size():
+		var marker := _gates[i]
+		var open := i < sim.active_paths(next)
+		marker.modulate = Color("ffe28a") if open else Color("9688a6")
+		if not sim.wave_active and i in _marked_routes:
+			_circle(Vector2(marker.position.x, marker.position.z), 0.12, 0.65, Color("ffe28a"))
+	match map.hazard:
+		"sternenrune":
+			var slot := sim.wave % map.slots.size()
+			_circle(map.slots[slot], 0.18, 1.05, Color("8edcff"))
+			if sim.star_slot >= 0:
+				_circle(map.slots[sim.star_slot], 0.24, 1.18, Color("ffcd46"))
+		"geysir":
+			var clock := sim.hazard_time() / BattleSim.GEYSER_PERIOD
+			_circle(MapData.STEAM_CENTER, 0.09, MapData.STEAM_RADIUS, Color("ffce79") if clock > 0.7 else Color("8df9fa"), clock)
+			if clock < 0.12 and sim.wave_active:
+				for i in 6:
+					var v := Vector2.from_angle(i * TAU / 6) * 4.2
+					_circle(v, clock * 10, 0.22 + 3.2 * clock, Color("e1ffff"))
+		"wind":
+			if sim.hazard_time() >= 3.0:
+				for i in 4:
+					var x := i * 2.1 - 3.0
+					var color := Color("ffdd72") if sim.hazard_time() < 5.0 else Color("ffffff")
+					for side: int in [-1, 1]:
+						_stroke(Vector3(x, 0.12, -4 + side * 0.34), Vector3(x + 0.5, 0.12, -4), 0.06, color)
+
+
+func _enemy_signs(e: EnemyUnit, figure: UnitFigure) -> void:
+	var at := Vector3(e.pos.x, 0.85, e.pos.y)
+	if e.link != null and e.link.alive and e.link.shield > 0:
+		_stroke(at, Vector3(e.link.pos.x, 0.85, e.link.pos.y), 0.055, Color("fff5fa"))
+	if e.exposed > 0:
+		_circle(e.pos, 0.15, 0.69, Color("72ffe0"))
+	match e.id:
+		"harzschnecke":
+			figure.part_node("shell").visible = not e.shell_lost
+		"nebelhirsch":
+			figure.head_pitch = 0.7 if figure.rushing else 0.31 * figure.casting + (0.24 if e.phase >= 2 else 0.0)
+		"gischtkoloss":
+			figure.part_node("plate-1").visible = e.phase < 2
+			figure.part_node("plate1").visible = e.phase < 3
+		"basaltkneifer":
+			figure.claw_spread = 0.87 if e.exposed > 0 else -0.32
+		"kohlenpanzer":
+			figure.part_node("carapace").scale = Vector3.ONE * (0.76 if e.exposed > 0 else 1.0)
+		"finsterniskern":
+			figure.part_node("eclipse").visible = not e.reinforcement_sent
+			if not e.reinforcement_sent:
+				_circle(e.pos, 0.18, 0.81, Color("ffce56"), 1.0 - e.age / 6.0)
+				var path := sim.map.path_points(sim.reinforcement_path(e))
+				_circle(path[0], 0.23, 1.3, Color("ffce56"))
+		"wolkenrochen":
+			if e.dash_wait <= 1.8 or e.dash_left > 0:
+				_circle(e.pos, 0.12, 0.69, Color("b1faff"))
+		"nebelfuerst_erwacht":
+			_circle(sim.map.path_points(sim.boss_arm(e))[0], 0.15, 1.46, Color("ffc474"))
+		"aschefuerst":
+			_circle(e.pos, 0.1, 1.55, Color("85e4ff") if e.phase == 2 else Color("ff7626"))
+	if e.is_boss() and e.breath_wait > 0 and e.breath_wait <= 2.0:
+		var rule: Dictionary = EnemyCatalog.ALL[e.id].phases[e.phase - 1]
+		if rule.has("breath"):
+			_circle(e.pos, 0.18, float(rule.breath.radius), Color("ff829b"))

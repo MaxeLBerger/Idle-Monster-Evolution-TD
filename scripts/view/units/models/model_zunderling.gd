@@ -49,6 +49,7 @@ static func _knirps(color: Color) -> FigureBlueprint:
 	tail.tube([Vector3.ZERO, Vector3(0, 0.08, -0.18)], [0.08, 0.05], color, {"end": GOLD})
 	var tf := bp.part("tail_flame", "tail", Vector3(0, 0.08, -0.18), "flame", {"phase": 2.0})
 	FigureParts.flame(tf, Vector3.ZERO, 0.09)
+	HeroFire.zunderling(bp, 1)
 	return bp.finish()
 
 
@@ -77,6 +78,7 @@ static func _baer(color: Color) -> FigureBlueprint:
 	tail.tube([Vector3.ZERO, Vector3(0, 0.1, -0.32)], [0.11, 0.06], color, {"end": GOLD})
 	var tf := bp.part("tail_flame", "tail", Vector3(0, 0.1, -0.32), "flame", {"phase": 2.2})
 	FigureParts.flame(tf, Vector3.ZERO, 0.15)
+	HeroFire.zunderling(bp, 2)
 	return bp.finish()
 
 
@@ -111,4 +113,5 @@ static func _drache(color: Color) -> FigureBlueprint:
 	for i in 5:
 		var a := TAU * i / 5.0
 		FigureParts.star(orbit, Vector3(cos(a) * 0.86, sin(a * 2.0) * 0.24, sin(a) * 0.66), 0.075, SUN if i % 2 == 0 else GOLD)
+	HeroFire.zunderling(bp, 3)
 	return bp.finish()

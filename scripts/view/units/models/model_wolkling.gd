@@ -78,6 +78,7 @@ static func _lamm(color: Color) -> FigureBlueprint:
 		leg.tube([Vector3.ZERO, Vector3(side * 0.01, -0.09, 0.01)], [0.062, 0.052], color.darkened(0.08))
 		leg.ball(Vector3(side * 0.01, -0.11, 0.03), Vector3(0.065, 0.04, 0.08), HOOF, {"gloss": 0.5})
 	_spark_tail(bp, Vector3(0, 0.3, -0.29), 0.9)
+	HeroStorm.wolkling(bp, 1)
 	return bp.finish()
 
 
@@ -112,6 +113,7 @@ static func _huepfer(color: Color) -> FigureBlueprint:
 		leg.tube([Vector3.ZERO, Vector3(side * 0.02, -0.18, 0.02)], [0.075, 0.058], color)
 		leg.ball(Vector3(side * 0.02, -0.21, 0.04), Vector3(0.075, 0.048, 0.095), HOOF, {"gloss": 0.55})
 	_spark_tail(bp, Vector3(0, 0.5, -0.42), 1.25)
+	HeroStorm.wolkling(bp, 2)
 	return bp.finish()
 
 
@@ -168,4 +170,5 @@ static func _widder(color: Color) -> FigureBlueprint:
 		var at := Vector3(cos(a) * 0.84, sin(a * 2.0) * 0.2, sin(a) * 0.66)
 		orbit.ball(at, Vector3(0.085, 0.06, 0.075), WOOL, {"glow": 0.25})
 		FigureParts.star(orbit, at + Vector3(0, 0.07, 0), 0.045, GOLD)
+	HeroStorm.wolkling(bp, 3)
 	return bp.finish()

@@ -29,6 +29,7 @@ static func fly(kit: FxKit, shot: FxShot, dt: float) -> void:
 	var at := path(shot, k)
 	var dir := (at - shot.at).normalized() if at.distance_squared_to(shot.at) > 0.0001 else (shot.end - at).normalized()
 	shot.at = at
+	FxHeroShots.flight(kit, shot, at, dir)
 	shot.trail += dt
 	var drop_trail := shot.trail >= TRAIL_STEP
 	if drop_trail:
@@ -49,6 +50,7 @@ static func fly(kit: FxKit, shot: FxShot, dt: float) -> void:
 
 
 static func impact(kit: FxKit, shot: FxShot) -> void:
+	FxHeroShots.impact(kit, shot)
 	match shot.style.element:
 		"wald":
 			_hit_wald(kit, shot)
@@ -358,6 +360,9 @@ static func lightning(kit: FxKit, shot: FxShot) -> void:
 	var s := shot.style
 	var fade := 1.0 - clampf(shot.age / shot.linger, 0.0, 1.0)
 	var alpha := clampf(fade * 2.2, 0.0, 1.0)
+	if shot.monster != null and shot.monster.id == "segling":
+		FxHeroShots.wind(kit, shot, alpha)
+		return
 	# Zackenmuster hält rund 45 ms, dann springt es um.
 	var pattern := (0 if kit.calm else int(shot.age / 0.045) * 31) + int(shot.seed_value * 100.0)
 	var from := shot.origin

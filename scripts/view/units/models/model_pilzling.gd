@@ -55,6 +55,7 @@ static func _pilz(color: Color) -> FigureBlueprint:
 		arm.tube([Vector3.ZERO, Vector3(side * 0.1, -0.08, 0.05)], [0.058, 0.052], STEM.darkened(0.06))
 		var foot := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.11, 0.1, 0.03), side, 0.0 if side < 0.0 else PI)
 		foot.ball(Vector3(side * 0.02, -0.05, 0.03), Vector3(0.095, 0.06, 0.115), MOSS.darkened(0.15))
+	HeroForest.pilzling(bp, 1)
 	return bp.finish()
 
 
@@ -88,6 +89,7 @@ static func _wicht(color: Color) -> FigureBlueprint:
 		var leg := FigureParts.leg(bp, "leg_" + n, Vector3(side * 0.14, 0.18, 0.01), side, 0.0 if side < 0.0 else PI)
 		leg.tube([Vector3.ZERO, Vector3(side * 0.02, -0.11, 0.02)], [0.095, 0.085], STEM.darkened(0.14))
 		leg.ball(Vector3(side * 0.03, -0.13, 0.05), Vector3(0.11, 0.058, 0.135), MOSS.darkened(0.2))
+	HeroForest.pilzling(bp, 2)
 	return bp.finish()
 
 
@@ -136,4 +138,5 @@ static func _koenig(color: Color) -> FigureBlueprint:
 		var a := TAU * i / 5.0
 		var at := Vector3(cos(a) * 0.82, sin(a * 2.0) * 0.24, sin(a) * 0.64)
 		orbit.ball(at, Vector3.ONE * 0.052, SPORE, {"glow": 1.0, "seg": 8, "rings": 6})
+	HeroForest.pilzling(bp, 3)
 	return bp.finish()

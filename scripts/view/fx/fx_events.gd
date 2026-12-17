@@ -95,16 +95,16 @@ static func boss_phase(kit: FxKit, boss: EnemyUnit) -> void:
 	var size := FxSizes.enemy(boss.id)
 	var foot := Vector3(boss.pos.x, 0.0, boss.pos.y)
 	var heart := foot + Vector3.UP * size.x
-	var color := Color("b48cff")
+	var color := FxGuardians.tint(boss)
 	if not boss.weak.is_empty():
 		color = FxStyle.of(String(boss.weak[0])).core
 	kit.pop_light(heart, 7.0, Color(color.lightened(0.4), 0.8), 0.35)
 	for i in 3:
-		kit.ring_out(foot, 0.8, 5.0 + i * 1.5, 0.7, Color(color if i != 1 else Color("b48cff"), 0.9), i * 0.14, i > 0)
+		kit.ring_out(foot, 0.8, 5.0 + i * 1.5, 0.7, Color(color if i != 1 else FxGuardians.tint(boss), 0.9), i * 0.14, i > 0)
 	for i in kit.amount(30):
 		var dir := kit.ground_dir()
 		var p := kit.puff.emit(heart + dir * size.z * 0.7, dir * kit.rand(2.5, 5.5) + Vector3.UP * kit.rand(-0.5, 2.5),
-				kit.rand(0.55, 1.0), 0.9, 1.9, Color(0.46, 0.36, 0.72, 0.75))
+				kit.rand(0.55, 1.0), 0.9, 1.9, Color(FxGuardians.tint(boss), 0.62))
 		p.drag = 2.5
 		p.hold = 0.3
 	# Die neuen Schwächen fliegen als Lichter nach oben.
@@ -115,30 +115,33 @@ static func boss_phase(kit: FxKit, boss: EnemyUnit) -> void:
 		kit.spark.emit(from, Vector3.UP * 1.0, 1.1, 0.6, 2.0, s.light, 0.2).hold = 0.6
 
 
-static func summoned(kit: FxKit, minions: Array) -> void:
+static func summoned(kit: FxKit, minions: Array, hue := Color("b48cff")) -> void:
 	for e: EnemyUnit in minions:
 		var size := FxSizes.enemy(e.id)
 		var foot := Vector3(e.pos.x, 0.0, e.pos.y)
-		kit.ring_out(foot, 1.2, 0.2, 0.45, Color(0.72, 0.5, 1.0, 0.95))
+		kit.ring_out(foot, 1.2, 0.2, 0.45, Color(hue, 0.95))
 		kit.stain(foot, 1.3, 0.7, Color(0.2, 0.1, 0.36, 0.6))
-		var column := kit.streak.emit(foot + Vector3.UP * 1.1, Vector3.ZERO, 0.4, 0.55, 0.15, Color(0.75, 0.55, 1.0, 0.85))
+		var column := kit.streak.emit(foot + Vector3.UP * 1.1, Vector3.ZERO, 0.4, 0.55, 0.15, Color(hue, 0.85))
 		column.stretch = 4.0
-		kit.puffs(foot + Vector3.UP * size.x, 4, 0.5, Color(0.5, 0.4, 0.75, 0.7), 0.6, 0.5, 0.5)
+		kit.puffs(foot + Vector3.UP * size.x, 4, 0.5, Color(hue, 0.63), 0.6, 0.5, 0.5)
 
 
 ## Nebelhauch: Schwaden ziehen vom Fürsten zu den Monstern.
 static func breath(kit: FxKit, boss: EnemyUnit, monsters: Array) -> void:
 	var size := FxSizes.enemy(boss.id)
 	var mouth := Vector3(boss.pos.x, size.x, boss.pos.y)
-	kit.ring_out(Vector3(boss.pos.x, 0.0, boss.pos.y), 0.8, 4.0, 0.55, Color(0.7, 0.55, 1.0, 0.85))
+	var hue := FxGuardians.tint(boss)
+	var phases: Array = EnemyCatalog.ALL[boss.id].get("phases", [])
+	var rule: Dictionary = phases[boss.phase - 1] if boss.phase > 0 and boss.phase <= phases.size() else {}
+	kit.ring_out(Vector3(boss.pos.x, 0.0, boss.pos.y), 0.8, float(rule.get("breath", {}).get("radius", 4.0)), 0.55, Color(hue, 0.85))
 	for m: MonsterUnit in monsters:
 		var to := Vector3(m.pos.x, FxSizes.monster(m.id, m.stage).x, m.pos.y)
 		for i in kit.amount(12):
 			var time := kit.rand(0.32, 0.5)
 			var p := kit.puff.emit(mouth + kit.ground_dir() * 0.4, (to - mouth) / time, time, 0.5, kit.rand(0.9, 1.4),
-					Color(0.55, 0.45, 0.82, 0.68), i * 0.018)
+					Color(hue, 0.62), i * 0.018)
 			p.hold = 0.75
-		kit.puffs(to, 4, 0.7, Color(0.6, 0.52, 0.86, 0.6), 0.9, 0.8, 0.5)
+		kit.puffs(to, 4, 0.7, Color(hue, 0.58), 0.9, 0.8, 0.5)
 
 
 ## Die Quelle bekommt Leben zurück.

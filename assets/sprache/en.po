@@ -378,8 +378,8 @@ msgstr "Bursts into three shreds."
 msgid "Der Rest einer Dunstblase."
 msgstr "What is left of a haze bubble."
 
-msgid "Herr des Nebels. Ruft Diener, wechselt seine Schwäche und haucht Monster benommen."
-msgstr "Lord of the mist. Calls servants, changes weakness and breathes monsters into a daze."
+msgid "Sein Nebelwall verbirgt ihn vor Fernangriffen. Licht und Markierungen durchdringen den Schleier."
+msgstr "His Mist Wall hides him from ranged attacks. Light and marks pierce the veil."
 
 # Elemente und Seltenheit
 
@@ -2085,32 +2085,32 @@ msgstr "Floating mist crystal with a sturdy shield. Light shatters its structure
 msgid "Nebelhirsch"
 msgstr "Mist Stag"
 
-msgid "Majestätischer Wächter des Erwachenden Tals. Ruft Schattenmotten und spurtet in der zweiten Phase."
-msgstr "Majestic guardian of the Awakening Valley. Summons shadow moths and surges in phase two."
+msgid "Vor dem Sonnenlauf senkt er das Geweih. Betäube ihn, bevor er lossprintet."
+msgstr "He lowers his antlers before Sunburst. Stun him before he charges."
 
 msgid "Gischtkoloss"
 msgstr "Spray Colossus"
 
-msgid "Gewaltiger Klammwächter mit Felsplatten. Zerfällt im Sturz in zwei schnelle Gischtkerne."
-msgstr "Mighty gorge guardian plated in stone. Splits into two swift spray cores when felled."
+msgid "Die Quellflut spült Frost und Verlangsamung fort. Beim Sturz zerfällt er in zwei Gischtkerne."
+msgstr "Spring Tide washes away frost and slows. When defeated, he splits into two Spray Cores."
 
 msgid "Schleierkönigin"
 msgstr "Veil Queen"
 
-msgid "Herrin des Mondhains. Webt dichte Schleier und ruft Sporenflüsterer herbei."
-msgstr "Mistress of the Moongrove. Weaves thick veils and calls forth spore whisperers."
+msgid "Mit Mondseide webt sie Schilde für ihr Gefolge. Markiere es, bevor die Fäden sich schließen."
+msgstr "She weaves Moon Silk into shields for her minions. Mark them before the threads close."
 
 msgid "Aschefürst"
 msgstr "Ash Lord"
 
-msgid "Gebieter der Herbststürme und Glutöfen. Wechselt zwischen Eisnebel und Aschepanzer."
-msgstr "Sovereign of autumn gales and ember forges. Alternates frost mist and ash armour."
+msgid "Sein Schmiedeschlag betäubt Monster im Zielkreis kurz. Setze ihre Fähigkeiten vor dem Treffer ein."
+msgstr "Forge Strike briefly dazes monsters in the circle. Use their abilities before impact."
 
 msgid "Uralter Nebelfürst"
 msgstr "Ancient Mist Lord"
 
-msgid "Das erwachte Herz des Nebels über dem Wolkenmeer. Durchläuft vier gewaltige Phasen."
-msgstr "The awakened heart of the mist above the clouds. Passes through four mighty phases."
+msgid "In vier Phasen zieht er an den Sternen. Der Sternensog beschleunigt den vordersten Diener jedes Wegs."
+msgstr "Across four phases he draws on the stars. Star Pull speeds up the leading minion on each path."
 
 msgid "Drei lange Kehren über die Wiese am Heimatdorf."
 msgstr "Three wide bends across the meadow by the home village."
@@ -2477,3 +2477,270 @@ msgstr "Sighted:"
 
 msgid "Akt %d · %d ★ Truhe"
 msgstr "Act %d · %d ★ Chest"
+
+msgid "Basaltkneifer"
+msgstr "Basalt Crab"
+
+msgid "Nach der Kehre öffnet er die Scheren. Dann treffen Angriffe den weichen Kern."
+msgstr "Its claws open after a turn. Strike the exposed core."
+
+msgid "Blasenkugel"
+msgstr "Bubble Puffer"
+
+msgid "Platzt in zwei schnelle Gischtkerne. Halte den Auslauf besetzt."
+msgstr "Splits into two fast spray cores. Guard the exit."
+
+msgid "Spiegelschwan"
+msgstr "Mirror Swan"
+
+msgid "Sein Silberfaden schützt einen Partner. Brich seinen Schild oder trenne das Paar."
+msgstr "Its silver thread guards a partner. Break its shield or separate the pair."
+
+msgid "Harzschnecke"
+msgstr "Resin Snail"
+
+msgid "Verliert am letzten Viertel des Weges ihren Harzpanzer."
+msgstr "Sheds its resin shell in the last quarter of the route."
+
+msgid "Kohlenpanzer"
+msgstr "Emberback"
+
+msgid "Die Schale kühlt alle sechs Sekunden ab. In den offenen Fugen wirkt jeder Treffer stärker."
+msgstr "Its shell cools every six seconds. Open seams amplify damage."
+
+msgid "Wolkenrochen"
+msgstr "Cloud Ray"
+
+msgid "Breitet die Flügel aus und gleitet über die Lücke. Sichere die Landung."
+msgstr "Spreads its wings and glides across the gap. Guard the landing."
+
+msgid "Finsterniskern"
+msgstr "Eclipse Core"
+
+msgid "Sein Ring ruft einen Rochen aus dem nächsten Tor. Besiege ihn vor Ablauf des Rings."
+msgstr "Its ring calls a ray from the next gate. Defeat it before the ring closes."
+
+msgid "Schnellreise"
+msgstr "Fast travel"
+
+msgid "Bei halbem Leben senkt der Hirsch sein Geweih und sprintet. Halte die obere Rune bereit!"
+msgstr "At half health the stag lowers its antlers and sprints. Keep the upper rune ready!"
+
+msgid "Der Silberfaden schützt die Königin. Brich den Schild des Schwans mit Licht oder Stein!"
+msgstr "The silver thread shields the queen. Break the swan’s shield with light or stone!"
+
+msgid "Zwei weite Bögen durch den Obstgarten am Heimatdorf."
+msgstr "Two wide bends through the orchard by the village."
+
+msgid "Wächter"
+msgstr "Guardian"
+
+msgid "Die Urquelle ruft nach Erlösung. Halte allen drei Rissen stand und wecke das Morgenlicht im Nebelfürsten!"
+msgstr "The First Spring calls. Hold all three rifts and awaken the dawn in the Mist Lord!"
+
+msgid "Spielfeld"
+msgstr "Battlefield"
+
+msgid "Reisekarte"
+msgstr "Travel map"
+
+msgid "Alle drei Wellen wechselt der Mond. Erst greifen deine Monster schneller an, dann laden ihre Fähigkeiten schneller auf."
+msgstr "Every three waves the moon shifts between faster attacks and shorter ability cooldowns."
+
+msgid "Im Leuchtkreis und aus der Nähe fällt der Schleier. Auch Licht und Markierungen machen die Flüsterer verwundbar."
+msgstr "In the glowing rings or up close, the veil falls. Light and marks also expose the whisperers."
+
+msgid "Ab Welle vier greifen beide Tore an. Hinter der Kurve öffnen die Kneifer ihre Scheren. Dort treffen deine Monster härter."
+msgstr "Both gates attack from wave four. Crabs open their claws after a turn. Hit them there for extra damage."
+
+msgid "Die Rochen kommen von beiden Seiten. Nutze die Himmelsrunen, um beide Landungen zu erreichen."
+msgstr "Rays come from both sides. Use sky runes to reach both landings."
+
+msgid "Gold zeigt die aktive Rune, Blau die nächste. Besiege den Finsterniskern, bevor sein Ring erlischt!"
+msgstr "Gold marks the active rune, blue the next one. Defeat the Eclipse Core before its ring fades!"
+
+msgid "Sonnenlauf! Betäube den Hirsch vor dem Sprint."
+msgstr "Sunburst! Stun the stag before it charges."
+
+msgid "Quellflut! Sie spült Verlangsamung fort."
+msgstr "Spring tide! Slows will be washed away."
+
+msgid "Mondseide! Markiere ihr Gefolge vor dem Schild."
+msgstr "Moon silk! Mark her minions to deny their shields."
+
+msgid "Schmiedeschlag! Nutze die Fähigkeit am Ziel."
+msgstr "Forge strike! Use the targeted ability now."
+
+msgid "Sternensog! Die Vorhut jedes Tors wird schneller."
+msgstr "Star pull! The front runner at each gate speeds up."
+
+msgid "Nebelwall! Licht durchdringt den Schleier."
+msgstr "Mist wall! Light pierces the veil."
+
+msgid "Zauber unterbrochen!"
+msgstr "Spell interrupted!"
+
+msgid "Klettling"
+msgstr "Burrling"
+
+msgid "Fächerküken"
+msgstr "Fan Chick"
+
+msgid "Dornpfau"
+msgstr "Thorn Peacock"
+
+msgid "Rankenjagd"
+msgstr "Vine Hunt"
+
+msgid "60 % mehr Schaden gegen gebremste oder festgehaltene Ziele"
+msgstr "60% more damage to slowed or immobilized targets"
+
+msgid "Federkranz"
+msgstr "Feather Wreath"
+
+msgid "Ein Fächer aus Kletten bremst die Gruppe für deine Folgeangriffe."
+msgstr "A fan of burrs slows the group for follow-up attacks."
+
+msgid "Pfauenrad"
+msgstr "Peacock Fan"
+
+msgid "Wurzeln halten die Gruppe fest. Alle Verbündeten treffen markierte Ziele härter."
+msgstr "Roots hold the group in place. All allies hit marked targets harder."
+
+msgid "Rußling"
+msgstr "Sootling"
+
+msgid "Ofensalamander"
+msgstr "Kiln Salamander"
+
+msgid "Vulkanmolch"
+msgstr "Volcanic Newt"
+
+msgid "Glutkammer"
+msgstr "Ember Chamber"
+
+msgid "jeder dritte Schuss explodiert in der Gruppe"
+msgstr "every third shot bursts among nearby enemies"
+
+msgid "Ofenstich"
+msgstr "Kiln Spark"
+
+msgid "Entzündet ein Ziel und lädt sofort den nächsten Flächenschuss."
+msgstr "Ignites one enemy and primes the next shot to explode."
+
+msgid "Kraterherz"
+msgstr "Crater Heart"
+
+msgid "Lava verbrennt die Gruppe und lädt den nächsten Flächenschuss."
+msgstr "Lava burns the group and primes the next shot to explode."
+
+msgid "Wogling"
+msgstr "Tideling"
+
+msgid "Wolkenwal"
+msgstr "Cloud Whale"
+
+msgid "Gezeitenwal"
+msgstr "Tide Whale"
+
+msgid "Gegenstrom"
+msgstr "Undertow"
+
+msgid "jeder vierte Treffer spült das Ziel zurück"
+msgstr "every fourth hit pushes the target back"
+
+msgid "Brandung"
+msgstr "Breaking Wave"
+
+msgid "Spült eine Gruppe zurück und bremst die Rückkehr."
+msgstr "Pushes a group back and slows its return."
+
+msgid "Tiefensog"
+msgstr "Deep Pull"
+
+msgid "Zieht alle in Reichweite zurück und markiert sie für weitere Treffer."
+msgstr "Pulls back all enemies in range and marks them for follow-up hits."
+
+msgid "Schürfling"
+msgstr "Digletail"
+
+msgid "Tunnelgräber"
+msgstr "Burrow Keeper"
+
+msgid "Erzdachs"
+msgstr "Ore Badger"
+
+msgid "Erzspalter"
+msgstr "Ore Splitter"
+
+msgid "dreifacher Schildschaden, bricht Rüstung"
+msgstr "triple shield damage and armour break"
+
+msgid "Bruchkante"
+msgstr "Fault Line"
+
+msgid "Eine Erzader sprengt die Schilde der Gruppe und bricht Rüstung."
+msgstr "An ore vein shatters shields and cracks armour in a cluster."
+
+msgid "Grubenchor"
+msgstr "Cavern Chorus"
+
+msgid "Zersplittert alle Schilde in Reichweite und unterbricht Zauber durch Betäubung."
+msgstr "Shatters nearby shields and interrupts spells with a stun."
+
+msgid "Segling"
+msgstr "Sailfin"
+
+msgid "Windrochen"
+msgstr "Wind Ray"
+
+msgid "Sturmsegler"
+msgstr "Tempest Sail"
+
+msgid "Windschneise"
+msgstr "Wind Lane"
+
+msgid "trifft weitere Ziele in gerader Linie"
+msgstr "hits other enemies in a straight line"
+
+msgid "Scherwind"
+msgstr "Wind Shear"
+
+msgid "Ein breiter Windstoß trifft die ganze Reihe bis zum Rand der Reichweite."
+msgstr "A broad gust strikes a row out to the edge of attack range."
+
+msgid "Orkanflug"
+msgstr "Hurricane Flight"
+
+msgid "Eine breite Sturmfront drückt Gegner in einer Linie zurück und betäubt sie."
+msgstr "A wide storm front pushes back and stuns enemies in a line."
+
+msgid "Taktling"
+msgstr "Tickling Bell"
+
+msgid "Glockenfee"
+msgstr "Bell Fairy"
+
+msgid "Zeitweberin"
+msgstr "Time Weaver"
+
+msgid "Zeitsprung"
+msgstr "Time Skip"
+
+msgid "jeder dritte Schuss verkürzt eine fremde Abklingzeit um 1 s"
+msgstr "every third shot cuts an ally’s cooldown by 1 s"
+
+msgid "Glockenruf"
+msgstr "Bell Call"
+
+msgid "Verkürzt die Wartezeit anderer Fähigkeiten im Umkreis und erhöht das Angriffstempo."
+msgstr "Shortens nearby allies’ ability cooldowns and speeds up attacks."
+
+msgid "Stundenkreis"
+msgstr "Hour Circle"
+
+msgid "Befreit das Team im Umkreis von Benommenheit und spart 2,6 s bei anderen Fähigkeiten."
+msgstr "Clears daze nearby and cuts 2.6 s from other allies’ ability cooldowns."
+
+msgid "Noch ein Level bis zur Verwandlung!"
+msgstr "One more level to evolve!"

@@ -61,6 +61,7 @@ try {
   $base = '--headless --path "' + $script:Root + '"'
   Invoke-Step 'import' "$base --import" 300 $false
   Invoke-Step 'unit' "$base --script res://tests/run_tests.gd" 300
+  Invoke-Step 'ambient motion' "$base --fixed-fps 60 --script res://tests/ambient_motion.gd" 120
   Invoke-Step 'autotest' "$base --fixed-fps 60 -- --autotest" 180
   if ($Export -and $script:Exit -eq 0) { Invoke-ExportSmoke }
 } finally {

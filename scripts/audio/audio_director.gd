@@ -376,7 +376,10 @@ func _verbindungen(s: BattleSim) -> Array:
 		[s.shield_restored, _on_schild_neu],
 		[s.enemy_healed, _on_heilung],
 		[s.enemy_split, _on_teilung],
+		[s.hazard_triggered, _on_ort],
 		[s.enemy_dashed, _on_sprint],
+		[s.guardian_warning, _on_guardian_warning],
+		[s.guardian_cast, _on_guardian_cast],
 		[s.boss_phase_changed, _on_boss_phase],
 		[s.boss_summoned, _on_boss_ruft],
 		[s.boss_breath, _on_nebelhauch],
@@ -494,12 +497,29 @@ func _on_heilung(_e: EnemyUnit, _menge: float, _heiler: EnemyUnit) -> void:
 	_spiele("heilung", Stimmen.LEISE, 1.0, -3.0)
 
 
+func _on_ort(kind: String) -> void:
+	match kind:
+		"geysir": _spiele("teilung", Stimmen.LEISE, 0.67, -4.0)
+		"finsternis": _spiele("sprint", Stimmen.WARNUNG, 0.65, -2.0)
+		"sternenrune": _spiele("schild_neu", Stimmen.LEISE, 1.3, -6.0)
+
+
 func _on_teilung(_eltern: EnemyUnit, _kinder: Array) -> void:
 	_spiele("teilung", Stimmen.TOD, 1.0, -1.0)
 
 
 func _on_sprint(_e: EnemyUnit, _sekunden: float) -> void:
 	_spiele("sprint", Stimmen.LEISE, 1.0, -5.0)
+
+
+func _on_guardian_warning(boss: EnemyUnit) -> void:
+	_spiele("boss_ruft", Stimmen.WARNUNG, 0.76 + boss.phase * 0.045, -5.0)
+
+
+func _on_guardian_cast(boss: EnemyUnit, _ziele: PackedVector2Array) -> void:
+	var klang: String = {"nebelhirsch": "sprint", "gischtkoloss": "teilung", "schleierkoenigin": "schild_neu",
+		"aschefuerst": "schild_bricht", "nebelfuerst_erwacht": "boss_phase", "nebelfuerst": "nebelhauch"}[boss.id]
+	_spiele(klang, Stimmen.WARNUNG, 0.78, -2.0)
 
 
 func _on_boss_phase(_boss: EnemyUnit, phase: int) -> void:

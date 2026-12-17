@@ -5,6 +5,7 @@ extends RefCounted
 
 var style: FxStyle
 var monster: MonsterUnit
+var reach := 0.0
 var target: EnemyUnit
 var stage: int
 var splash: float
@@ -16,6 +17,7 @@ var flight: float
 var linger: float
 var trail: float
 var seed_value: float
+var charged := false
 var landed: bool
 ## Ohne Geschoss: wartet nur, bis eine Fähigkeit trifft.
 var silent: bool
@@ -33,6 +35,7 @@ func reset() -> void:
 	trail = 0.0
 	linger = 0.0
 	landed = false
+	charged = false
 	silent = false
 	shake = 0.0
 	target = null

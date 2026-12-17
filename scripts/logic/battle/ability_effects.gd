@@ -20,6 +20,10 @@ static func cast(sim: BattleSim, m: MonsterUnit, auto: bool = false) -> bool:
 		"wurzel", "wirbel", "sporen":
 			at = target.pos
 			targets = sim.enemies_within(at, float(rule["radius"]))
+		"linie":
+			# Die Windbahn reicht auch hinter dem ersten Ziel bis an den Rand.
+			at = m.pos + m.pos.direction_to(target.pos) * sim.monster_range(m)
+			targets = HeroTactics.lane(sim, m, target, float(rule.width))
 		"glut":
 			at = target.pos
 			targets = [target]
@@ -35,6 +39,8 @@ static func cast(sim: BattleSim, m: MonsterUnit, auto: bool = false) -> bool:
 	if String(rule["kind"]) == "segen":
 		_bless(sim, m, rule, targets)
 		return true
+	if rule.get("prime", false):
+		m.attack_count += 2 - m.attack_count % 3
 	var damage := sim.attack_damage(m)
 	for e: EnemyUnit in targets:
 		if rule.get("breaks_shield", false):
@@ -76,7 +82,11 @@ static func _worthwhile(sim: BattleSim, m: MonsterUnit, targets: Array) -> bool:
 static func _bless(sim: BattleSim, m: MonsterUnit, rule: Dictionary, allies: Array) -> void:
 	for ally: MonsterUnit in allies:
 		ally.haste = maxf(float(rule["haste"]), ally.haste if ally.haste_left > 0.0 else 0.0)
-		ally.haste_left = float(rule["seconds"])
+		ally.haste_left = maxf(ally.haste_left, float(rule["seconds"]))
+		if rule.get("cleanse", false):
+			ally.daze_left = 0.0
+		if rule.has("rewind") and ally != m:
+			HeroTactics.rewind(sim, ally, float(rule.rewind))
 	if rule.has("mark"):
 		for e: EnemyUnit in sim.enemies_within(m.pos, float(m.stats["range"])):
 			sim.mark_enemy(e, float(rule["mark"]), float(rule["seconds"]))
