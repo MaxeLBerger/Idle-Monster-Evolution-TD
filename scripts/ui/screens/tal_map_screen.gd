@@ -433,14 +433,14 @@ func _build_detail_sheet() -> Control:
 	var btn_row := TalUi.hbox(8)
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(btn_row)
-	select_button = TalUi.button("Wählen", "map", "", Vector2(140, TalTheme.ZIEL))
-	select_button.add_theme_constant_override("icon_max_width", 28)
+	select_button = TalUi.button("Wählen", "", "", Vector2(104, TalTheme.ZIEL))
 	select_button.tooltip_text = tr("Ort für das Lager vormerken")
 	select_button.pressed.connect(func() -> void: choose(selected))
 	btn_row.add_child(select_button)
 
 	fight_button = TalUi.button("In den Kampf", "swords", "GoldKnopf", Vector2(248, TalTheme.ZIEL))
 	fight_button.clip_text = true
+	fight_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fight_button.add_theme_constant_override("icon_max_width", 34)
 	fight_button.pressed.connect(_start_selected_battle)
 	btn_row.add_child(fight_button)
@@ -699,13 +699,15 @@ func _refresh_detail() -> void:
 			_relic_button.tooltip_text = tr(String(rdef["desc"]))
 
 	select_button.disabled = not open
+	# Gesperrt braucht der Hinweis, ab wo es weitergeht, die ganze Zeile.
+	select_button.visible = open
 	fight_button.disabled = not open
 	if not open:
 		var prev := CampaignCatalog.prev_map(selected)
 		fight_button.add_theme_font_size_override("font_size", 19)
 		fight_button.text = tr("Ab %s") % (tr(String(MapData.MAPS[prev]["name"])) if not prev.is_empty() else tr("Welle %d") % int(def["unlock_wave"]))
 	else:
-		fight_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_KNOPF)
+		fight_button.add_theme_font_size_override("font_size", 20 if moonlight else TalTheme.SCHRIFT_KNOPF)
 		fight_button.text = tr("Mondlicht starten") if moonlight else tr("In den Kampf")
 
 

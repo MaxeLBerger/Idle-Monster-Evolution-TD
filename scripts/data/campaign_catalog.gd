@@ -170,7 +170,7 @@ const STAGES: Dictionary = {
 ## Reihenfolge im Porträtbogen, vierte Spalte jeweils der Aktboss.
 const FAMILIES := [
 	["nebling", "huscher", "motte", "nebelhirsch"],
-	["gischtgeist", "basaltkneifer", "blasenkugel", "gischtkoloss"],
+	["gischtgeist", "basaltkneifer", "blasenkugel", "schnecke", "gischtkoloss"],
 	["laternenraeuber", "sporenfluesterer", "spiegelschwan", "schleierkoenigin"],
 	["harzschnecke", "sturmwirbel", "kohlenpanzer", "aschefuerst"],
 	["wolkenrochen", "kristallschemen", "finsterniskern", "nebelfuerst_erwacht"],
@@ -246,7 +246,7 @@ const MAP_WAVES: Dictionary = {
 		[["blasenkugel", 2, 2.1, 0.0], ["gischtgeist", 6, 0.72, 2.65]],
 		[["basaltkneifer", 4, 1.52, 0.0], ["blasenkugel", 2, 2.1, 3.83]],
 		[["gischtgeist", 9, 0.72, 0.0], ["basaltkneifer", 5, 1.52, 4.08]],
-		[["blasenkugel", 3, 2.1, 0.0], ["basaltkneifer", 4, 1.52, 3.97]],
+		[["blasenkugel", 3, 2.1, 0.0], ["basaltkneifer", 4, 1.52, 3.97], ["schnecke", 2, 2.4, 6.5]],
 		[["gischtgeist", 10, 0.72, 0.0], ["blasenkugel", 3, 2.1, 4.5]],
 		[["basaltkneifer", 6, 1.52, 0.0], ["gischtgeist", 8, 0.72, 4.5], ["blasenkugel", 2, 2.1, 8.13]],
 		[["gischtgeist", 6, 0.72, 0.0], ["gischtkoloss", 1, 1.0, 5.0]],

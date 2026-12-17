@@ -5,7 +5,7 @@ extends RefCounted
 
 const CHARGE := 1.8
 const RULES := {
-	"nebelhirsch": {"hint": "Sonnenlauf! Betäube den Hirsch vor dem Sprint.", "period": 10.5, "radius": 2.3},
+	"nebelhirsch": {"hint": "Sonnenlauf! Betäubung bricht ihn ab, Wurzeln halten ihn auf.", "period": 10.5, "radius": 2.3},
 	"gischtkoloss": {"hint": "Quellflut! Sie spült Verlangsamung fort.", "period": 11.0, "radius": 4.2},
 	"schleierkoenigin": {"hint": "Mondseide! Markiere ihr Gefolge vor dem Schild.", "period": 10.0, "radius": 5.2},
 	"aschefuerst": {"hint": "Schmiedeschlag! Nutze die Fähigkeit am Ziel.", "period": 11.5, "radius": 1.65},

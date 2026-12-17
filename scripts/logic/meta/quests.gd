@@ -15,7 +15,7 @@ const DAILY_POOL: Dictionary = {
 	"d_nebel": {"text": "Vertreibe %d Nebelwesen", "stat": "kills", "target": 150},
 	"d_truhe": {"text": "Leere die Schatztruhe", "stat": "chests", "target": 1},
 	"d_rufen": {"text": "Beschwöre ein Monster", "stat": "summons", "target": 1, "unlock": "beschwoeren"},
-	"d_boss": {"text": "Besiege einen Nebelfürsten", "stat": "bosses", "target": 1, "min_wave": 10},
+	"d_boss": {"text": "Besiege einen Wächter", "stat": "bosses", "target": 1, "min_wave": 10},
 }
 
 const ONGOING: Dictionary = {

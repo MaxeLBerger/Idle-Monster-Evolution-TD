@@ -675,8 +675,8 @@ msgstr "Empty the treasure chest"
 msgid "Beschwöre ein Monster"
 msgstr "Summon a monster"
 
-msgid "Besiege einen Nebelfürsten"
-msgstr "Defeat a Mist Lord"
+msgid "Besiege einen Wächter"
+msgstr "Defeat a guardian"
 
 msgid "Wehre insgesamt %d Wellen ab"
 msgstr "Hold off %d waves in total"
@@ -2559,8 +2559,8 @@ msgstr "Rays come from both sides. Use sky runes to reach both landings."
 msgid "Gold zeigt die aktive Rune, Blau die nächste. Besiege den Finsterniskern, bevor sein Ring erlischt!"
 msgstr "Gold marks the active rune, blue the next one. Defeat the Eclipse Core before its ring fades!"
 
-msgid "Sonnenlauf! Betäube den Hirsch vor dem Sprint."
-msgstr "Sunburst! Stun the stag before it charges."
+msgid "Sonnenlauf! Betäubung bricht ihn ab, Wurzeln halten ihn auf."
+msgstr "Sunburst! A stun breaks it, roots hold it back."
 
 msgid "Quellflut! Sie spült Verlangsamung fort."
 msgstr "Spring tide! Slows will be washed away."

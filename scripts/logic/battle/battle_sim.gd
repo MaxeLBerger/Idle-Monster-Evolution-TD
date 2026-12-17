@@ -79,6 +79,8 @@ var wave: int = 0
 var waves_cleared: int = 0
 var gold_earned: int = 0
 var kills: int = 0
+## Besiegte Wächter: zählt nur, was wirklich gefallen ist.
+var boss_kills: int = 0
 var wave_active: bool = false
 var lost: bool = false
 ## Bestimmt die Besonderheiten der Endloswellen. Vor der ersten Welle setzen.
@@ -633,6 +635,11 @@ func _groups(wave_nr: int) -> Array:
 		if not EnemyCatalog.is_boss_id(String(g[0])):
 			g[1] = int(round(int(g[1]) * extra))
 			g[2] = float(g[2]) / extra
+	# Im Endlosspiel kommen die Gruppen reihum durch alle offenen Tore.
+	if wave_nr > map.campaign_waves and map.path_count() > 1:
+		for i in out.size():
+			if out[i].size() == 4:
+				out[i].append((wave_nr + i) % active_paths(wave_nr))
 	return out
 
 
@@ -929,6 +936,8 @@ func _kill(e: EnemyUnit) -> void:
 	e.alive = false
 	enemies.erase(e)
 	kills += 1
+	if EnemyCatalog.is_boss_id(e.id):
+		boss_kills += 1
 	var gain := e.tau
 	if e.amber_left > 0.0 and e.amber_bonus > 0.0:
 		gain = int(round(gain * (1.0 + e.amber_bonus)))

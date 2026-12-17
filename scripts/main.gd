@@ -196,6 +196,7 @@ func _commit_battle_reward() -> Dictionary:
 	_rewarded = true
 	var reward := Progression.apply_battle(profile, sim.waves_cleared, sim.gold_earned, {
 		"kills": sim.kills,
+		"bosses": sim.boss_kills,
 		"map_id": sim.map.id,
 		"lives": sim.lives,
 		"moonlight": sim.moonlight,

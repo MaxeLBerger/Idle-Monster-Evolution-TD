@@ -183,3 +183,40 @@ func test_alter_bestwert_ohne_sterne() -> void:
 	ok(CampaignProgress.is_unlocked(p, "geysirbecken"), "alter Zugang bleibt erhalten")
 	ok(not CampaignProgress.is_unlocked(p, "mondhain"), "nächster Akt gesperrt")
 	eq(CampaignProgress.total_stars(p), 0, "keine erfundenen Erfolge")
+
+
+func test_waechter_zaehlen_erst_wenn_sie_fallen() -> void:
+	var sim := BattleSim.new(MapData.new("quellwiese"), {})
+	sim._kill(sim._spawn("nebling", 10))
+	eq(sim.boss_kills, 0, "Fußvolk zählt nicht")
+	sim._kill(sim._spawn("nebelhirsch", 10))
+	eq(sim.boss_kills, 1, "Wächter zählt")
+
+
+func test_endlos_nutzt_alle_tore() -> void:
+	var sim := BattleSim.new(MapData.new("basaltbruecke"), {})
+	var used := {}
+	for wave in range(sim.map.campaign_waves, sim.map.campaign_waves + 4):
+		sim.wave = wave
+		for group: Dictionary in sim.next_wave_preview():
+			used[group.path] = true
+	eq(used.size(), 2, "beide Tore")
+
+
+func test_jede_nebelart_taucht_irgendwo_auf() -> void:
+	var seen := {}
+	for id: String in MapData.ids():
+		for wave: Array in CampaignCatalog.MAP_WAVES[id]:
+			for group: Array in wave:
+				seen[group[0]] = true
+	for wave in WaveCatalog.CAMPAIGN:
+		for group: Array in wave:
+			seen[group[0]] = true
+	for id: String in EnemyCatalog.ALL:
+		var born := seen.has(id)
+		for def: Dictionary in EnemyCatalog.ALL.values():
+			born = born or String((def.get("split", {}) as Dictionary).get("into", "")) == id
+		# Gefolge und Wächterbruten stehen nicht in den Wellenlisten.
+		if id == "schnecke":
+			ok(born, id + " erscheint in einer Welle")
+
