@@ -13,6 +13,7 @@ var _viewport: SubViewport
 var _stage: Node3D
 var _shown: Array = []
 var _time: float = 0.0
+var _valley: ValleyView
 
 
 func _init() -> void:
@@ -31,9 +32,8 @@ func _init() -> void:
 	ValleyView.calm_motion = TalSettings.calm()
 	ValleyView.low_detail = settings.effective_quality(OS.has_feature("mobile")) != "hoch"
 	UnitFigure.calm_motion = TalSettings.calm()
-	var valley := ValleyView.new()
-	_viewport.add_child(valley)
-	valley.build(MapData.new())
+	_valley = ValleyView.new()
+	_viewport.add_child(_valley)
 	_stage = Node3D.new()
 	_viewport.add_child(_stage)
 	camera = Camera3D.new()
@@ -42,6 +42,11 @@ func _init() -> void:
 	camera.rotation_degrees = Vector3(-14.0, 0, 0)
 	_viewport.add_child(camera)
 	camera.current = true
+
+
+## Erst im Baum bauen: nur dort starten die Bewegungen der Kulisse.
+func _ready() -> void:
+	_valley.build(MapData.new())
 
 
 func set_active(active: bool) -> void:

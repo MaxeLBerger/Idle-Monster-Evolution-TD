@@ -2744,3 +2744,12 @@ msgstr "Clears daze nearby and cuts 2.6 s from other allies’ ability cooldowns
 
 msgid "Noch ein Level bis zur Verwandlung!"
 msgstr "One more level to evolve!"
+
+msgid "Gewonnen!"
+msgstr "Victory!"
+
+msgid "Endlos weiterkämpfen"
+msgstr "Keep fighting (endless)"
+
+msgid "Sieg heimbringen"
+msgstr "Bring the win home"

@@ -18,6 +18,7 @@ signal mend_requested
 ## Tastatur: dieser Bauplatz ist gemeint, wie ein Tipp aufs Feld (main.gd verbindet es mit tap).
 signal slot_picked(slot: int)
 
+const VICTORY_PAUSE := 1.6
 const SPEEDS: Array[int] = [1, 2, 4]
 const AUTO_DELAY := 4.0
 const ARROWS: Dictionary = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
@@ -100,7 +101,7 @@ func bind(p_sim: BattleSim) -> void:
 			_say("Dampfgeysir! Nebelwesen werden gebremst.")
 		elif kind == "sternenrune":
 			_say("Die Sternenrune ist weitergewandert!"))
-	sim.campaign_cleared.connect(func(_w: int) -> void: _announce("Das Tal atmet auf!", "Ab jetzt zieht der Nebel endlos weiter."))
+	sim.campaign_cleared.connect(_on_campaign_cleared)
 	_refresh()
 	_show_preview()
 	show_slot(-1)
@@ -171,12 +172,19 @@ func set_speed(factor: int) -> void:
 		speed_changed.emit(float(speed))
 
 
-func open_pause() -> void:
+## Erst den Jubel zeigen, dann anhalten: sonst läuft mit Auto-Wellen sofort die nächste an.
+func _on_campaign_cleared(_wave: int) -> void:
+	_announce("Das Tal atmet auf!", "Ab jetzt zieht der Nebel endlos weiter.")
+	if is_inside_tree():
+		get_tree().create_timer(VICTORY_PAUSE).timeout.connect(open_pause.bind(true))
+
+
+func open_pause(won: bool = false) -> void:
 	if paused:
 		return
 	paused = true
 	speed_changed.emit(0.0)
-	var screen := TalPauseScreen.new(sim)
+	var screen := TalPauseScreen.new(sim, won)
 	screen.closed.connect(_resume)
 	screen.leave_pressed.connect(func() -> void: leave_requested.emit())
 	screen.quit_pressed.connect(func() -> void: quit_requested.emit())

@@ -1,6 +1,7 @@
 class_name TalPauseScreen
 extends TalScreen
 ## Pause im Kampf: weiter, Einstellungen oder mit dem Ertrag heimkehren.
+## Nach der letzten Ortswelle derselbe Schirm als Siegmoment: Heimkehren steht vorn.
 
 signal leave_pressed
 signal settings_pressed
@@ -9,10 +10,12 @@ signal quit_pressed
 var resume_button: Button
 var leave_button: Button
 var quit_button: Button
+var _won: bool = false
 
 
-func _init(sim: BattleSim) -> void:
+func _init(sim: BattleSim, won: bool = false) -> void:
 	super("Pause", "pause", 0.66)
+	_won = won
 	# Die Kopfzeile läge über der Kampfanzeige; der Titel steht auf der Tafel.
 	header.visible = false
 	var center := CenterContainer.new()
@@ -23,10 +26,13 @@ func _init(sim: BattleSim) -> void:
 	var column := TalUi.vbox(14)
 	column.custom_minimum_size.x = 460
 	sheet.add_child(column)
-	column.add_child(TalUi.centered("Pause", "Titel", TalTheme.SCHRIFT_TITEL))
+	column.add_child(TalUi.centered("Gewonnen!" if won else "Pause", "Titel", TalTheme.SCHRIFT_TITEL))
+	if won:
+		column.add_child(TalUi.stars(CampaignProgress.stars_for_lives(sim.lives), CampaignCatalog.MAX_STARS_PER_MAP, 56))
 
-	resume_button = TalUi.button("Weiterkämpfen", "play", "GoldKnopf", Vector2(460, 92))
-	resume_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
+	resume_button = TalUi.button("Endlos weiterkämpfen" if won else "Weiterkämpfen", "play", "" if won else "GoldKnopf", Vector2(460, 92))
+	if not won:
+		resume_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
 	resume_button.pressed.connect(close)
 	column.add_child(resume_button)
 	var settings := TalUi.button("Einstellungen", "gear", "", Vector2(460, TalTheme.ZIEL))
@@ -50,9 +56,12 @@ func _init(sim: BattleSim) -> void:
 	row.add_child(TalUi.amount("gold", TalFormat.number(gold)))
 	row.add_child(TalUi.amount("essence", TalFormat.number(essence)))
 
-	leave_button = TalUi.button("Heimkehren", "home", "", Vector2(460, TalTheme.ZIEL))
+	leave_button = TalUi.button("Sieg heimbringen" if won else "Heimkehren", "home", "GoldKnopf" if won else "", Vector2(460, 92 if won else TalTheme.ZIEL))
 	leave_button.pressed.connect(func() -> void: leave_pressed.emit())
 	column.add_child(leave_button)
+	if won:
+		leave_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_GROSS)
+		column.move_child(leave_button, resume_button.get_index())
 	if not OS.has_feature("mobile"):
 		quit_button = TalUi.button("Spiel beenden", "cross", "", Vector2(460, TalTheme.ZIEL))
 		quit_button.add_theme_constant_override("icon_max_width", 28)
@@ -62,4 +71,4 @@ func _init(sim: BattleSim) -> void:
 
 func _ready() -> void:
 	super()
-	TalUi.focus(resume_button)
+	TalUi.focus(leave_button if _won else resume_button)

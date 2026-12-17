@@ -101,6 +101,19 @@ func test_heimkehren_aus_der_pause() -> void:
 	hud.free()
 
 
+func test_sieg_haelt_an_und_stellt_heimkehren_nach_vorn() -> void:
+	var setup := _setup()
+	var hud: Hud = setup[0]
+	var factors: Array[float] = []
+	hud.speed_changed.connect(func(factor: float) -> void: factors.append(factor))
+	hud.open_pause(true)
+	var pause: TalPauseScreen = hud.find_children("*", "Control", true, false).filter(func(n: Node) -> bool: return n is TalPauseScreen)[0]
+	eq(factors, [0.0] as Array[float], "Kampf steht")
+	ok(pause.leave_button.get_index() < pause.resume_button.get_index(), "Heimkehren zuerst")
+	eq(pause.leave_button.theme_type_variation, &"GoldKnopf", "Heimkehren ist die Hauptwahl")
+	hud.free()
+
+
 func test_wellenknopf() -> void:
 	var setup := _setup()
 	var hud: Hud = setup[0]

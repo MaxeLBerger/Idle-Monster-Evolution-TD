@@ -27,7 +27,8 @@ func _clear(p: Vector2, width: float) -> bool:
 
 func _apiary() -> void:
 	for i in 3:
-		var b := Vector3(-3.6 + i * 1.52, 0.02, 6.8 + sin(i))
+		# Links am Rand: davor steht im Lager das erste Monster des Teams.
+		var b := Vector3(-7.2 + i * 1.52, 0.02, 6.8 + sin(i))
 		var roof := [Color("c54b32"), GOLD, Color("498c88")][i] as Color
 		_block(b + Vector3.UP * 0.33, Vector3(1.16, 0.64, 0.87), Color("e9ab5d"))
 		for k in 3:
@@ -44,7 +45,7 @@ func _apiary() -> void:
 		_bulb(bee + Vector3.BACK * 0.12, Vector3(0.11, 0.1, 0.08), BARK, 0)
 		for side: float in [-1, 1]:
 			_bulb(bee + Vector3(side * 0.1, 0.1, 0), Vector3(0.11, 0.04, 0.08), IVORY, 0)
-	_rotate(_part(Vector3(-2, 1.56, 6.47)), "y", 11.6)
+	_rotate(_part(Vector3(-5.6, 1.56, 6.47)), "y", 11.6)
 	for i in 5:
 		var p := Vector2(-13 + i * 2.44, 1.92 + sin(i))
 		if _clear(p, 0.73):

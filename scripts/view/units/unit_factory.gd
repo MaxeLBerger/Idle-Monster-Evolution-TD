@@ -10,7 +10,8 @@ const FALLBACK_FOG := Color("8d93b8")
 static var _plans: Dictionary = {}
 
 
-static func monster(id: String, stage: int) -> UnitFigure:
+## `start` legt die Animationsphase fest (Prüfungen); ohne ihn wippt jede Figur anders.
+static func monster(id: String, stage: int, start: float = -1.0) -> UnitFigure:
 	var s := clampi(stage, 1, MonsterCatalog.MAX_STAGE)
 	var key := "monster:%s:%d" % [id, s]
 	if not _plans.has(key):
@@ -19,7 +20,7 @@ static func monster(id: String, stage: int) -> UnitFigure:
 	figure.name = "%s_%d" % [id, s]
 	figure.hero_id = id
 	figure.hero_stage = s
-	figure.setup(_plans[key])
+	figure.setup(_plans[key], start)
 	return figure
 
 

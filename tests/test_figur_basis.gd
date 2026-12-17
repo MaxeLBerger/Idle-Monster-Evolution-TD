@@ -17,7 +17,13 @@ func test_alle_monster_haben_eigene_figuren_die_wachsen() -> void:
 			ok(figure.mesh_count() > 3, "%s %d hat Teile" % [id, stage])
 			ok(figure.part_node("eye_l") != null, "%s %d hat Augen" % [id, stage])
 			ok(box.size.y > last_height, "%s %d ist größer als die Stufe davor" % [id, stage])
-			ok(box.position.y > -0.15, "%s %d steht nicht im Boden" % [id, stage])
+			# Die Bewegung darf nirgends tief eintauchen, deshalb feste Phasen statt Zufall.
+			var lowest := box.position.y
+			for n in 40:
+				var moved := UnitFactory.monster(id, stage, n * 0.5)
+				lowest = minf(lowest, moved.bounds().position.y)
+				moved.free()
+			ok(lowest > -0.18, "%s %d steht nicht im Boden (%.2f)" % [id, stage, lowest])
 			ok(figure.triangle_count() <= MONSTER_TRIANGLES, "%s %d Dreiecke: %d" % [id, stage, figure.triangle_count()])
 			last_height = box.size.y
 			figure.free()

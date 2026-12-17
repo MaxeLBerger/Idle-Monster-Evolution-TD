@@ -143,7 +143,8 @@ static func _badger(bp: FigureBlueprint, t: int, k: float, r: float, c: Color) -
 
 
 static func _ray(bp: FigureBlueprint, t: int, k: float, r: float, c: Color) -> void:
-	bp.hover = 0.22 * k
+	# Die großen Segel schlagen tief: hoch genug schweben, dass sie den Boden nicht streifen.
+	bp.hover = 0.45 * k
 	var b := bp.part("body", "", Vector3(0, 0.591, -0.178) * k)
 	b.ball(Vector3.ZERO, Vector3(0.427, 0.204, 0.593) * k, SEA)
 	var head := _face(bp, Vector3(0, 0.601, 0.227) * k, Vector3(r * 1.302, r * 0.837, r), c)
