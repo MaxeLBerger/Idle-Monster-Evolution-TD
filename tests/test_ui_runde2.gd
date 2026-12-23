@@ -207,6 +207,26 @@ func test_grafikstufe_wird_geteilt() -> void:
 	_fresh_settings()
 
 
+func test_fuehrung_schickt_erst_nach_dem_ziel_heim() -> void:
+	var p := _profile()
+	p.tutorial = {"seen": ["weiter", "battle_started", "monster_placed", "wave_started", "wave_cleared", "monster_upgraded"], "done": false}
+	var setup := _hud(p)
+	var hud: Hud = setup[0]
+	var sim: BattleSim = setup[1]
+	sim.waves_cleared = 1
+	hud.refresh_guide()
+	ok(not hud.guide.visible, "nach Welle 1 keine Aufforderung zur Heimkehr")
+	sim.waves_cleared = sim.map.campaign_waves
+	hud.refresh_guide()
+	eq(hud.guide.step_id, "heimkehr", "nach dem Kampagnenziel")
+	ok(hud.guide.visible and hud.guide.bubble.visible, "mit Sprechblase")
+	hud.open_pause(true)
+	hud.refresh_guide()
+	ok(hud.guide.target is Button and (hud.guide.target as Button).text == "Sieg heimbringen", "zeigt im Siegfenster auf den Knopf")
+	ok(not hud.guide.bubble.visible, "und verdeckt dort nichts")
+	hud.free()
+
+
 func test_blase_liegt_im_freien_streifen() -> void:
 	var area := Vector2(1600, 900)
 	var size_of := Vector2(590, 120)

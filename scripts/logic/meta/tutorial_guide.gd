@@ -15,6 +15,9 @@ const STEPS: Array[Dictionary] = [
 		"text": "Bereit? Rufe die erste Welle."},
 	{"id": "abwehren", "event": "wave_cleared", "place": "kampf", "focus": "",
 		"text": "Deine Monster kämpfen allein. Besiegte Nebelwesen geben Tau für neue Helfer."},
+	{"id": "kraft", "event": "monster_upgraded", "place": "kampf", "focus": "",
+		"text": "Tippe ein Monster im Tal an und stärke es mit Tau."},
+	# Die Kampfanzeige zeigt diesen Schritt erst, wenn das Kampagnenziel erreicht ist.
 	{"id": "heimkehr", "event": "battle_ended", "place": "kampf", "focus": "knopf_lager",
 		"text": "Gut gemacht! Kehre ins Lager zurück und nimm deine Beute mit."},
 	{"id": "staerken", "event": "level_up", "place": "lager", "focus": "knopf_level",

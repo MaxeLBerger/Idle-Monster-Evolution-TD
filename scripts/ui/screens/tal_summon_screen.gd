@@ -132,6 +132,7 @@ func _init(p_profile: Profile, p_rng: RandomNumberGenerator) -> void:
 	sheet.custom_minimum_size.x = 640
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(sheet)
+	header_limit = sheet
 	var list := TalUi.vbox(8)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sheet.add_child(list)

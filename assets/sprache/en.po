@@ -895,6 +895,9 @@ msgstr "Ready? Call the first wave."
 msgid "Deine Monster kämpfen allein. Besiegte Nebelwesen geben Tau für neue Helfer."
 msgstr "Your monsters fight on their own. Defeated mist creatures give dew for new helpers."
 
+msgid "Tippe ein Monster im Tal an und stärke es mit Tau."
+msgstr "Tap a monster in the valley and strengthen it with dew."
+
 msgid "Gut gemacht! Kehre ins Lager zurück und nimm deine Beute mit."
 msgstr "Well done! Return to camp and take your loot with you."
 

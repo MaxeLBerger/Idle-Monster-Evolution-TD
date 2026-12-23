@@ -172,6 +172,7 @@ func _connect_hud() -> void:
 
 func _connect_sim() -> void:
 	sim.monster_placed.connect(func(_m: MonsterUnit) -> void: TutorialGuide.notify(profile, "monster_placed"))
+	sim.monster_upgraded.connect(func(_m: MonsterUnit) -> void: TutorialGuide.notify(profile, "monster_upgraded"))
 	sim.wave_started.connect(func(_w: int) -> void: TutorialGuide.notify(profile, "wave_started"))
 	sim.wave_cleared.connect(func(_w: int, _g: int) -> void: TutorialGuide.notify(profile, "wave_cleared"))
 	sim.enemy_leaked.connect(func(_e: EnemyUnit) -> void: _show_spring(true))

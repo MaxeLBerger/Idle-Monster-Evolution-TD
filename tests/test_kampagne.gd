@@ -148,6 +148,43 @@ func test_weltkarte_und_chronik_oeffnen_sauber() -> void:
 	chronik.free()
 
 
+func test_nach_dem_sieg_ist_die_naechste_karte_gewaehlt() -> void:
+	TalSettings.path = "user://test_kampagne_einstellungen.cfg"
+	TalSettings.reset_cache()
+	TalSession.sim = null
+	var p := Profile.new()
+	p.tutorial = {"seen": [], "done": true}
+	var hub := Hub.new()
+	hub.show_title = false
+	hub.open(p, "")
+	# 1-1 bis 2-1: der erste Sieg öffnet spätere Karten schon mit, und nach 1-3 wechselt der Akt.
+	for step: Array in [["quellwiese", "muehlenbach"], ["muehlenbach", "sonnenhang"], ["sonnenhang", "wasserfallklamm"]]:
+		var waves := MapData.new(step[0]).campaign_waves
+		var sim := BattleSim.new(MapData.new(step[0]), p.battle_team())
+		TalSession.begin(sim)
+		sim.waves_cleared = waves
+		Progression.apply_battle(p, waves, 220, {"map_id": step[0], "lives": 20})
+		p.set_meta("reise_von", step[0])
+		hub.close_screens()
+		hub.open(p, "")
+		eq(hub.selected_map, step[1], "Lager nennt die nächste Karte")
+		(hub.current_screen() as TalResultScreen).close()
+		var screen := hub.open_way("kampf") as TalMapScreen
+		screen.start_journey()
+		eq(screen.selected, step[1], "Kampagne nach Sieg auf " + step[0])
+		screen.close()
+	# Wer eine geschaffte Karte noch einmal spielt, bleibt dort.
+	var again := BattleSim.new(MapData.new("quellwiese"), p.battle_team())
+	hub.select_map("quellwiese")
+	TalSession.begin(again)
+	again.waves_cleared = 10
+	Progression.apply_battle(p, 10, 220, {"map_id": "quellwiese", "lives": 20})
+	hub.close_screens()
+	hub.open(p, "")
+	eq(hub.selected_map, "quellwiese", "Wiederholung ändert die Auswahl nicht")
+	hub.free()
+
+
 func test_in_den_kampf_fuehrt_e2e_durch_kampagne_team_und_mondlicht() -> void:
 	TalSettings.path = "user://test_kampagne_einstellungen.cfg"
 	TalSettings.reset_cache()

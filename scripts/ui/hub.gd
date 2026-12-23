@@ -50,7 +50,9 @@ func open(p_profile: Profile, message: String = "") -> void:
 	var result := TalSession.take_result()
 	if not result.is_empty():
 		var next_unlocked := String(result.get("next_map", ""))
-		if not next_unlocked.is_empty() and not (result.get("new_maps", []) as Array).is_empty():
+		# Beim ersten Sieg weiter zur nächsten Karte, auch wenn sie schon offen war.
+		var first_clear := int(result.get("stars", 0)) > 0 and int(result["new_stars"]) == int(result["stars"])
+		if not next_unlocked.is_empty() and (first_clear or not (result.get("new_maps", []) as Array).is_empty()):
 			select_map(next_unlocked)
 		result["rank"] = AccountLevel.progress(profile)
 		show_result(result)
@@ -376,6 +378,15 @@ func _guide_strip() -> Rect2:
 	return TalGuide.strip(guide.size, bar.position.x - origin.x, bar.end.x - origin.x, below - origin.y + 10.0)
 
 
+## In Fenstern: neben dem Titel.
+func _header_strip(screen: TalScreen) -> Rect2:
+	if not is_inside_tree():
+		return Rect2()
+	var origin := guide.global_position
+	var heading := screen.heading.get_global_rect()
+	return TalGuide.strip(guide.size, heading.end.x - origin.x, screen.header_limit.get_global_rect().position.x - origin.x, screen.header.get_global_rect().position.y - origin.y)
+
+
 ## Der fällige Schritt der Führung, passend zum offenen Fenster.
 func refresh_guide() -> void:
 	if guide == null or profile == null:
@@ -409,6 +420,8 @@ func refresh_guide() -> void:
 		guide.dock = _guide_strip()
 	elif screen is TalMapScreen:
 		guide.dock = TalGuide.strip(guide.size, 360.0, 1085.0, 610.0)
+	elif screen is TalScreen and (screen as TalScreen).header_limit != null:
+		guide.dock = _header_strip(screen as TalScreen)
 	else:
 		guide.dock = Rect2()
 	var fresh := guide.step_id != String(step.get("id", ""))

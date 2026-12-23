@@ -167,7 +167,9 @@ static func apply_battle(p: Profile, waves_cleared: int, gold: int, extra: Dicti
 	if waves > 0:
 		p.count("battles")
 		p.count("waves", waves)
+		# Der Kampf ist vorbei: offene Kampfschritte sollen das Lager nicht aufhalten.
 		TutorialGuide.notify(p, "wave_cleared")
+		TutorialGuide.notify(p, "monster_upgraded")
 		TutorialGuide.notify(p, "battle_ended")
 	p.count("kills", kills)
 	p.count("bosses", bosses)
