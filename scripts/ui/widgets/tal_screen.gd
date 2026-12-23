@@ -6,6 +6,9 @@ extends Control
 signal closed
 
 var header: HBoxContainer
+var heading: Label
+## Bis zu dessen linker Kante ist neben dem Titel Platz für die Führung.
+var header_limit: Control
 var body: MarginContainer
 var close_button: Button
 var safe: TalSafeArea
@@ -29,7 +32,7 @@ func _init(title: String, symbol: String = "", shade_alpha: float = 0.84) -> voi
 	header.add_child(close_button)
 	if not symbol.is_empty():
 		header.add_child(TalUi.icon(symbol, 56))
-	var heading := TalUi.label(title, "Titel")
+	heading = TalUi.label(title, "Titel")
 	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(heading)
 	header.add_child(TalUi.stretch())

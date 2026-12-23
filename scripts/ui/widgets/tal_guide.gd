@@ -12,6 +12,7 @@ const STRIP_MIN_TEXT := 240.0
 ## Ränder der Blase und Abstand zwischen Text und Knöpfen.
 const STRIP_CHROME := 60.0
 const GAP := 14.0
+const SKIP_TEXT := "Führung beenden"
 
 var bubble: PanelContainer
 var next_button: Button
@@ -28,6 +29,8 @@ var _label: Label
 var _ring: Control
 var _ring_style: StyleBoxFlat
 var _time: float = 0.0
+var _short: bool = false
+var _long_buttons: float = 0.0
 
 
 func _init() -> void:
@@ -61,8 +64,10 @@ func _init() -> void:
 	_buttons = TalUi.hbox(10)
 	_buttons.alignment = BoxContainer.ALIGNMENT_END
 	_content.add_child(_buttons)
-	skip_button = TalUi.button("Führung beenden", "", "PergamentKnopf", Vector2(0, TalTheme.ZIEL))
+	skip_button = TalUi.button(SKIP_TEXT, "", "PergamentKnopf", Vector2(0, TalTheme.ZIEL))
 	skip_button.add_theme_font_size_override("font_size", TalTheme.SCHRIFT_KLEIN)
+	skip_button.tooltip_text = SKIP_TEXT
+	skip_button.add_theme_constant_override("icon_max_width", 34)
 	skip_button.pressed.connect(func() -> void: skipped.emit())
 	_buttons.add_child(skip_button)
 	next_button = TalUi.button("Weiter", "check", "GoldKnopf", Vector2(180, TalTheme.ZIEL))
@@ -71,14 +76,16 @@ func _init() -> void:
 	_buttons.add_child(next_button)
 
 
-## step ist ein Eintrag aus TutorialGuide, {} blendet aus. Ohne p_target steht die Blase mittig.
-func show_step(step: Dictionary, p_target: Control = null) -> void:
+## step ist ein Eintrag aus TutorialGuide, {} blendet aus. Ohne p_target steht die Blase mittig,
+## ohne with_bubble bleibt nur der Rahmen um das Ziel.
+func show_step(step: Dictionary, p_target: Control = null, with_bubble: bool = true) -> void:
 	if step.is_empty():
 		step_id = ""
 		target = null
 		visible = false
 		return
 	target = p_target
+	bubble.visible = with_bubble
 	var id := String(step["id"])
 	if id != step_id:
 		step_id = id
@@ -121,11 +128,24 @@ func _place() -> void:
 	var docked := dock.has_area()
 	_content.vertical = not docked
 	var width := TEXT_WIDTH
+	if not _short:
+		_long_buttons = _buttons.get_combined_minimum_size().x
+	# Zu eng für Text und Knopf nebeneinander: das Kreuz sagt dasselbe auf weniger Platz.
+	_shorten_skip(docked and dock.size.x < STRIP_MIN_TEXT + _long_buttons + STRIP_CHROME)
 	if docked:
 		width = clampf(dock.size.x - _buttons.get_combined_minimum_size().x - STRIP_CHROME, STRIP_MIN_TEXT, TEXT_WIDTH)
 	_label.custom_minimum_size.x = width
 	bubble.reset_size()
 	bubble.position = bubble_position(area, bubble.size, _aim(), dock)
+
+
+func _shorten_skip(short: bool) -> void:
+	if short == _short:
+		return
+	_short = short
+	skip_button.text = "" if short else SKIP_TEXT
+	skip_button.icon = TalUi.icon_texture("cross") if short else null
+	skip_button.custom_minimum_size.x = TalTheme.ZIEL if short else 0.0
 
 
 func _process(delta: float) -> void:

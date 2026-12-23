@@ -235,6 +235,7 @@ func _build_detail(detail: PanelContainer) -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(right)
 	_name = TalUi.label("", "Tinte", TalTheme.SCHRIFT_TITEL)
+	header_limit = _name
 	_name.add_theme_font_override("font", TalTheme.font(0.9))
 	_name.clip_text = true
 	right.add_child(_name)

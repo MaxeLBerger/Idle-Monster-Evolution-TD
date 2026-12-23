@@ -736,6 +736,9 @@ func refresh_guide() -> void:
 		guide.show_step({})
 		return
 	var step := TutorialGuide.current(p, "kampf")
+	# Heim geht es erst nach dem Kampagnenziel, vorher bräche die Führung den Kampf ab.
+	if String(step.get("id", "")) == "heimkehr" and sim.waves_cleared < sim.map.campaign_waves:
+		step = {}
 	var target: Control = null
 	match String(step.get("focus", "")):
 		"monster_leiste":
@@ -751,7 +754,8 @@ func refresh_guide() -> void:
 		else:
 			step = {}
 	guide.dock = _guide_strip()
-	guide.show_step(step, target)
+	# Im Siegfenster sagt der Knopf selbst, was er tut: nur der Rahmen, keine Blase über der Tafel.
+	guide.show_step(step, target, not paused)
 
 
 func _update_wave_button(delta: float) -> void:

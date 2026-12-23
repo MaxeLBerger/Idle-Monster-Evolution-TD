@@ -158,13 +158,29 @@ func _init(p_profile: Profile, p_selected: String) -> void:
 
 func _ready() -> void:
 	super()
-	if profile.has_meta("reise_von"):
-		var origin := String(profile.get_meta("reise_von"))
-		profile.remove_meta("reise_von")
-		inspect(origin)
-		if not ValleyView.calm_motion:
-			_canvas.travel(origin)
+	start_journey()
 	TalUi.focus(fight_button if CampaignProgress.is_unlocked(profile, selected) else choose_buttons.get(selected))
+
+
+## Nach dem ersten Sieg wandert das Licht von der geschafften zur nächsten Karte. Gewählt bleibt dabei
+## die nächste; liegt sie im folgenden Akt, zeigt das Panorama bis zur Ankunft noch den alten.
+func start_journey() -> void:
+	if not profile.has_meta("reise_von"):
+		return
+	var origin := String(profile.get_meta("reise_von"))
+	profile.remove_meta("reise_von")
+	if ValleyView.calm_motion or not is_inside_tree() or not MapData.MAPS.has(origin):
+		return
+	var from_act := int(MapData.MAPS[origin]["act"])
+	var target := selected
+	var target_act := _active_act
+	_active_act = from_act
+	_refresh_all()
+	_canvas.travel(origin).finished.connect(func() -> void:
+		# Wer inzwischen selbst geblättert hat, bleibt dort.
+		if target_act != from_act and _active_act == from_act and selected == target:
+			_active_act = target_act
+			_refresh_all())
 
 
 func refresh() -> void:
@@ -821,13 +837,14 @@ class _ActPanorama extends Control:
 		selected = id
 		active_act = act
 
-	func travel(id: String) -> void:
+	func travel(id: String) -> Tween:
 		journey = id
 		progress = 0.0
 		var tween := create_tween()
 		tween.tween_method(func(t: float) -> void:
 			progress = t
 			queue_redraw(), 0.0, 1.0, 1.35)
+		return tween
 
 	func _plate(pos: Vector2, width: float, height: float, text: String, font_size: int, lit := false) -> void:
 		var style := StyleBoxFlat.new()

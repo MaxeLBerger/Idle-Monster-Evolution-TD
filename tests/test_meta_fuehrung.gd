@@ -19,6 +19,8 @@ func test_ablauf_der_ersten_minuten() -> void:
 	TutorialGuide.notify(p, "wave_started")
 	eq(_step(p, "kampf"), "abwehren", "zusehen")
 	TutorialGuide.notify(p, "wave_cleared")
+	eq(_step(p, "kampf"), "kraft", "erst stärken, nicht heimkehren")
+	TutorialGuide.notify(p, "monster_upgraded")
 	eq(_step(p, "kampf"), "heimkehr", "heim")
 	Progression.apply_battle(p, 4, 160, {"now": NOW})
 	eq(_step(p), "staerken", "Level")
@@ -38,6 +40,14 @@ func test_abbruch_fuehrt_zurueck_in_den_kampf() -> void:
 	TutorialGuide.notify(p, "battle_started")
 	Progression.apply_battle(p, 0, 0, {"now": NOW})
 	eq(_step(p), "aufbrechen", "noch einmal")
+
+
+func test_kampf_ohne_staerken_blockiert_das_lager_nicht() -> void:
+	var p := Profile.new()
+	for event: String in ["battle_started", "monster_placed", "wave_started"]:
+		TutorialGuide.notify(p, event)
+	Progression.apply_battle(p, 4, 160, {"now": NOW})
+	eq(_step(p), "staerken", "nach der Niederlage geht es im Lager weiter")
 
 
 func test_reihenfolge_egal_und_nichts_blockiert() -> void:

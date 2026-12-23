@@ -15,6 +15,11 @@ var next_button: Button
 ## Zählstände je Belohnung: id -> Label.
 var rewards: Dictionary = {}
 
+var _safe: TalSafeArea
+var _column: VBoxContainer
+var _scroll: ScrollContainer
+var _sheet: PanelContainer
+
 
 func _init(p_result: Dictionary) -> void:
 	result = p_result
@@ -31,11 +36,12 @@ func _init(p_result: Dictionary) -> void:
 	burst.center = Vector2(0.5, 0.24)
 	burst.strength = 0.5 if lost or waves == 0 else 0.9
 	add_child(burst)
-	var safe := TalSafeArea.new()
-	add_child(safe)
-	var column := TalUi.vbox(12)
+	_safe = TalSafeArea.new()
+	add_child(_safe)
+	_column = TalUi.vbox(12)
+	var column := _column
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	safe.add_child(column)
+	_safe.add_child(column)
 
 	var title := "Die Quelle ist getrübt" if lost else ("Heimgekehrt!" if waves == 0 else "Gut gehütet!")
 	column.add_child(TalUi.centered(title, "Titel", 60))
@@ -48,9 +54,14 @@ func _init(p_result: Dictionary) -> void:
 	var note := "Der Nebel war diesmal stärker. Stärke deine Monster und kehre zurück." if lost else "Das Tal atmet auf."
 	column.add_child(TalUi.centered(note, "Frei", TalTheme.SCHRIFT_TEXT))
 
-	var sheet := TalUi.panel("Pergament")
-	sheet.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(sheet)
+	# Die Tafel rollt, wenn sie zu hoch wird: die Knöpfe darunter bleiben immer im Bild.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(_scroll)
+	_sheet = TalUi.panel("Pergament")
+	var sheet := _sheet
+	_scroll.add_child(sheet)
 	var list := TalUi.vbox(10)
 	list.custom_minimum_size.x = 620
 	sheet.add_child(list)
@@ -63,12 +74,16 @@ func _init(p_result: Dictionary) -> void:
 	list.add_child(headline)
 	var stars := int(result.get("stars", 0))
 	var target_waves := int(result.get("campaign_waves", 0))
+	# Sterne und Rekord teilen sich eine Zeile.
+	var honours := TalUi.hbox(28)
+	honours.alignment = BoxContainer.ALIGNMENT_CENTER
+	list.add_child(honours)
 	if stars > 0:
 		var star_row := TalUi.hbox(10)
 		star_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		honours.add_child(star_row)
 		for i in CampaignCatalog.MAX_STARS_PER_MAP:
 			star_row.add_child(TalUi.icon("star" if i < stars else "star_empty", 48))
-		list.add_child(star_row)
 		if stars < CampaignCatalog.MAX_STARS_PER_MAP:
 			var hint := tr("2 ★ ab %d Leben · 3 ★ bei vollen %d Leben") % [CampaignCatalog.STAR_TWO_LIVES, CampaignCatalog.STAR_THREE_LIVES]
 			list.add_child(TalUi.centered(hint, "TinteLeise", TalTheme.SCHRIFT_KLEIN))
@@ -82,7 +97,8 @@ func _init(p_result: Dictionary) -> void:
 		row.add_child(TalUi.icon("star", 36))
 		row.add_child(TalUi.label(tr("Neue beste Welle: %d") % int(result["best_wave"]), "Titel", TalTheme.SCHRIFT_KNOPF))
 		row.add_child(TalUi.icon("star", 36))
-		list.add_child(ribbon)
+		honours.add_child(ribbon)
+	honours.visible = honours.get_child_count() > 0
 	var gains := TalUi.hbox(14)
 	gains.alignment = BoxContainer.ALIGNMENT_CENTER
 	list.add_child(gains)
@@ -114,7 +130,7 @@ func _init(p_result: Dictionary) -> void:
 	if bool(result.get("moonlight_clear", false)):
 		news.append(tr("Mondlicht-Prüfung bestanden!"))
 	if not news.is_empty():
-		var banner := TalUi.paragraph("  ·  ".join(news), 600, "Tinte", TalTheme.SCHRIFT_KNOPF)
+		var banner := TalUi.paragraph("  ·  ".join(news), 620, "Tinte", TalTheme.SCHRIFT_TEXT)
 		banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		banner.add_theme_color_override("font_color", TalTheme.GRUEN_TINTE)
 		list.add_child(banner)
@@ -167,6 +183,9 @@ func _add_rank(list: VBoxContainer) -> void:
 
 
 func _ready() -> void:
+	_sheet.minimum_size_changed.connect(_fit)
+	resized.connect(_fit)
+	_fit()
 	TalUi.appear(self)
 	TalUi.focus(continue_button)
 	if TalSettings.calm():
@@ -180,6 +199,18 @@ func _ready() -> void:
 		tween.tween_interval(delay)
 		tween.tween_method(func(v: float) -> void: label.text = "+%s" % TalFormat.number(roundi(v)), 0.0, target, 0.7)
 		delay += 0.3
+
+
+func needs_scrolling() -> bool:
+	return _sheet.get_combined_minimum_size().y > _scroll.size.y + 1.0
+
+
+## Gibt der Tafel ihre volle Höhe, höchstens aber den Platz über den Knöpfen.
+func _fit() -> void:
+	var margins := _safe.get_theme_constant("margin_top") + _safe.get_theme_constant("margin_bottom")
+	var others := _column.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	var wanted := _sheet.get_combined_minimum_size()
+	_scroll.custom_minimum_size = Vector2(wanted.x, minf(wanted.y, maxf(size.y - margins - others, 0.0)))
 
 
 func close() -> void:
